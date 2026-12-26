@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPicker;
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:treningsapp/body.dart';
@@ -916,5 +917,82 @@ void main() {
     await t.tap(find.text('Velg en økt'));
     await t.pumpAndSettle();
     expect(find.text('Sett opp'), findsOneWidget);
+  });
+
+  testWidgets('se etter oppdatering laster ned og åpner installasjonen',
+      (t) async {
+    HttpOverrides.global = null;
+    const channel = MethodChannel('treningsapp/native');
+    final calls = <String>[];
+    var allowed = false;
+    final dir = Directory.systemTemp.createTempSync('oppdatering');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel,
+        (c) async {
+      calls.add(c.method);
+      return switch (c.method) {
+        'version' => '1.0.0',
+        'canInstall' => allowed,
+        'askInstall' => allowed = true,
+        'cacheDir' => dir.path,
+        _ => null,
+      };
+    });
+    addTearDown(() => t.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null));
+    var version = '1.0.0';
+    final server = (await t.runAsync(
+        () => HttpServer.bind(InternetAddress.loopbackIPv4, 0)))!;
+    final base = 'http://127.0.0.1:${server.port}';
+    server.listen((r) {
+      r.response.write(r.uri.path == '/app.apk'
+          ? 'x' * 1000
+          : jsonEncode({
+              'tag_name': 'v$version',
+              'assets': [
+                {
+                  'name': 'a.apk',
+                  'browser_download_url': '$base/app.apk',
+                  'size': 1000
+                }
+              ]
+            }));
+      r.response.close();
+    });
+    final before = updater.latest;
+    updater.latest = base;
+    addTearDown(() async {
+      updater
+        ..latest = before
+        ..available = null;
+      await server.close(force: true);
+    });
+    Future<void> settle() async {
+      for (var i = 0; i < 10; i++) {
+        await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await t.pump(const Duration(milliseconds: 300));
+      }
+    }
+
+    await t.pumpWidget(const App());
+    await t.tap(find.byTooltip('Innstillinger'));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Se etter oppdatering'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Se etter oppdatering'));
+    await settle();
+    expect(find.text('Du har nyeste versjon (1.0.0).'), findsOneWidget);
+    expect(calls, isNot(contains('installApk')));
+
+    version = '1.1.0';
+    await t.tap(find.text('Se etter oppdatering'));
+    await settle();
+    expect(find.text('Tillat oppdateringer'), findsOneWidget);
+    await t.tap(find.text('Åpne innstillinger'));
+    await settle();
+    expect(calls.last, 'installApk');
+    expect(File('${dir.path}/oppdatering.apk').lengthSync(), 1000);
+    expect(updater.busy, isFalse);
   });
 }

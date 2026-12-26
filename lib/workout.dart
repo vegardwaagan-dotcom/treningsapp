@@ -227,7 +227,16 @@ class _ExCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ex = store.ex(e.exId);
     final prev = store.last(e.exId);
-    final hint = store.suggestion(e);
+    final t = store.planTarget(e.exId), p = store.plan;
+    // Planen styrer økningen for øvelser som er testet.
+    final kg = t == null ? store.suggestion(e) : null;
+    final hint = t != null && w.plan
+        ? 'Uke ${p!.week}: ${kgFmt(t.$1)} kg × ${e.target}. ${p.level(e.exId) == 0 ? 'Dette er startvekten.' : 'Du startet på ${kgFmt(p.weights[e.exId]!)} kg.'}'
+        : t != null
+            ? 'Vekten er hentet fra 8-ukersprogrammet.'
+            : kg != null
+                ? 'Du klarte alle settene sist. Prøv ${kgFmt(kg)} kg.'
+                : null;
     const head = TextStyle(color: muted, fontSize: 13);
     return Card(
       child: Padding(
@@ -265,7 +274,7 @@ class _ExCard extends StatelessWidget {
           if (hint != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text('Du klarte alle settene sist. Prøv ${kgFmt(hint)} kg.',
+              child: Text(hint,
                   style: const TextStyle(color: good, fontSize: 14)),
             ),
           const SizedBox(height: 10),

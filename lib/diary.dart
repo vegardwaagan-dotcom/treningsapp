@@ -68,16 +68,27 @@ class _DiaryPageState extends State<DiaryPage> {
     final total = sums.values.fold(0.0, (a, s) => a + s.$1);
     final (salt, noSalt) = sums[Nutrient.salt]!;
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-          backgroundColor: accent,
-          foregroundColor: onAccent,
-          onPressed: () => Navigator.push(context,
-              MaterialPageRoute(builder: (_) => AddFoodPage(day))),
-          icon: const Icon(Icons.add),
-          label: const Text('Legg til mat')),
+      bottomNavigationBar: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        child: Row(children: [
+          Expanded(
+            child: FilledButton.tonalIcon(
+                onPressed: () => scanFood(context, day: day),
+                icon: const Icon(Icons.qr_code_scanner),
+                label: const Text('Skann')),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: FilledButton.icon(
+                onPressed: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => AddFoodPage(day))),
+                icon: const Icon(Icons.add),
+                label: const Text('Legg til mat')),
+          ),
+        ]),
+      ),
       body: ListView(
-      // Plass til knappen under siste linje.
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         Row(children: [
           IconButton(

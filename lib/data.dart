@@ -114,14 +114,83 @@ double workingWeight(double tenRep) {
   return r > 0 ? r : s;
 }
 
+/// Økningen per uke, som andel av startvekten. Startvekten er 85 % av
+/// 10-repsvekten, så i uke 8 løftes omtrent 10-repsvekten 12 ganger.
+const weeklyRise = 0.025;
+
+/// Vekt og ekstra reps etter [level] ukentlige økninger fra [base]. En uke der
+/// økningen er for liten til å lastes på stanga, gir én rep mer i stedet.
+(double, int) raised(double base, int level) {
+  final step = kgStep(base);
+  var kg = base, extra = 0;
+  for (var l = 1; l <= level; l++) {
+    final next = base + (base * weeklyRise * l / step).round() * step;
+    if (next > kg) {
+      kg = next;
+      extra = 0;
+    } else {
+      extra++;
+    }
+  }
+  return (kg, extra);
+}
+
 class Plan {
   static const weeks = 8;
   final int perWeek;
   final List<Program> days;
   final Map<String, double> tests; // vekt brukeren klarer maks 10 ganger
-  final Map<String, double> weights; // vekt for neste økt
+  final Map<String, double> weights; // startvekt, før ukentlige økninger
+  final Map<String, int> levels; // antall ukentlige økninger så langt
+  final Map<String, int> cleared; // uka alle settene sist ble klart
   int done;
-  Plan(this.perWeek, this.days, this.tests, this.weights, [this.done = 0]);
+  Plan(this.perWeek, this.days, this.tests, this.weights,
+      {this.done = 0, Map<String, int>? levels, Map<String, int>? cleared})
+      : levels = levels ?? {},
+        cleared = cleared ?? {};
+
+  /// Øker én gang når alle settene ble klart i en tidligere uke.
+  int level(String exId) =>
+      (levels[exId] ?? 0) + ((cleared[exId] ?? week) < week ? 1 : 0);
+
+  /// Vekt og ekstra reps for neste økt. Null uten starttest.
+  (double, int)? target(String exId) => switch (weights[exId]) {
+        final base? when base > 0 => raised(base, level(exId)),
+        _ => null,
+      };
+
+  void setBase(String exId, double? kg) {
+    levels.remove(exId);
+    cleared.remove(exId);
+    kg == null ? weights.remove(exId) : weights[exId] = kg;
+  }
+
+  /// Oppdaterer planen etter en økt. Bruker man en annen vekt enn planlagt,
+  /// flyttes startvekten like mye.
+  void log(WorkoutEx e) {
+    final id = e.exId;
+    final top = e.sets
+        .where((s) => s.done)
+        .fold(0.0, (a, s) => (s.kg ?? 0) > a ? s.kg! : a);
+    if (top <= 0) return;
+    final now = target(id), l = level(id);
+    if (now == null) {
+      setBase(id, top);
+    } else {
+      final base = weights[id]! + top - now.$1;
+      if (base > 0) {
+        weights[id] = base;
+        levels[id] = l;
+      } else {
+        setBase(id, top);
+      }
+    }
+    if (e.sets.every((s) => s.done && (s.reps ?? 0) >= e.target)) {
+      cleared[id] = week;
+    } else {
+      cleared.remove(id);
+    }
+  }
 
   int get total => weeks * perWeek;
   bool get finished => done >= total;
@@ -137,6 +206,8 @@ class Plan {
         'days': days,
         'tests': tests,
         'weights': weights,
+        'levels': levels,
+        'cleared': cleared,
         'done': done
       };
   static Map<String, double> _kg(Map m) =>
@@ -146,7 +217,9 @@ class Plan {
       [for (final d in j['days']) Program.fromJson(d)],
       _kg(j['tests']),
       _kg(j['weights']),
-      j['done']);
+      done: j['done'],
+      levels: Map<String, int>.from(j['levels'] ?? const {}),
+      cleared: Map<String, int>.from(j['cleared'] ?? const {}));
 }
 
 const builtIn = <Exercise>[
@@ -739,7 +812,23 @@ class Store extends ChangeNotifier {
     return null;
   }
 
-  WorkoutEx buildEx(ProgramItem i) {
+  /// Vekten fra starttesten brukes i alle programmer mens planen varer.
+  (double, int)? planTarget(String exId) {
+    final p = plan;
+    return p == null || p.finished || ex(exId).kind != Kind.vekt
+        ? null
+        : p.target(exId);
+  }
+
+  WorkoutEx buildEx(ProgramItem i, {bool plan = false}) {
+    final t = planTarget(i.exId);
+    if (t != null || plan && ex(i.exId).kind == Kind.vekt) {
+      // Uten test står vekten tom. Tyngre sett med færre reps fra før skal
+      // ikke styre planen.
+      final reps = i.reps + (plan ? t?.$2 ?? 0 : 0);
+      return WorkoutEx(i.exId, reps, i.rest,
+          [for (var n = 0; n < i.sets; n++) SetLog(kg: t?.$1, reps: reps)]);
+    }
     final prev = last(i.exId)?.sets.where((s) => s.done).toList() ?? [];
     return WorkoutEx(i.exId, i.reps, i.rest, [
       for (var n = 0; n < i.sets; n++)
@@ -782,10 +871,10 @@ class Store extends ChangeNotifier {
     final p = plan!;
     if (tenRep == null || tenRep <= 0) {
       p.tests.remove(exId);
-      p.weights.remove(exId);
+      p.setBase(exId, null);
     } else {
       p.tests[exId] = tenRep;
-      p.weights[exId] = workingWeight(tenRep);
+      p.setBase(exId, workingWeight(tenRep));
     }
     save();
   }
@@ -793,18 +882,11 @@ class Store extends ChangeNotifier {
   void startPlanWorkout() {
     final p = plan!, d = p.next;
     startWorkout(d.name, d.items, plan: true);
-    for (final e in active!.exs) {
-      if (ex(e.exId).kind != Kind.vekt) continue;
-      // Vekten følger testen, ikke tyngre sett med færre reps fra før.
-      for (final s in e.sets) {
-        s.kg = p.weights[e.exId];
-      }
-    }
-    saveActive();
   }
 
   void startWorkout(String name, List<ProgramItem> items, {bool plan = false}) {
-    active = Workout(name, DateTime.now(), [for (final i in items) buildEx(i)],
+    active = Workout(name, DateTime.now(),
+        [for (final i in items) buildEx(i, plan: plan)],
         plan: plan);
     native('askNotifications');
     saveActive();
@@ -829,13 +911,10 @@ class Store extends ChangeNotifier {
         Workout(w.name, w.start, exs, end: DateTime.now(), plan: w.plan));
     final p = plan;
     if (w.plan && p != null && !p.finished) {
-      p.done++;
-      for (final e in exs) {
-        if (ex(e.exId).kind == Kind.vekt) {
-          p.weights[e.exId] =
-              e.sets.map((s) => s.kg ?? 0).reduce((a, b) => a > b ? a : b);
-        }
+      for (final e in w.exs) {
+        if (ex(e.exId).kind == Kind.vekt) p.log(e);
       }
+      p.done++;
     }
     active = null;
     stopRest();

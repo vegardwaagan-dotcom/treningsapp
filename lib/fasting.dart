@@ -8,8 +8,22 @@ import 'diary.dart';
 import 'food.dart';
 import 'ui.dart';
 
-/// Lengre faster enn et døgn bør følges av helsepersonell.
-const fastLengths = [12, 14, 16, 18, 20, 24];
+/// Lengre faster enn et døgn krever en advarsel, se [_start].
+const fastLengths = [12, 14, 16, 18, 20, 24, 36, 48, 72, 96, 120, 144, 168];
+
+String lengthFmt(int hours) => switch (hours) {
+      168 => '1 uke',
+      >= 48 when hours % 24 == 0 => '${hours ~/ 24} døgn',
+      _ => '$hours timer',
+    };
+
+/// Råd om å begynne å spise igjen. Etter fem døgn uten mat er det fare for
+/// reernæringssyndrom (NICE CG32).
+String eatingAdvice(int hours) => hours >= 120
+    ? 'Spis høyst halvparten av det du pleier de to første dagene, og snakk med lege før du begynner.'
+    : hours > 24
+        ? 'Begynn med små, lette måltider det første døgnet.'
+        : 'Begynn gjerne med et lett måltid.';
 
 /// Valgene for faste, og fasten som pågår.
 class Fasting {
@@ -38,7 +52,7 @@ class Fasting {
 
   factory Fasting.fromJson(Map<String, dynamic> j) => Fasting(
       start: j['start'] == null ? null : DateTime.parse(j['start'] as String),
-      hours: (j['hours'] as int).clamp(1, 24),
+      hours: (j['hours'] as int).clamp(1, 168),
       drinkEvery: (j['drinkEvery'] as int).clamp(0, 12),
       saltReminder: j['saltReminder'] as bool,
       goal: max(j['goal'] as int, 500),
@@ -99,17 +113,23 @@ List<Reminder> remindersFor(Fasting f, DateTime now) {
     }
   }
   if (f.saltReminder) {
-    var t = start.add(Duration(minutes: f.hours * 30));
-    if (_night(t)) {
-      t = DateTime(t.year, t.month, t.day + (t.hour >= 22 ? 1 : 0), 7, 30);
-    }
-    if (t.isBefore(end)) {
-      list.add(Reminder(t, 11, 'Husk salt og væske',
-          'Er du svimmel eller har hodepine, kan du ta en kopp buljong. Hold deg under $maxSalt g salt i døgnet.'));
+    // Halvveis i en kort faste, og én gang i døgnet i en lang.
+    final long = f.hours > 24;
+    for (var t = start.add(Duration(minutes: long ? 720 : f.hours * 30));
+        t.isBefore(end);
+        t = t.add(const Duration(days: 1))) {
+      final at = _night(t)
+          ? DateTime(t.year, t.month, t.day + (t.hour >= 22 ? 1 : 0), 7, 30)
+          : t;
+      if (at.isBefore(end)) {
+        list.add(Reminder(at, 11, 'Husk salt og væske',
+            '${long ? 'Ta en kopp buljong i dag.' : 'Er du svimmel eller har hodepine, kan du ta en kopp buljong.'} Hold deg under $maxSalt g salt i døgnet.'));
+      }
+      if (!long) break;
     }
   }
   list.add(Reminder(end, 12, 'Fasten er ferdig',
-      'Du har fastet i ${f.hours} timer. Begynn gjerne med et lett måltid.'));
+      'Du har fastet i ${lengthFmt(f.hours)}. ${eatingAdvice(f.hours)}'));
   return list.where((r) => r.at.isAfter(now)).toList()
     ..sort((a, b) => a.at.compareTo(b.at));
 }
@@ -156,7 +176,20 @@ class _FastingPageState extends State<FastingPage> {
     super.dispose();
   }
 
-  void _start() {
+  Future<void> _start() async {
+    final hours = store.fasting.hours;
+    if (hours > 24 &&
+        !await confirm(
+            context,
+            'Faste i ${lengthFmt(hours)}?',
+            hours >= 72
+                ? 'Så lang faste kan gi farlig lavt nivå av salter i blodet, lavt blodtrykk og besvimelse. '
+                    'Gjør det bare i samråd med lege. Ikke tren hardt, og ikke kjør bil hvis du er svimmel eller slapp.'
+                : 'Faster over et døgn bør du snakke med lege om først, særlig hvis du er syk eller bruker medisiner. '
+                    'Drikk jevnlig, ta det rolig med treningen, og avslutt hvis du føler deg dårlig.',
+            'Start')) {
+      return;
+    }
     store.changeFasting((f) => f.start = DateTime.now());
     native('askNotifications');
   }
@@ -198,6 +231,7 @@ class _FastingPageState extends State<FastingPage> {
   Widget build(BuildContext context) {
     StoreScope.watch(context);
     final f = store.fasting, now = DateTime.now();
+    final long = f.hours > 24;
     final (salt, _) = sumOf(
         store.eaten.where((e) => e.day == today()), Nutrient.salt.of);
     return ListView(
@@ -246,7 +280,10 @@ class _FastingPageState extends State<FastingPage> {
             Text(
                 salt > maxSalt
                     ? 'Du er over rådet for i dag, så du trenger ikke mer salt.'
-                    : 'De fleste får nok salt fra måltidene og trenger ikke ekstra under en faste på opptil et døgn. '
+                    : long
+                        ? 'I en lang faste får du ikke salt fra mat. En kopp buljong om dagen gir både salt og væske. '
+                            'Før den i dagboka, så telles saltet med. Kroppen kan også mangle kalium og magnesium, og det må en lege vurdere.'
+                        : 'De fleste får nok salt fra måltidene og trenger ikke ekstra under en faste på opptil et døgn. '
                         'Blir du svimmel eller får hodepine, kan du ta en kopp buljong. Før den i dagboka, så telles saltet med.',
                 style: mutedText),
           ],
@@ -272,7 +309,10 @@ class _FastingPageState extends State<FastingPage> {
                   const SizedBox(height: 8),
                   _Choices(
                       label: 'Salt',
-                      options: const {false: 'Av', true: 'Halvveis i fasten'},
+                      options: {
+                        false: 'Av',
+                        true: long ? 'Hver dag' : 'Halvveis i fasten'
+                      },
                       value: f.saltReminder,
                       onChanged: (v) =>
                           store.changeFasting((f) => f.saltReminder = v)),
@@ -287,11 +327,12 @@ class _FastingPageState extends State<FastingPage> {
         const Text(
             'Ikke fast hvis du er gravid, ammer, er under 18 år, er undervektig, eller har eller har hatt en spiseforstyrrelse. '
             'Snakk med legen først hvis du har diabetes, hjerte- eller nyresykdom, høyt blodtrykk eller bruker faste medisiner. '
-            'Avslutt fasten hvis du føler deg dårlig.',
+            'Faster over et døgn bør avklares med lege, og fra tre døgn bør legen følge deg opp. '
+            'Avslutt fasten hvis du føler deg dårlig. Ring 113 ved besvimelse, brystsmerter, forvirring eller hjertebank som ikke gir seg.',
             style: mutedText),
         const SizedBox(height: 12),
         const Text(
-            'Drikke: EFSA. Salt: Helsedirektoratet. Rådene er generelle og erstatter ikke lege.',
+            'Drikke: EFSA. Salt: Helsedirektoratet. Mat etter lang faste: NICE. Rådene er generelle og erstatter ikke lege.',
             style: TextStyle(color: muted, fontSize: 12)),
       ],
     );
@@ -303,7 +344,7 @@ class _FastingPageState extends State<FastingPage> {
       return [
         _Choices(
             label: 'Hvor lenge vil du faste?',
-            options: {for (final h in fastLengths) h: '$h timer'},
+            options: {for (final h in fastLengths) h: lengthFmt(h)},
             value: f.hours,
             onChanged: (v) => store.changeFasting((f) => f.hours = v)),
         const SizedBox(height: 8),
@@ -336,7 +377,7 @@ class _FastingPageState extends State<FastingPage> {
                         fontSize: 38,
                         fontWeight: FontWeight.w700,
                         fontFeatures: tabular)),
-                Text('av ${f.hours} timer', style: mutedText),
+                Text('av ${lengthFmt(f.hours)}', style: mutedText),
               ]),
             ),
           ]),
@@ -349,6 +390,11 @@ class _FastingPageState extends State<FastingPage> {
               : 'Ferdig ${whenFmt(end, now)}',
           textAlign: TextAlign.center,
           style: titleText),
+      if (finished) ...[
+        const SizedBox(height: 4),
+        Text(eatingAdvice(f.hours),
+            textAlign: TextAlign.center, style: mutedText),
+      ],
       Center(
         child: TextButton(
             onPressed: () => _changeStart(start),

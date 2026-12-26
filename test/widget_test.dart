@@ -1087,4 +1087,58 @@ void main() {
     expect(find.text('For tungt?'), findsNothing);
     await t.pumpWidget(const SizedBox());
   });
+
+  testWidgets('nullstill programmet og start på nytt', (t) async {
+    t.view.physicalSize = const Size(720, 1280);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    store.createPlan([
+      Program('a', 'A', [ProgramItem('benk', 3, 12, 60)])
+    ], 2);
+    store.setTest('benk', 100);
+    for (var i = 0; i < 3; i++) {
+      store.startPlanWorkout();
+      for (final s in store.active!.exs.single.sets) {
+        s.done = true;
+      }
+      store.finishWorkout();
+    }
+    store.startPlanWorkout();
+    await t.pumpWidget(const App());
+    await go(t, 'Trening');
+    expect(find.text('Uke 2 av 8'), findsOneWidget);
+
+    Future<void> tapReset() async {
+      await t.ensureVisible(find.text('Nullstill programmet'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Nullstill programmet'));
+      await t.pumpAndSettle();
+    }
+
+    await tapReset();
+    expect(find.textContaining('i gang, forkastes'), findsOneWidget);
+    await t.tap(find.text('Avbryt'));
+    await t.pumpAndSettle();
+    expect((store.plan!.done, store.active != null), (3, true));
+
+    await tapReset();
+    await t.tap(find.text('Nullstill'));
+    await t.pumpAndSettle();
+    expect(find.text('Starttest'), findsOneWidget);
+    expect(find.text('Ikke testet ennå'), findsOneWidget);
+    await store.load();
+    final p = store.plan!;
+    expect((p.done, p.week, p.perWeek), (0, 1, 2));
+    expect((p.tests.length, p.weights.length, p.target('benk')), (0, 0, null));
+    expect(p.days.single.items.single.exId, 'benk');
+    expect(store.active, isNull);
+    expect(store.history.length, 3);
+  });
+
+  test('nullstilling lar en vanlig økt i gang være', () {
+    store.createPlan(store.programs.take(1).toList(), 2);
+    log(60, 5);
+    store.resetPlan();
+    expect(store.active, isNotNull);
+  });
 }

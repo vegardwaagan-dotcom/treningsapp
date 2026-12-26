@@ -29,6 +29,21 @@ class PlanCard extends StatelessWidget {
     }
   }
 
+  Future<void> _reset(BuildContext context) async {
+    final running = store.active?.plan ?? false;
+    if (await confirm(
+        context,
+        'Starte programmet på nytt?',
+        'Du går tilbake til uke 1 og tar en ny starttest. Vektene i programmet slettes. '
+            '${running ? 'Økta du har i gang, forkastes. ' : ''}'
+            'Fullførte økter blir liggende i historikken.',
+        'Nullstill',
+        destructive: true)) {
+      store.resetPlan();
+      if (context.mounted) openTest(context);
+    }
+  }
+
   Future<void> _edit(BuildContext context, Plan p) async {
     final picked = await pickWheel(context, 'Hvilken dag vil du endre?',
         {for (final d in p.days) d: d.name}, p.days.first);
@@ -126,6 +141,12 @@ class PlanCard extends StatelessWidget {
               FilledButton(
                   onPressed: () => onStart(p),
                   child: const Text('Start neste økt')),
+              const SizedBox(height: 4),
+              TextButton.icon(
+                  onPressed: () => _reset(context),
+                  icon: const Icon(CupertinoIcons.arrow_counterclockwise,
+                      size: 18),
+                  label: const Text('Nullstill programmet')),
             ]),
           ),
         ]),

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -42,20 +43,36 @@ bool isNewer(String a, String b) {
 }
 
 class Updater extends ChangeNotifier {
+  /// Adressen til nyeste utgivelse. Byttes ut i tester.
+  String latest = _latestUrl;
   String current = '';
   Release? available;
 
   /// Andel lastet ned, eller null når ingenting lastes ned.
   double? progress;
 
+  bool checking = false;
+  bool get busy => checking || progress != null;
+
   /// Kaster hvis GitHub ikke svarer.
   Future<void> check() async {
+    checking = true;
+    notifyListeners();
+    try {
+      await _check();
+    } finally {
+      checking = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _check() async {
     current = await _channel.invokeMethod<String>('version') ?? '';
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 10)
       ..userAgent = 'treningsapp';
     try {
-      final res = await (await client.getUrl(Uri.parse(_latestUrl)))
+      final res = await (await client.getUrl(Uri.parse(latest)))
           .close()
           .timeout(const Duration(seconds: 15));
       if (res.statusCode == 404) {
@@ -67,7 +84,6 @@ class Updater extends ChangeNotifier {
             jsonDecode(await res.transform(utf8.decoder).join()));
         available = r != null && isNewer(r.version, current) ? r : null;
       }
-      notifyListeners();
     } finally {
       client.close(force: true);
     }
@@ -126,47 +142,94 @@ Future<void> checkQuietly() async {
   }
 }
 
+/// Ser etter en ny versjon. Finnes den, lastes den ned med en gang, og
+/// Android spør om den skal installeres når nedlastingen er ferdig.
 Future<void> checkFromMenu(BuildContext context) async {
-  toast(context, 'Ser etter oppdatering …');
-  String text;
+  if (updater.busy) return;
   try {
     await updater.check();
-    final r = updater.available;
-    text = r == null
-        ? 'Du har nyeste versjon (${updater.current}).'
-        : 'Versjon ${r.version} er klar. Trykk Oppdater øverst på forsiden.';
-  } catch (_) {
-    text = 'Fikk ikke kontakt med GitHub. Sjekk nettet og prøv igjen.';
+  } catch (e) {
+    debugPrint('Oppdateringssjekk: $e');
+    if (context.mounted) {
+      toast(context,
+          'Fikk ikke kontakt med GitHub. Sjekk nettet og prøv igjen.');
+    }
+    return;
   }
-  if (context.mounted) toast(context, text);
+  if (!context.mounted) return;
+  if (updater.available == null) {
+    toast(context, 'Du har nyeste versjon (${updater.current}).');
+  } else {
+    await installUpdate(context);
+  }
+}
+
+/// Spør om tillatelse ved behov, laster ned og åpner installasjonsvinduet.
+Future<void> installUpdate(BuildContext context) async {
+  try {
+    if (await _channel.invokeMethod<bool>('canInstall') != true) {
+      if (!context.mounted ||
+          !await confirm(
+              context,
+              'Tillat oppdateringer',
+              'Android må få vite at Treningsappen kan installere oppdateringer. '
+                  'Slå på tillatelsen på neste side, og gå tilbake hit.',
+              'Åpne innstillinger')) {
+        return;
+      }
+      if (await _channel.invokeMethod<bool>('askInstall') != true) return;
+    }
+    await updater.install();
+  } catch (e) {
+    debugPrint('Oppdatering: $e');
+    if (context.mounted) {
+      toast(context, 'Nedlastingen mislyktes. Sjekk nettet og prøv igjen.');
+    }
+  }
+}
+
+/// Raden i innstillingene. Viser også hvor langt nedlastingen er kommet.
+class UpdateRow extends StatelessWidget {
+  const UpdateRow({super.key});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: updater,
+        builder: (context, _) {
+          final r = updater.available, p = updater.progress;
+          return ListTile(
+            leading:
+                const IconTile(CupertinoIcons.arrow_2_circlepath, Area.other),
+            title: Text(p == null
+                ? 'Se etter oppdatering'
+                : 'Laster ned versjon ${r?.version}'),
+            subtitle: p != null
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 8, bottom: 4),
+                    child: LinearProgressIndicator(
+                        value: p,
+                        minHeight: 6,
+                        borderRadius: BorderRadius.circular(3),
+                        backgroundColor: surface2),
+                  )
+                : updater.checking
+                    ? Text('Ser etter ny versjon …', style: mutedText)
+                    : r != null
+                        ? Text('Versjon ${r.version} er klar', style: mutedText)
+                        : null,
+            trailing: p == null
+                ? null
+                : Text('${(p * 100).round()} %',
+                    style: const TextStyle(
+                        fontSize: 15, fontFeatures: tabular)),
+            onTap: updater.busy ? null : () => checkFromMenu(context),
+          );
+        },
+      );
 }
 
 /// Vises på forsiden når det finnes en ny versjon.
 class UpdateCard extends StatelessWidget {
   const UpdateCard({super.key});
-
-  Future<void> _install(BuildContext context) async {
-    try {
-      if (await _channel.invokeMethod<bool>('canInstall') != true) {
-        if (!context.mounted ||
-            !await confirm(
-                context,
-                'Tillat oppdateringer',
-                'Android må få vite at Treningsappen kan installere oppdateringer. '
-                    'Slå på tillatelsen på neste side, og gå tilbake hit.',
-                'Åpne innstillinger')) {
-          return;
-        }
-        if (await _channel.invokeMethod<bool>('askInstall') != true) return;
-      }
-      await updater.install();
-    } catch (e) {
-      debugPrint('Oppdatering: $e');
-      if (context.mounted) {
-        toast(context, 'Nedlastingen mislyktes. Sjekk nettet og prøv igjen.');
-      }
-    }
-  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -203,7 +266,7 @@ class UpdateCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   FilledButton(
-                      onPressed: p == null ? () => _install(context) : null,
+                      onPressed: p == null ? () => installUpdate(context) : null,
                       child: const Text('Oppdater')),
                 ]),
               ),

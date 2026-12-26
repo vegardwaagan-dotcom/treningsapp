@@ -53,12 +53,7 @@ class SettingsPage extends StatelessWidget {
             ]),
           ),
           const Heading('App'),
-          Card(
-            child: ListTile(
-                leading: const IconTile(CupertinoIcons.arrow_2_circlepath, Area.other),
-                title: const Text('Se etter oppdatering'),
-                onTap: () => checkFromMenu(context)),
-          ),
+          const Card(child: UpdateRow()),
         ],
       ),
     );

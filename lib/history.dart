@@ -16,7 +16,7 @@ class HistoryPage extends StatelessWidget {
         'Slette all historikk?',
         '${n == 1 ? 'Den ene økta' : 'Alle $n øktene'} slettes. Framgang, rekorder, ukemål og uker på rad starter også på nytt. '
             '${health.shares.containsKey(HealthShare.workouts) ? 'Øktene appen har sendt til Health, slettes også der. ' : ''}'
-            '8-ukersprogrammet beholdes.',
+            'Programmet du følger, beholdes.',
         'Slett alt',
         destructive: true)) {
       return;

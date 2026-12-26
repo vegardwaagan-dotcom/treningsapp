@@ -3,6 +3,7 @@
 Styrketreningslogg for Android på norsk. Virker uten konto, og alt unntatt oppslag av nye strekkoder og oppdateringer virker uten nett.
 
 - Ferdige programmer og egne programmer, blant annet helkropp tre dager i uka
+- RYP (Release YOUR Potential) med fire varianter: vekter for alle 18 øktene regnes ut fra starttesten, med oppvarming, droppsett, hvileuke og neste runde
 - 8-ukersprogram: starttest på 10 reps, og arbeidsvekt for 3 × 12 regnes ut (minus 15 %) og øker med omtrent 2,5 % i uka
 - Hviletimer som varsler når skjermen er låst
 - Over 300 øvelser med video eller tegning

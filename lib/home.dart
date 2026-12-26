@@ -206,7 +206,7 @@ class _HomePageState extends State<HomePage> {
       );
 }
 
-/// 8-ukersprogrammet og egne programmer.
+/// Programmet man følger, og egne programmer.
 class ProgramsPage extends StatelessWidget {
   const ProgramsPage({super.key});
 

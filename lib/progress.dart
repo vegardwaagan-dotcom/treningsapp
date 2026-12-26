@@ -25,11 +25,8 @@ class _ProgressPageState extends State<ProgressPage> {
       }
     }
     if (count.isEmpty) {
-      return Center(
-          child: Padding(
-              padding: EdgeInsets.all(32),
-              child: Text('Fullfør en økt, så ser du framgangen din her.',
-                  textAlign: TextAlign.center, style: mutedText)));
+      return const Empty(
+          Icons.show_chart, 'Fullfør en økt, så ser du framgangen din her.');
     }
     final ids = count.keys.toList()
       ..sort((a, b) => count[b]!.compareTo(count[a]!));
@@ -50,14 +47,20 @@ class _ProgressPageState extends State<ProgressPage> {
     ];
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(16, 12, 16, 24 + bottomInset(context)),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + bottomInset(context)),
       children: [
         WheelField(
             label: 'Øvelse',
             options: {for (final i in ids) i: store.ex(i).name},
             value: id,
             onChanged: (v) => setState(() => sel = v)),
-        const SizedBox(height: 20),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
         Text(
             switch (ex.kind) {
               Kind.vekt => 'Beste estimerte 1RM',
@@ -84,9 +87,16 @@ class _ProgressPageState extends State<ProgressPage> {
                 '1RM er det meste du trolig klarer én gang, regnet ut fra kg og reps.',
                 style: TextStyle(color: muted, fontSize: 13)),
           ),
+                ]),
+          ),
+        ),
         if (vols.any((v) => v.$2 > 0)) ...[
           const Heading('Kilo løftet per uke'),
-          Chart(points: vols, unit: 'kg', bars: true),
+          Card(
+            child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Chart(points: vols, unit: 'kg', bars: true)),
+          ),
         ],
       ],
     );
@@ -255,7 +265,7 @@ class _Painter extends CustomPainter {
           ..strokeJoin = StrokeJoin.round
           ..strokeWidth = 2);
     final o = Offset(hx, g.y(p[hit].$2));
-    canvas.drawCircle(o, 7, Paint()..color = bg);
+    canvas.drawCircle(o, 7, Paint()..color = surface);
     canvas.drawCircle(o, 5, Paint()..color = accent);
   }
 

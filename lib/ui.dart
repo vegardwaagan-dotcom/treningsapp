@@ -240,11 +240,107 @@ class Heading extends StatelessWidget {
   const Heading(this.text, {super.key, this.trailing});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 28, bottom: 10),
+        padding: const EdgeInsets.only(top: 26, bottom: 10),
         child: Row(children: [
-          Expanded(child: Text(text, style: titleText)),
+          Expanded(
+              child: Text(text,
+                  style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -.3))),
           ?trailing,
         ]),
+      );
+}
+
+/// Stor tittel øverst i en fane.
+class PageTitle extends StatelessWidget {
+  final String text;
+  final String? over;
+  final Widget? trailing;
+  const PageTitle(this.text, {super.key, this.over, this.trailing});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 10, bottom: 10),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(children: [
+            Expanded(
+              child:
+                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (over case final o?) Text(o, style: mutedText),
+                Text(text,
+                    style: const TextStyle(
+                        fontSize: 32,
+                        height: 1.15,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -.8)),
+              ]),
+            ),
+            ?trailing,
+          ]),
+        ),
+      );
+}
+
+/// Hver del av appen har sin farge, så den er lett å kjenne igjen.
+abstract final class Area {
+  static const training = Color(0xFFF2703A);
+  static const food = Color(0xFF2BA84A);
+  static const drink = Color(0xFF1E8FE1);
+  static const fasting = Color(0xFF8A63E8);
+  static const weight = Color(0xFFDB4C7F);
+  static const other = Color(0xFF7D7D85);
+}
+
+/// Hvitt ikon på en farget, avrundet flate.
+class IconTile extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  const IconTile(this.icon, this.color, {super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 30,
+        height: 30,
+        decoration:
+            BoxDecoration(color: color, borderRadius: BorderRadius.circular(8)),
+        child: Icon(icon, size: 18, color: Colors.white),
+      );
+}
+
+/// Rader samlet i én flate med tynne streker mellom.
+class Group extends StatelessWidget {
+  final List<Widget> children;
+  final double indent;
+  const Group({super.key, required this.children, this.indent = 16});
+  @override
+  Widget build(BuildContext context) => Card(
+        child: Column(children: [
+          for (final (i, c) in children.indexed) ...[
+            if (i > 0) Divider(height: 1, indent: indent),
+            c,
+          ],
+        ]),
+      );
+}
+
+/// Vises der det ikke er noe innhold ennå.
+class Empty extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const Empty(this.icon, this.text, {super.key});
+  @override
+  Widget build(BuildContext context) => Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(32),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 48, color: muted),
+            const SizedBox(height: 16),
+            Text(text,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: muted, fontSize: 16)),
+          ]),
+        ),
       );
 }
 

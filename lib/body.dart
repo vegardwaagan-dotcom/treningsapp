@@ -65,19 +65,22 @@ class _BodyPageState extends State<BodyPage> {
   @override
   void initState() {
     super.initState();
-    final last = garmin.lastSync;
-    if (last == null ||
-        DateTime.now().difference(last) > const Duration(minutes: 15)) {
-      // Etter første bygging, siden sync gir beskjed til lytterne.
-      WidgetsBinding.instance.addPostFrameCallback((_) => garmin.sync());
-    }
+    // Etter første bygging, siden sync gir beskjed til lytterne.
+    WidgetsBinding.instance.addPostFrameCallback((_) => garmin.refresh());
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: garmin,
       builder: (context, _) =>
-          garmin.connected || widget.preview ? _data(context) : const _Connect());
+          garmin.connected || widget.preview
+              ? _data(context)
+              : const Column(children: [
+                  Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16),
+                      child: PageTitle('Vekt')),
+                  Expanded(child: _Connect()),
+                ]));
 
   Widget _data(BuildContext context) {
     final all = garmin.list, now = DateTime.now();
@@ -102,7 +105,10 @@ class _BodyPageState extends State<BodyPage> {
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             sliver: SliverList.list(children: [
-              Heading('Vekt',
+              PageTitle('Vekt',
+                  over: last == null
+                      ? null
+                      : 'Sist målt ${whenFmt(last.time, now)}',
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                     if (garmin.syncing)
                       const Padding(
@@ -140,43 +146,25 @@ class _BodyPageState extends State<BodyPage> {
                         : 'Ingen målinger ennå. Gå på vekten, vent til den har sendt målingen til Garmin Connect, og trykk på oppdater.',
                     style: mutedText)
               else ...[
-                Text('Sist målt ${whenFmt(last.time, now)}', style: mutedText),
+                _hero(m, points, all),
                 const SizedBox(height: 12),
-                for (var i = 0; i < metrics.length; i += 2)
+                for (var i = 0; i < metrics.length; i += 3)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.only(bottom: 8),
                     child: IntrinsicHeight(
                       child: Row(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Expanded(child: _tile(metrics[i], m, all)),
-                            const SizedBox(width: 10),
-                            Expanded(
-                                child: i + 1 < metrics.length
-                                    ? _tile(metrics[i + 1], m, all)
-                                    : const SizedBox()),
+                            for (var k = i; k < i + 3; k++) ...[
+                              if (k > i) const SizedBox(width: 8),
+                              Expanded(
+                                  child: k < metrics.length
+                                      ? _tile(metrics[k], m, all)
+                                      : const SizedBox()),
+                            ],
                           ]),
                     ),
                   ),
-                Heading(m.label),
-                WheelField(
-                    label: 'Periode',
-                    options: _periods,
-                    value: days,
-                    onChanged: (v) => setState(() => days = v)),
-                const SizedBox(height: 16),
-                if (points.length > 1) ...[
-                  Text(_change(m, points), style: mutedText),
-                  const SizedBox(height: 8),
-                  Chart(
-                      key: ValueKey((m, days, points.length)),
-                      points: points,
-                      unit: m.unit,
-                      minStep: m.step),
-                ] else
-                  Text(
-                      'Grafen trenger minst to målinger i perioden. Velg en lengre periode.',
-                      style: mutedText),
                 Heading('Alle målinger (${all.length})'),
               ],
             ]),
@@ -202,64 +190,169 @@ class _BodyPageState extends State<BodyPage> {
     for (final b in all.reversed) {
       ((years[b.time.year] ??= {})[b.time.month] ??= []).add(b);
     }
-    Widget group((int, int) key, bool first, String text, List<Body> list) {
-      final open = first != toggled.contains(key), year = key.$2 == 0;
+    bool isOpen((int, int) key, bool first) => first != toggled.contains(key);
+    void toggle((int, int) key) => setState(() =>
+        toggled.contains(key) ? toggled.remove(key) : toggled.add(key));
+    String summary(List<Body> list) {
       final mean = list.fold(0.0, (a, b) => a + b.weight) / list.length;
-      return Semantics(
-        expanded: open,
-        child: ListTile(
-          contentPadding: EdgeInsets.only(left: year ? 16 : 28, right: 16),
-          title: Text(text,
-              style: TextStyle(
-                  fontSize: year ? 20 : 16,
-                  fontWeight: year ? FontWeight.w700 : FontWeight.w600)),
-          subtitle: Text(
-              '${list.length == 1 ? '1 måling' : '${list.length} målinger'}, snitt ${Metric.weight.fmt(mean)}',
-              style: mutedText),
-          trailing: AnimatedRotation(
-              turns: open ? .25 : 0,
-              duration: const Duration(milliseconds: 200),
-              child: Icon(CupertinoIcons.chevron_forward,
-                  size: 18, color: muted)),
-          onTap: () => setState(() =>
-              toggled.contains(key) ? toggled.remove(key) : toggled.add(key)),
-        ),
-      );
+      return '${list.length == 1 ? '1 måling' : '${list.length} målinger'}, snitt ${Metric.weight.fmt(mean)}';
     }
 
-    bool isOpen((int, int) key, bool first) => first != toggled.contains(key);
-    return [
-      for (final (i, MapEntry(key: year, value: months))
-          in years.entries.indexed) ...[
-        group((year, 0), i == 0, '$year',
-            [for (final m in months.values) ...m]),
-        if (isOpen((year, 0), i == 0))
-          for (final (j, MapEntry(key: month, value: list))
-              in months.entries.indexed) ...[
-            group((year, month), i == 0 && j == 0,
-                cap(monthFmt(DateTime(year, month)).split(' ').first), list),
-            if (isOpen((year, month), i == 0 && j == 0))
-              for (final b in list) _measurement(b),
-          ],
-      ],
-    ];
+    Widget arrow(bool open) => AnimatedRotation(
+        turns: open ? .25 : 0,
+        duration: const Duration(milliseconds: 200),
+        child: Icon(CupertinoIcons.chevron_forward, size: 18, color: muted));
+
+    final out = <Widget>[];
+    for (final (i, MapEntry(key: year, value: months))
+        in years.entries.indexed) {
+      final yearOpen = isOpen((year, 0), i == 0);
+      out.add(Semantics(
+        expanded: yearOpen,
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          title: Text('$year',
+              style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -.3)),
+          subtitle:
+              Text(summary([for (final m in months.values) ...m]), style: mutedText),
+          trailing: arrow(yearOpen),
+          onTap: () => toggle((year, 0)),
+        ),
+      ));
+      if (!yearOpen) continue;
+      // Månedene i et år ligger i én avrundet flate.
+      final block = <Widget>[];
+      for (final (j, MapEntry(key: month, value: list))
+          in months.entries.indexed) {
+        final first = i == 0 && j == 0, open = isOpen((year, month), first);
+        block.add(Semantics(
+          expanded: open,
+          child: ListTile(
+            title: Text(cap(monthFmt(DateTime(year, month)).split(' ').first),
+                style: const TextStyle(
+                    fontSize: 16, fontWeight: FontWeight.w600)),
+            subtitle: Text(summary(list), style: mutedText),
+            trailing: arrow(open),
+            onTap: () => toggle((year, month)),
+          ),
+        ));
+        if (open) block.addAll(list.map(_measurement));
+      }
+      for (final (n, row) in block.indexed) {
+        final first = n == 0, last = n == block.length - 1;
+        final r = Radius.circular(palette.glass ? 26 : 16);
+        out.add(Padding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, last ? 12 : 0),
+          child: Material(
+            color: surface,
+            clipBehavior: Clip.antiAlias,
+            borderRadius: BorderRadius.vertical(
+                top: first ? r : Radius.zero, bottom: last ? r : Radius.zero),
+            child: Column(children: [
+              if (!first) const Divider(height: 1, indent: 16),
+              row,
+            ]),
+          ),
+        ));
+      }
+    }
+    return out;
   }
 
+  /// Vekt, fett og muskler i lista. Trykk viser resten.
   Widget _measurement(Body b) => ListTile(
-        contentPadding: const EdgeInsets.only(left: 40, right: 16),
-        title: Text(cap(dayFmt(b.time))),
-        subtitle: Text(
-            [
-              for (final x in Metric.values.skip(1))
-                if (x.of(b) case final v?)
-                  '${x == Metric.bmi ? x.label : x.label.toLowerCase()} ${x.fmt(v)}'
-            ].join(', '),
-            style: mutedText),
+        contentPadding: const EdgeInsets.only(left: 28, right: 16),
+        title: Text(cap(dayFmt(b.time)), style: const TextStyle(fontSize: 15)),
+        subtitle: b.fat == null && b.muscle == null
+            ? null
+            : Text(
+                [
+                  if (b.fat case final v?) 'Fett ${Metric.fat.fmt(v)}',
+                  if (b.muscle case final v?) 'muskler ${Metric.muscle.fmt(v)}',
+                ].join(', '),
+                style: mutedText),
         trailing: Text(Metric.weight.fmt(b.weight),
             style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
                 fontFeatures: tabular)),
+        onTap: () => showModalBottomSheet<void>(
+          context: context,
+          showDragHandle: true,
+          isScrollControlled: true,
+          useSafeArea: true,
+          backgroundColor: surface,
+          builder: (_) => SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(cap(whenFmt(b.time, DateTime.now())),
+                  style: const TextStyle(
+                      fontSize: 20, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 12),
+              for (final x in Metric.values)
+                if (x.of(b) case final v?)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 9),
+                    child: Row(children: [
+                      Expanded(
+                          child: Text(x.label,
+                              style: const TextStyle(fontSize: 16))),
+                      Text(x.fmt(v),
+                          style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: tabular)),
+                    ]),
+                  ),
+            ]),
+          ),
+        ),
+      );
+
+  /// Den valgte målingen, stort, med graf og periode.
+  Widget _hero(Metric m, List<(DateTime, double)> points, List<Body> all) =>
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(m.label, style: mutedText),
+            Text(m.fmt(m.of(all.lastWhere((b) => m.of(b) != null))!),
+                style: const TextStyle(
+                    fontSize: 44,
+                    height: 1.15,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -1.2,
+                    fontFeatures: tabular)),
+            if (points.length > 1) ...[
+              Text(_change(m, points), style: mutedText),
+              const SizedBox(height: 16),
+              Chart(
+                  key: ValueKey((m, days, points.length)),
+                  points: points,
+                  unit: m.unit,
+                  minStep: m.step),
+            ] else
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                    'Grafen trenger minst to målinger i perioden. Velg en lengre periode.',
+                    style: mutedText),
+              ),
+            const SizedBox(height: 8),
+            const Divider(height: 1),
+            WheelField(
+                label: 'Periode',
+                inCard: true,
+                options: _periods,
+                value: days,
+                onChanged: (v) => setState(() => days = v)),
+          ]),
+        ),
       );
 
   String _change(Metric m, List<(DateTime, double)> p) {
@@ -282,16 +375,24 @@ class _BodyPageState extends State<BodyPage> {
         child: InkWell(
           onTap: () => setState(() => metric = x),
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(x.label, style: mutedText),
+              Text(x.label,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      color: muted, fontSize: 12, letterSpacing: -.1)),
               const SizedBox(height: 4),
-              Text(x.fmt(x.of(last)!),
-                  style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: tabular)),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(x.fmt(x.of(last)!),
+                    style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: tabular)),
+              ),
             ]),
           ),
         ),

@@ -10,11 +10,8 @@ class HistoryPage extends StatelessWidget {
     StoreScope.watch(context);
     final all = store.history.reversed.toList();
     if (all.isEmpty) {
-      return Center(
-          child: Padding(
-              padding: EdgeInsets.all(32),
-              child: Text('Øktene dine havner her når du har fullført dem.',
-                  textAlign: TextAlign.center, style: mutedText)));
+      return const Empty(
+          Icons.history, 'Øktene dine havner her når du har fullført dem.');
     }
     return ListView.builder(
       padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + bottomInset(context)),

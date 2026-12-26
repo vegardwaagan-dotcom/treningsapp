@@ -92,7 +92,7 @@ class _DiaryPageState extends State<DiaryPage> {
         ]),
       ),
       body: ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       children: [
         Row(children: [
           IconButton(
@@ -114,54 +114,90 @@ class _DiaryPageState extends State<DiaryPage> {
               icon: const Icon(Icons.chevron_right),
               onPressed: day == now ? null : () => _move(day, 1)),
         ]),
-        const SizedBox(height: 16),
-        Center(
-          child: SizedBox.square(
-            dimension: 220,
-            child: CustomPaint(
-              painter: _Ring([
-                for (final n in Nutrient.values) (n.color, sums[n]!.$1)
-              ]),
-              child: Center(
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(thousands(kcal),
-                      style: const TextStyle(
-                          fontSize: 34, fontWeight: FontWeight.w700)),
-                  Text('kcal', style: mutedText),
-                ]),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        for (final n in Nutrient.values)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+        const SizedBox(height: 8),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
             child: Row(children: [
-              Container(
-                  width: 14,
-                  height: 14,
-                  decoration: BoxDecoration(
-                      color: n.color, borderRadius: BorderRadius.circular(4))),
-              const SizedBox(width: 12),
+              SizedBox.square(
+                dimension: 138,
+                child: CustomPaint(
+                  painter: _Ring([
+                    for (final n in Nutrient.values) (n.color, sums[n]!.$1)
+                  ]),
+                  child: Center(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text(thousands(kcal),
+                          style: const TextStyle(
+                              fontSize: 26,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -.5)),
+                      Text('kcal', style: mutedText),
+                    ]),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 18),
               Expanded(
-                  child: Text(n.label, style: const TextStyle(fontSize: 16))),
-              Text(formatNum(sums[n]!.$1, 'g'),
-                  style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: tabular)),
-              SizedBox(
-                width: 64,
-                child: Text(_percent(sums[n]!.$1, total),
-                    textAlign: TextAlign.end, style: mutedText),
+                child: Column(children: [
+                  for (final n in Nutrient.values)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(children: [
+                        Container(
+                            width: 6,
+                            height: 30,
+                            decoration: BoxDecoration(
+                                color: n.color,
+                                borderRadius: BorderRadius.circular(3))),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(n.label,
+                                    style:
+                                        TextStyle(color: muted, fontSize: 13)),
+                                Text(formatNum(sums[n]!.$1, 'g'),
+                                    style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
+                                        fontFeatures: tabular)),
+                              ]),
+                        ),
+                        Text(_percent(sums[n]!.$1, total), style: mutedText),
+                      ]),
+                    ),
+                ]),
               ),
             ]),
           ),
-        const SizedBox(height: 4),
-        Text('Sirkelen viser fordelingen i gram.',
-            style: TextStyle(color: muted, fontSize: 12)),
-        const SizedBox(height: 16),
+        ),
+        const Heading('Dette har du spist'),
+        if (eaten.isEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text('Ingenting er lagt inn denne dagen.',
+                  style: mutedText),
+            ),
+          )
+        else
+          Group(children: [
+            for (final e in eaten)
+              ListTile(
+                title: Text(e.food.name),
+                subtitle: Text(formatNum(e.grams, 'g'), style: mutedText),
+                trailing: Text(
+                    formatKcal(e.food.kcal == null
+                        ? null
+                        : e.food.kcal! * e.grams / 100),
+                    style:
+                        const TextStyle(fontSize: 14, fontFeatures: tabular)),
+                onTap: () => showFood(context, e.food, entry: e),
+              ),
+          ]),
+        const SizedBox(height: 12),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -198,24 +234,6 @@ class _DiaryPageState extends State<DiaryPage> {
                 ].join(', ')}.',
                 style: mutedText),
           ),
-        const Heading('Dette har du spist'),
-        if (eaten.isEmpty)
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Text('Ingenting er lagt inn denne dagen.', style: mutedText),
-          ),
-        for (final e in eaten)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(e.food.name),
-            subtitle: Text(formatNum(e.grams, 'g'), style: mutedText),
-            trailing: Text(
-                formatKcal(e.food.kcal == null
-                    ? null
-                    : e.food.kcal! * e.grams / 100),
-                style: const TextStyle(fontSize: 14, fontFeatures: tabular)),
-            onTap: () => showFood(context, e.food, entry: e),
-          ),
       ],
       ),
     );
@@ -234,7 +252,7 @@ class _Ring extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const width = 26.0;
+    const width = 16.0;
     final rect = (Offset.zero & size).deflate(width / 2);
     final paint = Paint()
       ..style = PaintingStyle.stroke

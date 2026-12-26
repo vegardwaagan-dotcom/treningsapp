@@ -251,11 +251,7 @@ class _FoodPageState extends State<FoodPage> {
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           sliver: SliverList.list(children: [
-            Heading('Kosthold',
-                trailing: FilledButton.icon(
-                    onPressed: () => scanFood(context),
-                    icon: const Icon(Icons.qr_code_scanner),
-                    label: const Text('Skann'))),
+            const SizedBox(height: 8),
             TextField(
               controller: search,
               onChanged: (_) => setState(() {}),
@@ -264,7 +260,10 @@ class _FoodPageState extends State<FoodPage> {
                 hintText: 'Søk etter matvare',
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: q.isEmpty
-                    ? null
+                    ? IconButton(
+                        tooltip: 'Skann',
+                        icon: Icon(Icons.qr_code_scanner, color: accent),
+                        onPressed: () => scanFood(context))
                     : IconButton(
                         tooltip: 'Tøm søket',
                         icon: const Icon(Icons.close),

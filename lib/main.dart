@@ -1,5 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
-    show CupertinoSlidingSegmentedControl;
+    show CupertinoIcons, CupertinoSlidingSegmentedControl;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -77,12 +77,10 @@ class _AppState extends State<App> {
 }
 
 const _tabs = [
+  (CupertinoIcons.house_fill, 'Hjem'),
   (Icons.fitness_center, 'Trening'),
-  (Icons.show_chart, 'Framgang'),
+  (Icons.restaurant, 'Mat'),
   (Icons.monitor_weight_outlined, 'Vekt'),
-  (Icons.restaurant, 'Kosthold'),
-  (Icons.donut_large, 'Dagbok'),
-  (Icons.hourglass_bottom, 'Faste'),
 ];
 
 class Shell extends StatefulWidget {
@@ -93,34 +91,52 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   int tab = 0;
+
+  /// Hvilken del som er åpen i hver fane.
+  final parts = [0, 0, 0, 0];
+
+  void _go(int to, [int? part]) => setState(() {
+        tab = to;
+        if (part != null) parts[to] = part;
+      });
+
+  Widget _section(String title, List<(String, Widget)> pages) => _Section(
+      title: title,
+      pages: pages,
+      index: parts[tab],
+      onChanged: (i) => _go(tab, i));
+
   @override
   Widget build(BuildContext context) => PopScope(
         canPop: tab == 0,
         onPopInvokedWithResult: (popped, _) {
-          if (!popped) setState(() => tab = 0);
+          if (!popped) _go(0);
         },
         child: Scaffold(
           body: SafeArea(
             bottom: false,
             child: switch (tab) {
-              0 => const HomePage(),
-              1 => const ResultsPage(),
-              2 => const BodyPage(),
-              3 => const FoodPage(),
-              4 => const DiaryPage(),
-              _ => const FastingPage(),
+              0 => HomePage(go: _go),
+              1 => _section('Trening', const [
+                  ('Programmer', ProgramsPage()),
+                  ('Framgang', ProgressPage()),
+                  ('Historikk', HistoryPage()),
+                ]),
+              2 => _section('Mat', const [
+                  ('Dagbok', DiaryPage()),
+                  ('Matvarer', FoodPage()),
+                  ('Faste', FastingPage()),
+                ]),
+              _ => const BodyPage(),
             },
           ),
           extendBody: palette.glass,
           bottomNavigationBar: palette.glass
-              ? GlassTabBar(
-                  index: tab,
-                  onChanged: (i) => setState(() => tab = i),
-                  tabs: _tabs)
+              ? GlassTabBar(index: tab, onChanged: _go, tabs: _tabs)
               : NavigationBar(
                   backgroundColor: surface,
                   selectedIndex: tab,
-                  onDestinationSelected: (i) => setState(() => tab = i),
+                  onDestinationSelected: _go,
                   destinations: [
                     for (final (icon, label) in _tabs)
                       NavigationDestination(icon: Icon(icon), label: label),
@@ -130,32 +146,35 @@ class _ShellState extends State<Shell> {
       );
 }
 
-/// Grafer og økthistorikk i samme fane, så menyen får plass til resten.
-class ResultsPage extends StatefulWidget {
-  const ResultsPage({super.key});
-  @override
-  State<ResultsPage> createState() => _ResultsPageState();
-}
-
-class _ResultsPageState extends State<ResultsPage> {
-  bool history = false;
+/// En fane med flere deler: tittel, bryter og siden som er valgt.
+class _Section extends StatelessWidget {
+  final String title;
+  final List<(String, Widget)> pages;
+  final int index;
+  final ValueChanged<int> onChanged;
+  const _Section(
+      {required this.title,
+      required this.pages,
+      required this.index,
+      required this.onChanged});
   @override
   Widget build(BuildContext context) => Column(children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: PageTitle(title),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: SizedBox(
             width: double.infinity,
-            child: CupertinoSlidingSegmentedControl<bool>(
+            child: CupertinoSlidingSegmentedControl<int>(
               backgroundColor: surface2,
               thumbColor: palette.brightness == Brightness.light
                   ? surface
                   : palette.outline,
               children: {
-                for (final (value, text) in const [
-                  (false, 'Grafer'),
-                  (true, 'Historikk')
-                ])
-                  value: Padding(
+                for (final (i, (text, _)) in pages.indexed)
+                  i: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Text(text,
                           style: TextStyle(
@@ -163,11 +182,11 @@ class _ResultsPageState extends State<ResultsPage> {
                               fontSize: 14,
                               fontWeight: FontWeight.w600))),
               },
-              groupValue: history,
-              onValueChanged: (v) => setState(() => history = v!),
+              groupValue: index,
+              onValueChanged: (i) => onChanged(i!),
             ),
           ),
         ),
-        Expanded(child: history ? const HistoryPage() : const ProgressPage()),
+        Expanded(child: pages[index].$2),
       ]);
 }

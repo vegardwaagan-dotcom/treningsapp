@@ -7,7 +7,8 @@ Styrketreningslogg for Android på norsk. Virker uten konto, og alt unntatt opps
 - Hviletimer som varsler når skjermen er låst
 - Over 300 øvelser med video eller tegning
 - Historikk, rekorder og grafer
-- Kosthold: over 2000 matvarer med filtre for kalorier, karbohydrat og protein som kan kombineres
+- Fire faner: Hjem (dagen i dag), Trening, Mat og Vekt
+- Matvarer: over 2000 matvarer med filtre for kalorier, karbohydrat og protein som kan kombineres
 - Matdagbok: før det du spiser, og se protein, karbohydrat, fett, fiber og salt i en sirkel
 - Faste fra 12 timer til en uke, med råd om drikke og salt og påminnelser underveis
 - Vekt, fettprosent, muskler, vann og bein fra Garmin-vekt (Index S2) via Garmin Connect, med din egen personlige nøkkel

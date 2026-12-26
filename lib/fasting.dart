@@ -151,7 +151,7 @@ String whenFmt(DateTime t, DateTime now) {
   return '$day kl. ${_two(t.hour)}:${_two(t.minute)}';
 }
 
-String _liters(int ml) => formatNum(ml / 1000, 'liter', decimals: 2)
+String liters(int ml) => formatNum(ml / 1000, 'liter', decimals: 2)
     .replaceFirst(RegExp(r'(?<=,\d)0(?= )'), '')
     .replaceFirst(',0 ', ' ');
 
@@ -225,13 +225,19 @@ class _FastingPageState extends State<FastingPage> {
     final (salt, _) = sumOf(
         store.eaten.where((e) => e.day == today()), Nutrient.salt.of);
     return ListView(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, 32 + bottomInset(context)),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + bottomInset(context)),
       children: [
-        const Heading('Faste'),
-        ..._clock(f, now),
-        const SizedBox(height: 24),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: _clock(f, now)),
+          ),
+        ),
+        const SizedBox(height: 12),
         _Box(
-          title: 'Drikke i dag: ${_liters(f.waterToday)} av ${_liters(f.goal)}',
+          title: 'Drikke i dag: ${liters(f.waterToday)} av ${liters(f.goal)}',
           value: f.waterToday / f.goal,
           color: Nutrient.protein.color,
           children: [
@@ -337,6 +343,7 @@ class _FastingPageState extends State<FastingPage> {
       return [
         WheelField(
             label: 'Lengde',
+            inCard: true,
             options: {for (final h in fastLengths) h: lengthFmt(h)},
             value: f.hours,
             onChanged: (v) => store.changeFasting((f) => f.hours = v)),

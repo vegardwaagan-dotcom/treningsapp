@@ -42,12 +42,12 @@ class SettingsPage extends StatelessWidget {
           Card(
             child: Column(children: [
               ListTile(
-                  leading: const Icon(CupertinoIcons.doc_on_clipboard),
+                  leading: const IconTile(CupertinoIcons.doc_on_clipboard, Area.drink),
                   title: const Text('Kopier sikkerhetskopi'),
                   onTap: () => _export(context)),
-              const Divider(height: 1, indent: 56),
+              const Divider(height: 1, indent: 62),
               ListTile(
-                  leading: const Icon(CupertinoIcons.tray_arrow_down),
+                  leading: const IconTile(CupertinoIcons.tray_arrow_down, Area.food),
                   title: const Text('Hent inn sikkerhetskopi'),
                   onTap: () => _import(context)),
             ]),
@@ -55,7 +55,7 @@ class SettingsPage extends StatelessWidget {
           const Heading('App'),
           Card(
             child: ListTile(
-                leading: const Icon(CupertinoIcons.arrow_2_circlepath),
+                leading: const IconTile(CupertinoIcons.arrow_2_circlepath, Area.other),
                 title: const Text('Se etter oppdatering'),
                 onTap: () => checkFromMenu(context)),
           ),

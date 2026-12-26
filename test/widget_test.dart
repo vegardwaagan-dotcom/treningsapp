@@ -33,6 +33,15 @@ Future<void> spin(WidgetTester t, String label, int index) async {
   await t.pumpAndSettle();
 }
 
+/// Åpner en fane, og en del av den når [part] er satt.
+Future<void> go(WidgetTester t, String tab, [String? part]) async {
+  await t.tap(find.text(tab).last);
+  await t.pumpAndSettle();
+  if (part == null) return;
+  await t.tap(find.text(part).first);
+  await t.pumpAndSettle();
+}
+
 void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -225,6 +234,7 @@ void main() {
     addTearDown(t.view.reset);
     addTearDown(t.platformDispatcher.clearAllTestValues);
     await t.pumpWidget(const App());
+    await go(t, 'Trening');
     await t.tap(find.text('Sett opp'));
     await t.pumpAndSettle();
     await scrollTo(t, find.text('Videre til starttesten'));
@@ -258,6 +268,7 @@ void main() {
     addTearDown(t.view.reset);
     store.createPlan(store.programs.take(3).toList(), 3);
     await t.pumpWidget(const App());
+    await go(t, 'Trening');
     await t.tap(find.byTooltip('Valg for 8-ukersprogrammet'));
     await t.pumpAndSettle();
     await t.tap(find.text('Rediger øvelsene'));
@@ -281,6 +292,7 @@ void main() {
 
   testWidgets('filter på muskelgruppe', (t) async {
     await t.pumpWidget(const App());
+    await go(t, 'Trening');
     await t.tap(find.text('Nytt'));
     await t.pumpAndSettle();
     await t.tap(find.text('Legg til øvelse'));
@@ -326,6 +338,7 @@ void main() {
     addTearDown(t.view.reset);
     addTearDown(t.platformDispatcher.clearAllTestValues);
     await t.pumpWidget(const App());
+    await go(t, 'Trening');
     await scrollTo(t, find.text('Start'));
     await t.tap(find.text('Start').first);
     await t.pumpAndSettle();
@@ -359,10 +372,10 @@ void main() {
     await t.pumpAndSettle();
     await t.drag(find.byType(ListView).last, const Offset(0, 2000));
     await t.pumpAndSettle();
+    await go(t, 'Hjem');
     expect(find.text('1 av 3 økter denne uka'), findsOneWidget);
-    for (final tab in ['Framgang', 'Historikk', 'Trening']) {
-      await t.tap(find.text(tab));
-      await t.pumpAndSettle();
+    for (final part in ['Framgang', 'Historikk', 'Programmer']) {
+      await go(t, 'Trening', part);
     }
     await scrollTo(t, find.text('Helkropp dag 1'));
     await t.tap(find.text('Helkropp dag 1'));
@@ -401,8 +414,7 @@ void main() {
   testWidgets('kosthold: kombinerer filtre, søker og viser porsjon', (t) async {
     await t.runAsync(loadFoods);
     await t.pumpWidget(const App());
-    await t.tap(find.text('Kosthold'));
-    await t.pumpAndSettle();
+    await go(t, 'Mat', 'Matvarer');
     expect(find.text('2121 matvarer'), findsOneWidget);
     await t.tap(find.text('Lav kalori'));
     await t.pumpAndSettle();
@@ -477,8 +489,7 @@ void main() {
     addTearDown(() => lookUp = real);
     await t.runAsync(loadFoods);
     await t.pumpWidget(const App());
-    await t.tap(find.text('Kosthold'));
-    await t.pumpAndSettle();
+    await go(t, 'Mat', 'Matvarer');
     Future<void> scan(String code) async {
       openCode(t.element(find.byType(FoodPage)), code);
       await t.pumpAndSettle();
@@ -569,8 +580,7 @@ void main() {
     addTearDown(t.view.reset);
     await t.runAsync(loadFoods);
     await t.pumpWidget(const App());
-    await t.tap(find.text('Dagbok'));
-    await t.pumpAndSettle();
+    await go(t, 'Mat', 'Dagbok');
     expect(find.text('I dag'), findsOneWidget);
     expect(find.text('Skann'), findsOneWidget);
     await t.tap(find.text('Legg til mat'));
@@ -653,8 +663,7 @@ void main() {
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     await t.pumpWidget(const App());
-    await t.tap(find.text('Faste'));
-    await t.pumpAndSettle();
+    await go(t, 'Mat', 'Faste');
     await spin(t, 'Lengde', fastLengths.indexOf(18));
     await t.tap(find.text('Start fasten'));
     await t.pumpAndSettle();
@@ -781,8 +790,7 @@ void main() {
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     await t.pumpWidget(const App());
-    await t.tap(find.text('Vekt'));
-    await t.pumpAndSettle();
+    await go(t, 'Vekt');
     expect(find.text('Koble til Garmin-vekten'), findsOneWidget);
     await scrollTo(t, find.text('Koble til'));
     await t.tap(find.text('Koble til'));
@@ -828,11 +836,17 @@ void main() {
     for (final theme in AppTheme.values) {
       store.theme = theme.name;
       await t.pumpWidget(App(key: ValueKey(theme)));
-      for (final tab in [
-        'Framgang', 'Vekt', 'Kosthold', 'Dagbok', 'Faste', 'Trening' //
+      for (final (tab, part) in [
+        ('Trening', 'Framgang'),
+        ('Trening', 'Historikk'),
+        ('Trening', 'Programmer'),
+        ('Mat', 'Matvarer'),
+        ('Mat', 'Faste'),
+        ('Mat', 'Dagbok'),
+        ('Vekt', null),
+        ('Hjem', null),
       ]) {
-        await t.tap(find.text(tab).last);
-        await t.pumpAndSettle();
+        await go(t, tab, part);
       }
     }
   });
@@ -869,5 +883,38 @@ void main() {
     await t.tap(find.text('2026'));
     await t.pumpAndSettle();
     expect(find.text('Mars'), findsNothing);
+  });
+
+  testWidgets('hjem viser dagen og åpner riktig del', (t) async {
+    t.view.physicalSize = const Size(720, 1280);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    addTearDown(garmin.disconnect);
+    final now = DateTime.now();
+    garmin.list = [
+      Body(now.subtract(const Duration(days: 20)), 84),
+      Body(now, 82.5),
+    ];
+    store
+      ..addEaten(Eaten(
+          today(), const Food('Egg', 'Egg', kcal: 140, protein: 12.0), 200))
+      ..changeFasting((f) => f
+        ..drink(500)
+        ..start = now.subtract(const Duration(hours: 3, minutes: 5)));
+    await t.pumpWidget(const App());
+    expect(find.text('280 kcal'), findsOneWidget);
+    expect(find.text('24 g protein'), findsOneWidget);
+    expect(find.text('0,5 liter'), findsOneWidget);
+    expect(find.text('3 t 5 min'), findsOneWidget);
+    expect(find.text('82,5 kg'), findsOneWidget);
+    await t.drag(find.byType(ListView), const Offset(0, -600));
+    await t.pumpAndSettle();
+    await t.tap(find.text('3 t 5 min'));
+    await t.pumpAndSettle();
+    expect(find.text('Avslutt fasten'), findsOneWidget);
+    await go(t, 'Hjem');
+    await t.tap(find.text('Velg en økt'));
+    await t.pumpAndSettle();
+    expect(find.text('Sett opp'), findsOneWidget);
   });
 }

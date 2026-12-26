@@ -168,6 +168,15 @@ class Garmin extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Henter nye målinger hvis det er en stund siden sist.
+  Future<void> refresh() async {
+    final last = lastSync;
+    if (last == null ||
+        DateTime.now().difference(last) > const Duration(minutes: 15)) {
+      await sync();
+    }
+  }
+
   /// Henter nye målinger. Første gang, og med [all], hentes hele historikken.
   Future<void> sync({bool all = false}) async {
     final key = _key;

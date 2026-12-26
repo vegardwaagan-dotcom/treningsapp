@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import 'data.dart';
@@ -15,18 +16,43 @@ class ProgressPage extends StatefulWidget {
 class _ProgressPageState extends State<ProgressPage> {
   String? sel;
 
+  Future<void> _reset() async {
+    if (await confirm(
+        context,
+        'Nullstille framgangen?',
+        'Grafer og rekorder starter på nytt fra neste økt. Øktene blir liggende i historikken.',
+        'Nullstill',
+        destructive: true)) {
+      store.resetProgress();
+    }
+  }
+
+  Widget _undo() => TextButton.icon(
+      onPressed: () => store.resetProgress(undo: true),
+      icon: const Icon(CupertinoIcons.arrow_uturn_left, size: 18),
+      label: const Text('Angre nullstilling'));
+
   @override
   Widget build(BuildContext context) {
     StoreScope.watch(context);
     final count = <String, int>{};
-    for (final w in store.history) {
+    final tracked = store.tracked;
+    final hidden = tracked.length < store.history.length;
+    for (final w in tracked) {
       for (final e in w.exs) {
         count[e.exId] = (count[e.exId] ?? 0) + 1;
       }
     }
     if (count.isEmpty) {
-      return const Empty(
-          Icons.show_chart, 'Fullfør en økt, så ser du framgangen din her.');
+      return Column(children: [
+        const Expanded(
+            child: Empty(Icons.show_chart,
+                'Fullfør en økt, så ser du framgangen din her.')),
+        if (hidden)
+          Padding(
+              padding: EdgeInsets.only(bottom: 16 + bottomInset(context)),
+              child: _undo()),
+      ]);
     }
     final ids = count.keys.toList()
       ..sort((a, b) => count[b]!.compareTo(count[a]!));
@@ -43,7 +69,12 @@ class _ProgressPageState extends State<ProgressPage> {
     ];
     final vols = [
       for (final m in weeks)
-        (m, store.inWeek(m).fold(0.0, (a, w) => a + w.volume))
+        (
+          m,
+          tracked
+              .where((w) => weekStart(w.start) == m)
+              .fold(0.0, (a, w) => a + w.volume)
+        )
     ];
 
     return ListView(
@@ -98,6 +129,12 @@ class _ProgressPageState extends State<ProgressPage> {
                 child: Chart(points: vols, unit: 'kg', bars: true)),
           ),
         ],
+        const SizedBox(height: 16),
+        TextButton.icon(
+            onPressed: _reset,
+            icon: const Icon(CupertinoIcons.arrow_counterclockwise, size: 18),
+            label: const Text('Nullstill framgangen')),
+        if (hidden) _undo(),
       ],
     );
   }

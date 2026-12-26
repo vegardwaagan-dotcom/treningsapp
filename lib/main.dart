@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data.dart';
 import 'demo.dart';
+import 'food.dart';
 import 'history.dart';
 import 'home.dart';
 import 'progress.dart';
@@ -48,7 +49,8 @@ class _ShellState extends State<Shell> {
             child: switch (tab) {
               0 => const HomePage(),
               1 => const HistoryPage(),
-              _ => const ProgressPage(),
+              2 => const ProgressPage(),
+              _ => const FoodPage(),
             },
           ),
           bottomNavigationBar: NavigationBar(
@@ -62,6 +64,8 @@ class _ShellState extends State<Shell> {
                   icon: Icon(Icons.history), label: 'Historikk'),
               NavigationDestination(
                   icon: Icon(Icons.show_chart), label: 'Framgang'),
+              NavigationDestination(
+                  icon: Icon(Icons.restaurant), label: 'Kosthold'),
             ],
           ),
         ),

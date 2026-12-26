@@ -1141,4 +1141,45 @@ void main() {
     store.resetPlan();
     expect(store.active, isNotNull);
   });
+
+  testWidgets('nullstill uketelleren uten å miste økter', (t) async {
+    void done() {
+      log(60, 5);
+      store.finishWorkout();
+    }
+
+    // Uka før, med ukesmålet nådd, skal ikke røres.
+    final now = DateTime.now();
+    for (var i = 0; i < 3; i++) {
+      final d = weekStart(now).subtract(const Duration(days: 3));
+      store.history.add(Workout('Før', d, [], end: d));
+    }
+    for (var i = 0; i < 34; i++) {
+      done();
+    }
+    await t.pumpWidget(const App());
+    expect(find.text('34 av 3 økter denne uka'), findsOneWidget);
+    expect(store.streak, 2);
+    await t.tap(find.byTooltip('Valg for uka'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Nullstill uka'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Nullstill'));
+    await t.pumpAndSettle();
+    expect(find.text('0 av 3 økter denne uka'), findsOneWidget);
+    expect(store.history.length, 37);
+    expect(store.streak, 1);
+
+    // Nye økter teller, også etter omstart.
+    await store.load();
+    done();
+    await t.pumpAndSettle();
+    expect(find.text('1 av 3 økter denne uka'), findsOneWidget);
+    await t.tap(find.byTooltip('Valg for uka'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Angre nullstilling'));
+    await t.pumpAndSettle();
+    expect(find.text('35 av 3 økter denne uka'), findsOneWidget);
+    expect(find.text('Angre nullstilling'), findsNothing);
+  });
 }

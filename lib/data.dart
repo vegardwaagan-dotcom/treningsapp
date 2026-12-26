@@ -674,6 +674,9 @@ class Store extends ChangeNotifier {
   List<Workout> history = []; // eldste først
   int weeklyGoal = 3;
 
+  /// Når uketelleren sist ble nullstilt.
+  DateTime? weekReset;
+
   /// Navnet på en AppTheme.
   String theme = 'glass';
   Workout? active;
@@ -704,6 +707,7 @@ class Store extends ChangeNotifier {
     eaten = [];
     fasting = Fasting();
     weeklyGoal = 3;
+    weekReset = null;
     theme = 'glass';
     final raw = _prefs.getString('data');
     if (raw != null) {
@@ -749,6 +753,7 @@ class Store extends ChangeNotifier {
     plan = pl;
     history = h..sort((a, b) => a.start.compareTo(b.start));
     weeklyGoal = g.clamp(1, 7);
+    weekReset = DateTime.tryParse('${j['weekReset']}');
     if (j['theme'] case final String t) theme = t;
   }
 
@@ -759,6 +764,7 @@ class Store extends ChangeNotifier {
         'history': history,
         'goal': weeklyGoal,
         'theme': theme,
+        'weekReset': ?weekReset?.toIso8601String(),
         'plan': plan,
         'foods': foods,
         'eaten': eaten,
@@ -1008,13 +1014,27 @@ class Store extends ChangeNotifier {
       .where((w) => weekStart(w.start) == monday)
       .toList();
 
+  /// Øktene som teller mot ukesmålet. Økter fullført før telleren ble
+  /// nullstilt, teller ikke i den uka, men blir liggende i historikken.
+  List<Workout> counted(DateTime monday) {
+    final all = inWeek(monday), r = weekReset;
+    if (r == null || weekStart(r) != monday) return all;
+    return all.where((w) => (w.end ?? w.start).isAfter(r)).toList();
+  }
+
+  /// Nullstiller telleren for denne uka, eller angrer det.
+  void resetWeek({bool undo = false}) {
+    weekReset = undo ? null : DateTime.now();
+    save();
+  }
+
   /// Uker på rad der ukesmålet er nådd. Inneværende uke bryter ikke rekka.
   int get streak {
     var m = weekStart(DateTime.now());
-    var n = inWeek(m).length >= weeklyGoal ? 1 : 0;
+    var n = counted(m).length >= weeklyGoal ? 1 : 0;
     while (true) {
       m = DateTime(m.year, m.month, m.day - 7);
-      if (inWeek(m).length < weeklyGoal) return n;
+      if (counted(m).length < weeklyGoal) return n;
       n++;
     }
   }

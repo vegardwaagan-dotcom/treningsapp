@@ -59,6 +59,7 @@ Food? parseProduct(String code, Map<String, dynamic> j) {
   } else if (!name.toLowerCase().contains(brand.toLowerCase())) {
     name = '$name, $brand';
   }
+  final sodium = value(nutrients['sodium_100g'], 40);
   final kj = value(nutrients['energy_100g'], 4000);
   final serving = value(p['serving_quantity'], 5000);
   return Food(name, myFoods,
@@ -69,6 +70,8 @@ Food? parseProduct(String code, Map<String, dynamic> j) {
       carbs: value(nutrients['carbohydrates_100g'], 100),
       fat: value(nutrients['fat_100g'], 100),
       fiber: value(nutrients['fiber_100g'], 100),
+      salt: value(nutrients['salt_100g'], 100) ??
+          (sodium == null ? null : sodium * 2.5),
       portions: [if (serving != null && serving > 0) ('porsjon', serving)],
       source: 'Open Food Facts');
 }
@@ -105,19 +108,22 @@ Future<Food?> _lookUp(String code) async {
   }
 }
 
-Future<void> scanFood(BuildContext context) async {
+/// Gir true når varen ble ført i dagboka. Det gjelder også de neste to.
+Future<bool> scanFood(BuildContext context, {DateTime? day}) async {
   FocusScope.of(context).unfocus();
   final code = await Navigator.push<String>(
       context, MaterialPageRoute(builder: (_) => const ScanPage()));
-  if (code != null && context.mounted) await openCode(context, code);
+  return code != null &&
+      context.mounted &&
+      await openCode(context, code, day: day);
 }
 
 /// Viser varen med strekkoden [code]. Ukjente varer fylles inn for hånd.
-Future<void> openCode(BuildContext context, String code) async {
+Future<bool> openCode(BuildContext context, String code,
+    {DateTime? day}) async {
   final saved = store.foods.where((f) => f.code == code).firstOrNull;
   if (saved != null) {
-    showFood(context, saved);
-    return;
+    return showFood(context, saved, day: day);
   }
   final nav = Navigator.of(context, rootNavigator: true);
   unawaited(showDialog<void>(
@@ -143,7 +149,7 @@ Future<void> openCode(BuildContext context, String code) async {
     offline = true;
   }
   nav.pop();
-  if (!context.mounted) return;
+  if (!context.mounted) return false;
   if (offline) {
     final retry = await showDialog<bool>(
       context: context,
@@ -161,30 +167,31 @@ Future<void> openCode(BuildContext context, String code) async {
         ],
       ),
     );
-    if (retry == null || !context.mounted) return;
-    if (retry) return openCode(context, code);
+    if (retry == null || !context.mounted) return false;
+    if (retry) return openCode(context, code, day: day);
   }
   if (found != null && found.complete) {
     store.saveFood(found);
-    showFood(context, found);
-    return;
+    return showFood(context, found, day: day);
   }
-  await editFood(
+  return editFood(
       context,
       found ?? Food('', myFoods, code: code),
       offline
           ? 'Fyll inn tallene fra pakken.'
           : found == null
               ? 'Varen finnes ikke i Open Food Facts. Fyll inn tallene fra pakken, så kjenner appen den igjen neste gang.'
-              : 'Noen tall mangler i Open Food Facts. Fyll inn resten fra pakken.');
+              : 'Noen tall mangler i Open Food Facts. Fyll inn resten fra pakken.',
+      day: day);
 }
 
-Future<void> editFood(BuildContext context, Food f, String help) async {
+Future<bool> editFood(BuildContext context, Food f, String help,
+    {DateTime? day}) async {
   final done = await Navigator.push<Food>(
       context, MaterialPageRoute(builder: (_) => FoodForm(f, help)));
-  if (done == null) return;
+  if (done == null) return false;
   store.saveFood(done);
-  if (context.mounted) showFood(context, done);
+  return context.mounted && await showFood(context, done, day: day);
 }
 
 class ScanPage extends StatefulWidget {
@@ -352,7 +359,8 @@ class _FoodFormState extends State<FoodForm> {
       widget.f.protein,
       widget.f.carbs,
       widget.f.fat,
-      widget.f.fiber
+      widget.f.fiber,
+      widget.f.salt
     ])
       TextEditingController(text: v == null ? '' : '$v'.replaceAll('.', ','))
   ];
@@ -366,8 +374,7 @@ class _FoodFormState extends State<FoodForm> {
     super.dispose();
   }
 
-  num? _value(int i) =>
-      num.tryParse(values[i].text.trim().replaceAll(',', '.'));
+  num? _value(int i) => parseNum(values[i].text);
 
   void _save() {
     if (!form.currentState!.validate()) return;
@@ -380,6 +387,7 @@ class _FoodFormState extends State<FoodForm> {
             carbs: _value(2),
             fat: _value(3),
             fiber: _value(4),
+            salt: _value(5),
             portions: widget.f.portions,
             source: widget.f.source == null ? null : 'Open Food Facts, endret av deg'));
   }
@@ -411,20 +419,21 @@ class _FoodFormState extends State<FoodForm> {
                     'Karbohydrat (g)',
                     'Fett (g), valgfritt',
                     'Kostfiber (g), valgfritt',
+                    'Salt (g), valgfritt',
                   ].indexed)
                     TextFormField(
                       controller: values[i],
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
                       textInputAction:
-                          i < 4 ? TextInputAction.next : TextInputAction.done,
+                          i < 5 ? TextInputAction.next : TextInputAction.done,
                       decoration: InputDecoration(labelText: label),
                       validator: (v) {
                         if (v!.trim().isEmpty) {
                           return i < 3 ? 'Fyll inn tallet fra pakken' : null;
                         }
                         final n = _value(i), max = i == 0 ? maxKcal : 100;
-                        return n == null || !n.isFinite || n < 0 || n > max
+                        return n == null || n < 0 || n > max
                             ? 'Skriv et tall fra 0 til $max'
                             : null;
                       },

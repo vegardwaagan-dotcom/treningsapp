@@ -1,0 +1,256 @@
+import 'dart:math';
+
+import 'package:material_ui/material_ui.dart';
+
+import 'data.dart';
+import 'ui.dart';
+
+class ProgressPage extends StatefulWidget {
+  const ProgressPage({super.key});
+  @override
+  State<ProgressPage> createState() => _ProgressPageState();
+}
+
+class _ProgressPageState extends State<ProgressPage> {
+  String? sel;
+
+  @override
+  Widget build(BuildContext context) {
+    StoreScope.watch(context);
+    final count = <String, int>{};
+    for (final w in store.history) {
+      for (final e in w.exs) {
+        count[e.exId] = (count[e.exId] ?? 0) + 1;
+      }
+    }
+    if (count.isEmpty) {
+      return const Center(
+          child: Padding(
+              padding: EdgeInsets.all(32),
+              child: Text('Fullfør en økt, så ser du framgangen din her.',
+                  textAlign: TextAlign.center, style: mutedText)));
+    }
+    final ids = count.keys.toList()
+      ..sort((a, b) => count[b]!.compareTo(count[a]!));
+    final id = ids.contains(sel) ? sel! : ids.first;
+    final ex = store.ex(id);
+    final pts = store.series(id);
+    final unit = ex.kind == Kind.vekt ? 'kg' : ex.unit;
+    final best = store.best(id);
+    final diff = pts.last.$2 - pts.first.$2;
+
+    final now = weekStart(DateTime.now());
+    final weeks = [
+      for (var i = 7; i >= 0; i--) DateTime(now.year, now.month, now.day - 7 * i)
+    ];
+    final vols = [
+      for (final m in weeks)
+        (m, store.inWeek(m).fold(0.0, (a, w) => a + w.volume))
+    ];
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      children: [
+        DropdownMenu<String>(
+          key: ValueKey(ids.length),
+          initialSelection: id,
+          expandedInsets: EdgeInsets.zero,
+          requestFocusOnTap: false,
+          label: const Text('Øvelse'),
+          onSelected: (v) => setState(() => sel = v),
+          dropdownMenuEntries: [
+            for (final i in ids)
+              DropdownMenuEntry(value: i, label: store.ex(i).name)
+          ],
+        ),
+        const SizedBox(height: 20),
+        Text(
+            switch (ex.kind) {
+              Kind.vekt => 'Beste estimerte 1RM',
+              Kind.kropp => 'Flest reps i ett sett',
+              Kind.tid => 'Lengste sett',
+            },
+            style: mutedText),
+        Text('${num1(best)} $unit',
+            style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w700)),
+        if (pts.length > 1)
+          Text(
+              '${diff >= 0 ? '+' : '−'}${num1(diff.abs())} $unit siden ${shortDate(pts.first.$1)}',
+              style: TextStyle(color: diff > 0 ? good : muted, fontSize: 14)),
+        const SizedBox(height: 16),
+        if (pts.length > 1)
+          Chart(points: pts, unit: unit, key: ValueKey(id))
+        else
+          const Text('Grafen kommer når du har gjort øvelsen to ganger.',
+              style: mutedText),
+        if (ex.kind == Kind.vekt)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text(
+                '1RM er det meste du trolig klarer én gang, regnet ut fra kg og reps.',
+                style: TextStyle(color: muted, fontSize: 13)),
+          ),
+        if (vols.any((v) => v.$2 > 0)) ...[
+          const Heading('Kilo løftet per uke'),
+          Chart(points: vols, unit: 'kg', bars: true),
+        ],
+      ],
+    );
+  }
+}
+
+/// Linje over tid eller søyler per uke. Trykk eller dra for å lese av verdier.
+class Chart extends StatefulWidget {
+  final List<(DateTime, double)> points;
+  final String unit;
+  final bool bars;
+  const Chart(
+      {super.key, required this.points, required this.unit, this.bars = false});
+  @override
+  State<Chart> createState() => _ChartState();
+}
+
+class _ChartState extends State<Chart> {
+  int? hit;
+
+  void _touch(double x, double width) {
+    final g = _Geo(widget.points, widget.bars, Size(width, 200));
+    var b = 0;
+    for (var i = 1; i < widget.points.length; i++) {
+      if ((g.x(i) - x).abs() < (g.x(b) - x).abs()) b = i;
+    }
+    if (b != hit) setState(() => hit = b);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final i = min(hit ?? widget.points.length - 1, widget.points.length - 1);
+    final p = widget.points[i];
+    final v = widget.unit == 'kg' && widget.bars ? thousands(p.$2) : num1(p.$2);
+    final label =
+        '${widget.bars ? 'Uka fra ' : ''}${shortDate(p.$1)}: $v ${widget.unit}';
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(label,
+          style: const TextStyle(
+              fontWeight: FontWeight.w600, fontFeatures: tabular)),
+      const SizedBox(height: 8),
+      LayoutBuilder(
+        builder: (_, c) => GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (d) => _touch(d.localPosition.dx, c.maxWidth),
+          onHorizontalDragUpdate: (d) => _touch(d.localPosition.dx, c.maxWidth),
+          child: Semantics(
+            label: 'Graf. $label',
+            child: CustomPaint(
+                size: Size(c.maxWidth, 200),
+                painter: _Painter(widget.points, widget.bars, i)),
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+
+class _Geo {
+  final List<(DateTime, double)> p;
+  final bool bars;
+  final Size size;
+  late final double lo, hi, step;
+  static const left = 48.0, bottom = 24.0, top = 8.0, right = 12.0;
+
+  _Geo(this.p, this.bars, this.size) {
+    final vs = p.map((e) => e.$2);
+    final mx = vs.reduce(max), mn = bars ? 0.0 : vs.reduce(min);
+    final span = max(mx - mn, bars ? 1.0 : 4.0);
+    // Runde aksetrinn: 1, 2 eller 5 ganger en tierpotens.
+    final raw = span / 3;
+    final mag = pow(10, (log(raw) / ln10).floor()).toDouble();
+    final f = raw / mag;
+    step = max((f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * mag, 1);
+    lo = (mn / step).floor() * step;
+    final h = (mx / step).ceil() * step;
+    hi = h > lo ? h : lo + step;
+  }
+
+  double get w => size.width - left - right;
+  double x(int i) {
+    if (bars) return left + w * (i + .5) / p.length;
+    final a = p.first.$1, t = p.last.$1.difference(a).inMinutes;
+    if (t <= 0) return left + w * i / max(p.length - 1, 1);
+    return left + w * p[i].$1.difference(a).inMinutes / t;
+  }
+
+  double y(double v) =>
+      top + (size.height - top - bottom) * (1 - (v - lo) / (hi - lo));
+}
+
+class _Painter extends CustomPainter {
+  final List<(DateTime, double)> p;
+  final bool bars;
+  final int hit;
+  _Painter(this.p, this.bars, this.hit);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final g = _Geo(p, bars, size);
+    void text(String s, Offset at, {double align = 0}) {
+      final t = TextPainter(
+          text: TextSpan(
+              text: s, style: const TextStyle(color: muted, fontSize: 12)),
+          textDirection: TextDirection.ltr)
+        ..layout();
+      t.paint(canvas, at - Offset(t.width * align, 0));
+    }
+
+    final grid = Paint()
+      ..color = const Color(0xFF38352F)
+      ..strokeWidth = 1;
+    for (var v = g.lo; v <= g.hi + g.step / 2; v += g.step) {
+      canvas.drawLine(Offset(_Geo.left, g.y(v)),
+          Offset(size.width - _Geo.right, g.y(v)), grid);
+      text(thousands(v), Offset(_Geo.left - 8, g.y(v) - 8), align: 1);
+    }
+
+    final ty = size.height - _Geo.bottom + 7;
+    if (bars) {
+      for (var i = p.length - 1; i >= 0; i -= 2) {
+        text(shortDate(p[i].$1), Offset(g.x(i), ty), align: .5);
+      }
+      final bw = min(g.w / p.length - 6, 28.0);
+      for (var i = 0; i < p.length; i++) {
+        if (p[i].$2 <= 0) continue;
+        canvas.drawRRect(
+            RRect.fromRectAndCorners(
+                Rect.fromLTRB(g.x(i) - bw / 2, g.y(p[i].$2), g.x(i) + bw / 2,
+                    g.y(0)),
+                topLeft: const Radius.circular(4),
+                topRight: const Radius.circular(4)),
+            Paint()..color = i == hit ? accent : const Color(0xFFA65434));
+      }
+      return;
+    }
+
+    text(shortDate(p.first.$1), Offset(_Geo.left, ty));
+    text(shortDate(p.last.$1), Offset(size.width - _Geo.right, ty), align: 1);
+    final hx = g.x(hit);
+    canvas.drawLine(Offset(hx, _Geo.top),
+        Offset(hx, size.height - _Geo.bottom), Paint()..color = muted);
+    final path = Path()..moveTo(g.x(0), g.y(p[0].$2));
+    for (var i = 1; i < p.length; i++) {
+      path.lineTo(g.x(i), g.y(p[i].$2));
+    }
+    canvas.drawPath(
+        path,
+        Paint()
+          ..color = accent
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = 2);
+    final o = Offset(hx, g.y(p[hit].$2));
+    canvas.drawCircle(o, 7, Paint()..color = bg);
+    canvas.drawCircle(o, 5, Paint()..color = accent);
+  }
+
+  @override
+  bool shouldRepaint(_Painter o) => o.p != p || o.hit != hit;
+}

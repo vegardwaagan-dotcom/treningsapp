@@ -1,0 +1,445 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'data.dart';
+import 'exercise_info.dart';
+import 'program.dart';
+import 'ui.dart';
+
+void openWorkout(BuildContext context) => Navigator.push(
+    context, MaterialPageRoute(builder: (_) => const WorkoutPage()));
+
+class WorkoutPage extends StatefulWidget {
+  const WorkoutPage({super.key});
+  @override
+  State<WorkoutPage> createState() => _WorkoutPageState();
+}
+
+class _WorkoutPageState extends State<WorkoutPage> {
+  @override
+  void initState() {
+    super.initState();
+    native('keepOn', true);
+  }
+
+  @override
+  void dispose() {
+    native('keepOn', false);
+    super.dispose();
+  }
+
+  Future<void> _finish(Workout w) async {
+    final all = w.exs.expand((e) => e.sets);
+    final left = all.where((s) => !s.done).length;
+    if (left == all.length) {
+      return toast(context, 'Kryss av minst ett sett før du fullfører.');
+    }
+    if (left > 0 &&
+        !await confirm(
+            context,
+            'Fullføre økta?',
+            '$left sett er ikke krysset av og blir ikke lagret.',
+            'Fullfør')) {
+      return;
+    }
+    if (!mounted) return;
+    final prs = store.finishWorkout();
+    final done = store.history.last;
+    final nav = Navigator.of(context);
+    await showDialog(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Bra jobba!'),
+        content: Text([
+          '${done.doneSets.length} sett på ${done.duration.inMinutes} min.',
+          if (done.volume > 0) 'Du løftet ${thousands(done.volume)} kg totalt.',
+          if (prs.isNotEmpty) '\nNy rekord: ${prs.join(', ')}',
+        ].join('\n')),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c), child: const Text('Ferdig'))
+        ],
+      ),
+    );
+    nav.pop();
+  }
+
+  Future<void> _discard() async {
+    if (!await confirm(context, 'Forkaste økta?',
+        'Ingenting fra denne økta blir lagret.', 'Forkast',
+        destructive: true)) {
+      return;
+    }
+    if (!mounted) return;
+    Navigator.pop(context);
+    store.discardWorkout();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: store,
+        builder: (context, _) {
+          final w = store.active;
+          if (w == null) return const Scaffold();
+          return Scaffold(
+            appBar: AppBar(
+              title: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(w.name,
+                        style: const TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.w600)),
+                    _Elapsed(w.start),
+                  ]),
+              actions: [
+                IconButton(
+                    tooltip: 'Forkast økta',
+                    onPressed: _discard,
+                    icon: const Icon(Icons.delete_outline)),
+                TextButton(
+                    onPressed: () => _finish(w), child: const Text('Fullfør')),
+                const SizedBox(width: 8),
+              ],
+            ),
+            body: ListView(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 32),
+              children: [
+                for (final e in w.exs)
+                  Padding(
+                      key: ObjectKey(e),
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _ExCard(w, e)),
+                OutlinedButton.icon(
+                  style:
+                      OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+                  onPressed: () async {
+                    final e = await pickExercise(context);
+                    if (e == null) return;
+                    w.exs.add(store.buildEx(ProgramItem(
+                        e.id, 3, e.kind == Kind.tid ? 30 : 10, 90)));
+                    store.saveActive();
+                  },
+                  icon: const Icon(Icons.add),
+                  label: const Text('Legg til øvelse'),
+                ),
+              ],
+            ),
+            bottomNavigationBar:
+                store.restEnd == null ? null : const _RestBar(),
+          );
+        },
+      );
+}
+
+class _Elapsed extends StatefulWidget {
+  final DateTime start;
+  const _Elapsed(this.start);
+  @override
+  State<_Elapsed> createState() => _ElapsedState();
+}
+
+class _ElapsedState extends State<_Elapsed> {
+  late final Timer t =
+      Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+  @override
+  void initState() {
+    super.initState();
+    t;
+  }
+
+  @override
+  void dispose() {
+    t.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Text(
+      mmss(DateTime.now().difference(widget.start).inSeconds),
+      style: const TextStyle(
+          fontSize: 14, color: muted, fontFeatures: tabular));
+}
+
+class _RestBar extends StatelessWidget {
+  const _RestBar();
+  @override
+  Widget build(BuildContext context) {
+    StoreScope.watch(context);
+    final left = store.restLeft.clamp(0, 9999);
+    return Material(
+      color: surface2,
+      child: SafeArea(
+        top: false,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          LinearProgressIndicator(
+              value: store.restTotal == 0 ? 0 : left / store.restTotal,
+              minHeight: 4,
+              backgroundColor: surface),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+            child: Row(children: [
+              Expanded(
+                flex: 2,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text('Hvile ${mmss(left)}',
+                      style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: tabular)),
+                ),
+              ),
+              Expanded(
+                flex: 3,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Row(children: [
+                    TextButton(
+                        onPressed: () => store.adjustRest(-15),
+                        child: const Text('−15')),
+                    TextButton(
+                        onPressed: () => store.adjustRest(15),
+                        child: const Text('+15')),
+                    TextButton(
+                        onPressed: store.stopRest,
+                        child: const Text('Hopp over')),
+                  ]),
+                ),
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _ExCard extends StatelessWidget {
+  final Workout w;
+  final WorkoutEx e;
+  const _ExCard(this.w, this.e);
+
+  @override
+  Widget build(BuildContext context) {
+    final ex = store.ex(e.exId);
+    final prev = store.last(e.exId);
+    final hint = store.suggestion(e);
+    const head = TextStyle(color: muted, fontSize: 13);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Padding(
+                padding: const EdgeInsets.only(top: 6, right: 12, bottom: 6),
+                child: ExerciseThumb(ex)),
+            Expanded(
+                child: Text(ex.name,
+                    style: const TextStyle(
+                        fontSize: 17, fontWeight: FontWeight.w600))),
+            PopupMenuButton<String>(
+              tooltip: 'Valg for ${ex.name}',
+              onSelected: (v) {
+                switch (v) {
+                  case 'del':
+                    w.exs.remove(e);
+                  case 'minus':
+                    e.sets.removeLast();
+                }
+                store.saveActive();
+              },
+              itemBuilder: (_) => [
+                if (e.sets.length > 1)
+                  const PopupMenuItem(
+                      value: 'minus', child: Text('Fjern siste sett')),
+                const PopupMenuItem(value: 'del', child: Text('Fjern øvelsen')),
+              ],
+            ),
+          ]),
+          Text('Mål: ${e.target} ${ex.unit}, hvile ${mmss(e.rest)}',
+              style: mutedText),
+          if (hint != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('Du klarte alle settene sist. Prøv ${kgFmt(hint)} kg.',
+                  style: const TextStyle(color: good, fontSize: 14)),
+            ),
+          const SizedBox(height: 10),
+          Row(children: [
+            const SizedBox(width: 24, child: Text('#', style: head)),
+            const Expanded(flex: 4, child: Text('Forrige', style: head)),
+            if (ex.kind == Kind.vekt)
+              const Expanded(
+                  flex: 3,
+                  child: Text('Kg', style: head, textAlign: TextAlign.center)),
+            Expanded(
+                flex: 3,
+                child: Text(cap(ex.unit),
+                    style: head, textAlign: TextAlign.center)),
+            const SizedBox(width: 52),
+          ]),
+          for (final (n, s) in e.sets.indexed)
+            _SetRow(
+                key: ObjectKey(s),
+                n: n,
+                e: e,
+                s: s,
+                ex: ex,
+                prev: prev != null && n < prev.sets.length
+                    ? prev.sets[n]
+                    : null),
+          TextButton.icon(
+            onPressed: () {
+              final l = e.sets.last;
+              e.sets.add(SetLog(kg: l.kg, reps: l.reps));
+              store.saveActive();
+            },
+            icon: const Icon(Icons.add, size: 20),
+            label: const Text('Legg til sett'),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _SetRow extends StatefulWidget {
+  final int n;
+  final WorkoutEx e;
+  final SetLog s;
+  final Exercise ex;
+  final SetLog? prev;
+  const _SetRow(
+      {super.key,
+      required this.n,
+      required this.e,
+      required this.s,
+      required this.ex,
+      this.prev});
+  @override
+  State<_SetRow> createState() => _SetRowState();
+}
+
+class _SetRowState extends State<_SetRow> {
+  late final kg = TextEditingController(text: _kgText);
+  late final reps = TextEditingController(text: '${widget.s.reps ?? ''}');
+
+  String get _kgText => widget.s.kg == null ? '' : kgFmt(widget.s.kg!);
+  static double? _parse(String v) => double.tryParse(v.replaceAll(',', '.'));
+
+  @override
+  void didUpdateWidget(_SetRow old) {
+    super.didUpdateWidget(old);
+    // Vekten kan være fylt inn fra settet over.
+    if (_parse(kg.text) != widget.s.kg) kg.text = _kgText;
+  }
+
+  @override
+  void dispose() {
+    kg.dispose();
+    reps.dispose();
+    super.dispose();
+  }
+
+  void _toggle() {
+    final s = widget.s;
+    if (!s.done) {
+      if ((s.reps ?? 0) <= 0 || (widget.ex.kind == Kind.vekt && s.kg == null)) {
+        return toast(
+            context,
+            widget.ex.kind == Kind.vekt
+                ? 'Fyll inn kg og reps først.'
+                : 'Fyll inn ${widget.ex.unit} først.');
+      }
+      FocusScope.of(context).unfocus();
+      HapticFeedback.mediumImpact();
+      s.done = true;
+      for (final x in widget.e.sets.skip(widget.n + 1)) {
+        if (!x.done && x.kg == null) x.kg = s.kg;
+      }
+      if (store.active!.exs.expand((e) => e.sets).any((x) => !x.done)) {
+        store.startRest(widget.e.rest);
+      } else {
+        store.stopRest();
+      }
+    } else {
+      s.done = false;
+    }
+    store.saveActive();
+  }
+
+  Widget _field(TextEditingController c, String label, bool decimal,
+          void Function(String) onChanged) =>
+      Expanded(
+        flex: 3,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: TextField(
+            controller: c,
+            onChanged: (v) {
+              onChanged(v);
+              store.saveActive();
+            },
+            onTap: () => c.selection =
+                TextSelection(baseOffset: 0, extentOffset: c.text.length),
+            textAlign: TextAlign.center,
+            keyboardType: TextInputType.numberWithOptions(decimal: decimal),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(
+                  RegExp(decimal ? r'^\d{0,4}([.,]\d{0,2})?' : r'^\d{0,4}')),
+            ],
+            style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                fontFeatures: tabular),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: '–',
+              semanticCounterText: label,
+              filled: true,
+              fillColor: surface2,
+              contentPadding: const EdgeInsets.symmetric(vertical: 11),
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide.none),
+            ),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.s, p = widget.prev;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(children: [
+        SizedBox(
+            width: 24,
+            child: Text('${widget.n + 1}',
+                style: const TextStyle(fontWeight: FontWeight.w600))),
+        Expanded(
+            flex: 4,
+            child: Text(p == null ? '–' : setFmt(widget.ex, p),
+                style: mutedText.copyWith(fontFeatures: tabular))),
+        if (widget.ex.kind == Kind.vekt)
+          _field(kg, 'Kilo', true, (v) => s.kg = _parse(v)),
+        _field(reps, widget.ex.unit, false, (v) => s.reps = int.tryParse(v)),
+        SizedBox(
+          width: 52,
+          child: IconButton(
+            tooltip: s.done ? 'Angre sett ${widget.n + 1}' : 'Fullfør sett ${widget.n + 1}',
+            iconSize: 32,
+            onPressed: _toggle,
+            icon: Icon(
+                s.done ? Icons.check_circle : Icons.radio_button_unchecked,
+                color: s.done ? good : muted),
+          ),
+        ),
+      ]),
+    );
+  }
+}

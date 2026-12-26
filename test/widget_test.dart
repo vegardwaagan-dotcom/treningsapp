@@ -1,0 +1,267 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:treningsapp/data.dart';
+import 'package:treningsapp/main.dart';
+import 'package:treningsapp/media.dart';
+import 'package:treningsapp/update.dart';
+
+Future<void> scrollTo(WidgetTester t, Finder f) async {
+  await t.dragUntilVisible(f, find.byType(ListView).last, const Offset(0, -150));
+  await t.pumpAndSettle();
+}
+
+void main() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await store.load();
+  });
+
+  void log(double kg, int reps) {
+    store.startWorkout('Test', [ProgramItem('benk', 3, 5, 60)]);
+    for (final s in store.active!.exs.first.sets) {
+      s
+        ..kg = kg
+        ..reps = reps
+        ..done = true;
+    }
+  }
+
+  test('rekord, forslag og forrige vekt', () {
+    log(60, 5);
+    expect(store.finishWorkout(), isEmpty, reason: 'første gang er ingen rekord');
+    log(62.5, 5);
+    expect(store.finishWorkout(), ['Benkpress']);
+    final e = store.buildEx(ProgramItem('benk', 4, 5, 60));
+    expect(e.sets.map((s) => s.kg), everyElement(62.5));
+    expect(store.suggestion(e), 65);
+    log(65, 4);
+    store.finishWorkout();
+    expect(store.suggestion(e), isNull);
+  });
+
+  test('data overlever omstart, og ugyldig kopi endrer ingenting', () async {
+    log(60, 5);
+    store.finishWorkout();
+    log(70, 3);
+    store.saveActive();
+    await store.load();
+    expect(store.history.single.volume, 900);
+    expect(store.active!.exs.first.sets.first.kg, 70);
+    final copy = store.export();
+    expect(store.import('{"programs":[]}'), isFalse);
+    expect(store.export(), copy);
+    expect(store.import(copy), isTrue);
+    expect(store.export(), copy);
+  });
+
+  test('versjoner sammenlignes som tall', () {
+    expect(isNewer('1.10.0', '1.9.2'), isTrue);
+    expect(isNewer('1.4.0', '1.4.0'), isFalse);
+    expect(isNewer('1.3.9', '1.4.0'), isFalse);
+    expect(isNewer('2.0', '1.4.1'), isTrue);
+  });
+
+  test('leser utgivelse fra GitHub', () {
+    final r = Release.parse({
+      'tag_name': 'v1.5.0',
+      'assets': [
+        {'name': 'notat.txt', 'browser_download_url': 'x', 'size': 1},
+        {'name': 'A.apk', 'browser_download_url': 'https://y', 'size': 9},
+      ]
+    })!;
+    expect((r.version, r.url, r.size), ('1.5.0', 'https://y', 9));
+    expect(Release.parse({'tag_name': 'v1', 'assets': []}), isNull);
+  });
+
+  test('tallformat', () {
+    expect(kgFmt(100), '100');
+    expect(kgFmt(62.5), '62,5');
+    expect(kgFmt(1.25), '1,25');
+    expect(thousands(12345), '12\u00A0345');
+  });
+
+  test('starttest gir 15 % mindre, avrundet', () {
+    expect(workingWeight(100), 85);
+    expect(workingWeight(60), 50); // 51
+    expect(workingWeight(10), 9); // 8,5
+    expect(workingWeight(0.5), 1);
+  });
+
+  test('8-ukersprogram fra start til slutt', () async {
+    log(120, 5); // tung økt fra før skal ikke styre vekten
+    store.finishWorkout();
+    store.createPlan(store.programs.take(2).toList(), 3);
+    store.setTest('benk', 100);
+    store.startPlanWorkout();
+    final benk = store.active!.exs.firstWhere((e) => e.exId == 'benk');
+    expect(benk.sets.map((s) => (s.kg, s.reps)), everyElement((85.0, 12)));
+    expect(benk.sets.length, 3);
+    for (final s in benk.sets) {
+      s.done = true;
+    }
+    store.finishWorkout();
+    expect(store.suggestion(benk), 87.5);
+    expect(store.plan!.next.name, 'Helkropp dag 2');
+
+    // En vanlig økt teller ikke med.
+    log(60, 5);
+    store.finishWorkout();
+    expect(store.plan!.done, 1);
+
+    await store.load();
+    expect(store.plan!.weights['benk'], 85);
+    while (!store.plan!.finished) {
+      expect(store.plan!.week, store.plan!.done ~/ 3 + 1);
+      store.startPlanWorkout();
+      store.active!.exs.first.sets.first.done = true;
+      store.finishWorkout();
+    }
+    expect(store.plan!.done, 24);
+  });
+
+  test('sikkerhetskopi fra versjon 1.0 kan hentes inn', () {
+    expect(
+        store.import('{"programs":[],"custom":[],"goal":3,"history":[{"name":"A",'
+            '"start":"2026-12-25T17:00:00","end":"2026-12-25T18:00:00","exs":[]}]}'),
+        isTrue);
+    expect(store.programs.map((p) => p.id), ['hk_1', 'hk_2', 'hk_3']);
+    // Slettede dager skal ikke dukke opp igjen.
+    store.programs.removeAt(0);
+    expect(store.import(store.export()), isTrue);
+    expect(store.programs.length, 2);
+    expect(store.plan, isNull);
+    expect(store.history.single.plan, isFalse);
+  });
+
+  testWidgets('sett opp 8 uker og ta starttesten', (t) async {
+    t.view.physicalSize = const Size(360, 1600);
+    t.view.devicePixelRatio = 1;
+    t.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    await t.pumpWidget(const App());
+    await t.tap(find.text('Sett opp'));
+    await t.pumpAndSettle();
+    await scrollTo(t, find.text('Videre til starttesten'));
+    await t.tap(find.text('Videre til starttesten'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).first, '80');
+    await t.pump();
+    expect(find.text('Start på 3 × 12 med 67,5 kg'), findsOneWidget);
+    await scrollTo(t, find.text('Ferdig'));
+    await t.tap(find.text('Ferdig'));
+    await t.pumpAndSettle();
+    expect(find.text('Uke 1 av 8'), findsOneWidget);
+    await t.tap(find.text('Start neste økt'));
+    await t.pumpAndSettle();
+    expect(find.text('67,5'), findsNWidgets(3));
+    await t.pumpWidget(const SizedBox());
+  });
+
+  test('alle øvelser i ferdige programmer finnes', () {
+    for (final p in defaultPrograms()) {
+      for (final i in p.items) {
+        expect(store.ex(i.exId).name, isNot('Slettet øvelse'), reason: i.exId);
+      }
+    }
+  });
+
+  testWidgets('rediger en dag i 8-ukersprogrammet', (t) async {
+    t.view.physicalSize = const Size(400, 1600);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    store.createPlan(store.programs.take(3).toList(), 3);
+    await t.pumpWidget(const App());
+    await t.tap(find.byTooltip('Valg for 8-ukersprogrammet'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Rediger øvelsene'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Helkropp dag 1').last);
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Fjern øvelse').first);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Lagre'));
+    await t.pumpAndSettle();
+    expect(store.plan!.days.first.items.first.exId, 'benk');
+    expect(store.programs.first.items.first.exId, 'kneboy');
+  });
+
+  test('alle innebygde øvelser har bilder som finnes', () {
+    for (final e in builtIn) {
+      final m = media[e.id];
+      expect(m, isNotNull, reason: e.id);
+      for (var n = 1; n <= m!.frames; n++) {
+        expect(File('assets/ex/${e.id}_$n.webp').existsSync(), isTrue,
+            reason: e.id);
+      }
+      expect(File('assets/clip/${e.id}.webp').existsSync(), m.wger != null,
+          reason: e.id);
+    }
+  });
+
+  testWidgets('trykk på bildet viser øvelsen', (t) async {
+    store.startWorkout('Test', [ProgramItem('kneboy', 3, 5, 60)]);
+    await t.pumpWidget(const App());
+    await t.tap(find.text('Økt i gang. Trykk for å fortsette.'));
+    await t.pumpAndSettle();
+    await t.tap(find.bySemanticsLabel('Vis hvordan Knebøy gjøres'));
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.textContaining('Everkinetic'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('hel økt på liten skjerm med stor tekst', (t) async {
+    t.view.physicalSize = const Size(360, 740);
+    t.view.devicePixelRatio = 1;
+    t.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    await t.pumpWidget(const App());
+    await scrollTo(t, find.text('Start'));
+    await t.tap(find.text('Start').first);
+    await t.pumpAndSettle();
+    expect(find.text('Knebøy'), findsOneWidget);
+
+    // Kan ikke krysse av uten vekt.
+    await t.tap(find.byTooltip('Fullfør sett 1').first);
+    await t.pump();
+    expect(store.active!.doneSets, isEmpty);
+
+    await t.enterText(find.byType(TextField).first, '82,5');
+    await t.tap(find.byTooltip('Fullfør sett 1').first);
+    await t.pump();
+    expect(find.text('Hvile 2:00'), findsOneWidget);
+    expect(store.active!.exs.first.sets.map((s) => s.kg), everyElement(82.5));
+    expect(find.text('82,5'), findsNWidgets(3));
+
+    // Linjen må tegnes på nytt når hvilen endres.
+    await t.tap(find.text('−15'));
+    await t.pump();
+    expect(find.text('Hvile 1:45'), findsOneWidget);
+
+    await t.tap(find.text('Hopp over'));
+    await t.pump();
+    await t.tap(find.text('Fullfør'));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text('Fullfør').last);
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Bra jobba!'), findsOneWidget);
+    await t.tap(find.text('Ferdig'));
+    await t.pumpAndSettle();
+    await t.drag(find.byType(ListView).last, const Offset(0, 2000));
+    await t.pumpAndSettle();
+    expect(find.text('1 av 3 økter denne uka'), findsOneWidget);
+    for (final tab in ['Historikk', 'Framgang', 'Trening']) {
+      await t.tap(find.text(tab));
+      await t.pumpAndSettle();
+    }
+    await scrollTo(t, find.text('Helkropp dag 1'));
+    await t.tap(find.text('Helkropp dag 1'));
+    await t.pumpAndSettle();
+    expect(find.text('Rediger program'), findsOneWidget);
+  });
+}

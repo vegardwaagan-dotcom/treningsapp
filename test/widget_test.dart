@@ -8,6 +8,7 @@ import 'package:treningsapp/data.dart';
 import 'package:treningsapp/diary.dart';
 import 'package:treningsapp/fasting.dart';
 import 'package:treningsapp/food.dart';
+import 'package:treningsapp/garmin.dart';
 import 'package:treningsapp/main.dart';
 import 'package:treningsapp/media.dart';
 import 'package:treningsapp/scan.dart';
@@ -346,7 +347,7 @@ void main() {
     await t.drag(find.byType(ListView).last, const Offset(0, 2000));
     await t.pumpAndSettle();
     expect(find.text('1 av 3 økter denne uka'), findsOneWidget);
-    for (final tab in ['Historikk', 'Framgang', 'Trening']) {
+    for (final tab in ['Framgang', 'Historikk', 'Trening']) {
       await t.tap(find.text(tab));
       await t.pumpAndSettle();
     }
@@ -669,5 +670,112 @@ void main() {
     await t.tap(find.text('Avbryt'));
     await t.pumpAndSettle();
     expect(store.fasting.start, isNull);
+  });
+
+  test('leser målinger fra Garmin i både gram og kilo', () {
+    final a = Body.parse({
+      'timestampGMT': 1766700000000,
+      'weight': 82300.0,
+      'bmi': 24.6,
+      'bodyFat': 18.2,
+      'bodyWater': 59.8,
+      'boneMass': 3500,
+      'muscleMass': 36100,
+      'visceralFat': null,
+      'metabolicAge': 1.2e12,
+    })!;
+    expect((a.weight, a.bone, a.muscle, a.fat), (82.3, 3.5, 36.1, 18.2));
+    expect((a.visceral, a.age), (null, null));
+    final b = Body.parse(
+        {'calendarDate': '2026-12-01', 'weight': 82.3, 'boneMass': 3.5})!;
+    expect((b.weight, b.bone, b.time), (82.3, 3.5, DateTime(2026, 12, 1)));
+    expect(Body.parse({'calendarDate': '2026-12-01'}), isNull);
+    expect(Body.fromJson(jsonDecode(jsonEncode(a))).toJson(), a.toJson());
+  });
+
+  test('henter fra Garmin: historikk, nye målinger og feil', () async {
+    HttpOverrides.global = null; // testene sperrer ellers nettet
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final now = DateTime.now();
+    final data = <DateTime, num>{
+      DateTime(now.year, now.month, now.day - 1500, 7): 90000,
+      DateTime(now.year, now.month, now.day - 2, 7): 85000,
+    };
+    var validKey = 'riktig', tokens = 0, expire = false, status = 200;
+    final ranges = <int>[];
+    server.listen((req) async {
+      final auth = req.headers.value('authorization');
+      final res = req.response;
+      if (req.method == 'POST') {
+        if (auth == 'ApiKey $validKey') {
+          res.write('token${++tokens}');
+        } else {
+          res.statusCode = 401;
+        }
+      } else if (auth != 'Bearer token$tokens' || expire) {
+        expire = false;
+        res.statusCode = 401;
+      } else if (status != 200) {
+        res.statusCode = status;
+      } else {
+        final [a, b] = req.uri.pathSegments.skip(3).map(DateTime.parse).toList();
+        ranges.add(b.difference(a).inDays);
+        res.write(jsonEncode([
+          for (final e in data.entries)
+            if (!e.key.isBefore(a) &&
+                e.key.isBefore(b.add(const Duration(days: 1))))
+              {'timestampGMT': e.key.millisecondsSinceEpoch, 'weight': e.value}
+        ]));
+      }
+      await res.close();
+    });
+    final g = Garmin('http://127.0.0.1:${server.port}');
+    expect(await g.connect('feil'), contains('godtar ikke nøkkelen'));
+    expect(g.connected, isFalse);
+    expect(await g.connect('riktig'), isNull);
+    expect(g.list.map((b) => b.weight), [90, 85]);
+    expect(ranges, everyElement(lessThanOrEqualTo(364)));
+
+    // Ny måling, og den forrige er slettet i Garmin. Tilgangen er utløpt.
+    data
+      ..remove(data.keys.last)
+      ..[DateTime(now.year, now.month, now.day - 1, 7)] = 84500;
+    expire = true;
+    ranges.clear();
+    await g.sync();
+    expect(g.error, isNull);
+    expect(g.list.map((b) => b.weight), [90, 84.5]);
+    expect(ranges.length, 1);
+    expect(tokens, 2);
+
+    status = 429;
+    await g.sync();
+    expect(g.error, contains('for mange'));
+    expect(g.list.length, 2, reason: 'målingene beholdes ved feil');
+    final again = Garmin();
+    await again.load();
+    expect(again.list.length, 2);
+    status = 200;
+    validKey = 'ny';
+    expire = true;
+    await g.sync();
+    expect(g.error, contains('godtar ikke nøkkelen'));
+    await g.disconnect();
+    expect((g.connected, g.list.length), (false, 0));
+  });
+
+  testWidgets('vektfanen forklarer hvordan Garmin kobles til', (t) async {
+    t.view.physicalSize = const Size(720, 1280);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const App());
+    await t.tap(find.text('Vekt'));
+    await t.pumpAndSettle();
+    expect(find.text('Koble til Garmin-vekten'), findsOneWidget);
+    await scrollTo(t, find.text('Koble til'));
+    await t.tap(find.text('Koble til'));
+    await t.pumpAndSettle();
+    expect(find.text('Lim inn hele nøkkelen, uten mellomrom.'), findsOneWidget);
   });
 }

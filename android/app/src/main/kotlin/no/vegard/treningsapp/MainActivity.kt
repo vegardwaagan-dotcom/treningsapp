@@ -96,6 +96,22 @@ class MainActivity : FlutterActivity() {
                         alarms.cancel(restIntent())
                         result.success(null)
                     }
+                    // Egen fil, som er holdt utenfor sikkerhetskopier.
+                    "garminKey" -> result.success(
+                        getSharedPreferences("garmin", Context.MODE_PRIVATE).getString("key", null))
+                    "setGarminKey" -> {
+                        getSharedPreferences("garmin", Context.MODE_PRIVATE).edit()
+                            .putString("key", call.arguments as String?).apply()
+                        result.success(null)
+                    }
+                    "openUrl" -> {
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(call.arguments as String)))
+                            result.success(null)
+                        } catch (e: android.content.ActivityNotFoundException) {
+                            result.error("openUrl", e.message, null)
+                        }
+                    }
                     "setReminders" -> {
                         Reminders.set(applicationContext, call.arguments as String)
                         result.success(null)

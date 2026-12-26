@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Garmin-nøkkelen skal ikke følge med i sikkerhetskopier. Android 11 og eldre. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="garmin.xml"/>
+</full-backup-content>

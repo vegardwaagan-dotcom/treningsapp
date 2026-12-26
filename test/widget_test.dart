@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:treningsapp/data.dart';
 import 'package:treningsapp/diary.dart';
+import 'package:treningsapp/fasting.dart';
 import 'package:treningsapp/food.dart';
 import 'package:treningsapp/main.dart';
 import 'package:treningsapp/media.dart';
@@ -525,5 +526,71 @@ void main() {
     await t.tap(find.text('Fjern fra dagboka'));
     await t.pumpAndSettle();
     expect(store.eaten, isEmpty);
+  });
+
+  test('påminnelser under faste holder natta fri', () {
+    final start = DateTime(2026, 1, 10, 20);
+    final f = Fasting(start: start);
+    List<(int, int, int)> times(DateTime now) => [
+          for (final r in remindersFor(f, now)) (r.id, r.at.day, r.at.hour)
+        ];
+    expect(times(start),
+        [(11, 11, 7), (10, 11, 8), (10, 11, 10), (12, 11, 12)]);
+    expect(times(DateTime(2026, 1, 11, 9)), [(10, 11, 10), (12, 11, 12)]);
+    f
+      ..drinkEvery = 0
+      ..saltReminder = false;
+    expect(times(start), [(12, 11, 12)]);
+    f.start = null;
+    expect(times(start), isEmpty);
+    // Mange påminnelser må få plass i lista på Android-siden.
+    expect(
+        remindersFor(Fasting(start: start, hours: 24, drinkEvery: 1), start)
+            .length,
+        lessThan(40));
+  });
+
+  test('faste og drikke overlever omstart, og drikke nullstilles hver dag',
+      () async {
+    store.changeFasting((f) => f
+      ..start = DateTime(2026, 1, 10, 20)
+      ..hours = 18
+      ..drink(200)
+      ..drink(-500)
+      ..drink(500));
+    await store.load();
+    expect(store.fasting.end, DateTime(2026, 1, 11, 14));
+    expect(store.fasting.waterToday, 500);
+    store.fasting.waterDay = DateTime(2026, 1, 10);
+    expect(store.fasting.waterToday, 0);
+    final old = jsonDecode(store.export()) as Map..remove('fasting');
+    expect(store.import(jsonEncode(old)), isTrue);
+    expect(store.fasting.start, isNull);
+  });
+
+  testWidgets('faste på liten skjerm: start, drikk og avslutt', (t) async {
+    t.view.physicalSize = const Size(720, 1280);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const App());
+    await t.tap(find.text('Faste'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('18 timer'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Start fasten'));
+    await t.pumpAndSettle();
+    expect(find.text('av 18 timer'), findsOneWidget);
+    expect(store.fasting.hours, 18);
+    await scrollTo(t, find.text('+ Glass, 2 dl'));
+    await t.tap(find.text('+ Glass, 2 dl'));
+    await t.pumpAndSettle();
+    expect(find.text('Drikke i dag: 0,2 liter av 2 liter'), findsOneWidget);
+    await t.drag(find.byType(ListView), const Offset(0, 800));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Avslutt fasten'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Avslutt'));
+    await t.pumpAndSettle();
+    expect(store.fasting.start, isNull);
   });
 }

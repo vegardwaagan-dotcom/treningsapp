@@ -9,6 +9,8 @@ import 'fasting.dart';
 import 'food.dart';
 import 'garmin.dart';
 import 'glass.dart';
+import 'health.dart';
+import 'health_page.dart';
 import 'plan.dart';
 import 'program.dart';
 import 'settings.dart';
@@ -73,7 +75,10 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     // Fasten går videre mens siden står åpen.
     tick = Timer.periodic(const Duration(seconds: 30), (_) => setState(() {}));
-    WidgetsBinding.instance.addPostFrameCallback((_) => garmin.refresh());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      garmin.refresh();
+      health.refresh();
+    });
   }
 
   @override
@@ -105,14 +110,14 @@ class _HomePageState extends State<HomePage> {
         _Week(onPick: () => widget.go(1, 0)),
         const SizedBox(height: 12),
         _pair(
-          _Tile(
+          StatTile(
               icon: Icons.restaurant,
               color: Area.food,
               label: 'Mat',
               value: '${thousands(kcal)} kcal',
               detail: '${formatNum(protein, 'g')} protein',
               onTap: () => widget.go(2, 0)),
-          _Tile(
+          StatTile(
               icon: CupertinoIcons.drop_fill,
               color: Area.drink,
               label: 'Drikke',
@@ -125,7 +130,7 @@ class _HomePageState extends State<HomePage> {
         ListenableBuilder(
           listenable: garmin,
           builder: (_, _) => _pair(
-            _Tile(
+            StatTile(
                 icon: Icons.hourglass_bottom,
                 color: Area.fasting,
                 label: 'Faste',
@@ -144,6 +149,27 @@ class _HomePageState extends State<HomePage> {
             _weight(now),
           ),
         ),
+        ListenableBuilder(
+          listenable: health,
+          builder: (_, _) {
+            // De to viktigste av funksjonene som er valgt.
+            final top = {
+              for (final k in const [
+                HealthKind.steps,
+                HealthKind.sleep,
+                HealthKind.heart
+              ])
+                if (health.kinds.contains(k)) k,
+              ...health.kinds,
+            }.take(2).toList();
+            if (top.isEmpty || !health.available) return const SizedBox();
+            return Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: _pair(HealthTile(top.first),
+                  top.length > 1 ? HealthTile(top.last) : const SizedBox()),
+            );
+          },
+        ),
       ],
     );
   }
@@ -154,7 +180,7 @@ class _HomePageState extends State<HomePage> {
     final first =
         garmin.list.where((b) => !b.time.isBefore(from)).firstOrNull;
     final diff = first == null ? 0.0 : last!.weight - first.weight;
-    return _Tile(
+    return StatTile(
         icon: Icons.monitor_weight_outlined,
         color: Area.weight,
         label: 'Vekt',
@@ -168,7 +194,7 @@ class _HomePageState extends State<HomePage> {
                     : diff.abs() < .05
                         ? 'Uendret på 30 dager'
                         : '${diff > 0 ? '+' : '−'}${num1(diff.abs())} kg på 30 dager',
-        onTap: () => widget.go(3));
+        onTap: () => widget.go(3, 1));
   }
 
   Widget _pair(Widget a, Widget b) => IntrinsicHeight(
@@ -177,68 +203,6 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(width: 12),
           Expanded(child: b),
         ]),
-      );
-}
-
-/// Ett tall fra en del av appen.
-class _Tile extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String label, value, detail;
-  final double? progress;
-  final VoidCallback onTap;
-  const _Tile(
-      {required this.icon,
-      required this.color,
-      required this.label,
-      required this.value,
-      required this.detail,
-      this.progress,
-      required this.onTap});
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        child: Card(
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child:
-                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  IconTile(icon, color),
-                  const SizedBox(width: 10),
-                  Expanded(
-                      child: Text(label,
-                          style: const TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.w600))),
-                  Icon(CupertinoIcons.chevron_forward, size: 14, color: muted),
-                ]),
-                const SizedBox(height: 14),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(value,
-                      style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -.5,
-                          fontFeatures: tabular)),
-                ),
-                const SizedBox(height: 2),
-                Text(detail, style: TextStyle(color: muted, fontSize: 13)),
-                if (progress case final p?) ...[
-                  const SizedBox(height: 10),
-                  LinearProgressIndicator(
-                      value: p.clamp(0, 1),
-                      color: color,
-                      backgroundColor: surface2,
-                      minHeight: 6,
-                      borderRadius: BorderRadius.circular(3)),
-                ],
-              ]),
-            ),
-          ),
-        ),
       );
 }
 

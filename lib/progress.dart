@@ -148,12 +148,18 @@ class Chart extends StatefulWidget {
 
   /// Minste trinn på aksen.
   final double minStep;
+
+  /// Egen tekst for verdien og for søylens dato.
+  final String Function(double)? format;
+  final String Function(DateTime)? barLabel;
   const Chart(
       {super.key,
       required this.points,
       required this.unit,
       this.bars = false,
-      this.minStep = 1});
+      this.minStep = 1,
+      this.format,
+      this.barLabel});
   @override
   State<Chart> createState() => _ChartState();
 }
@@ -175,8 +181,11 @@ class _ChartState extends State<Chart> {
     final i = min(hit ?? widget.points.length - 1, widget.points.length - 1);
     final p = widget.points[i];
     final v = widget.unit == 'kg' && widget.bars ? thousands(p.$2) : num1(p.$2);
+    final date = widget.bars && widget.barLabel != null
+        ? widget.barLabel!(p.$1)
+        : '${widget.bars ? 'Uka fra ' : ''}${_date(widget.points, p.$1)}';
     final label =
-        '${widget.bars ? 'Uka fra ' : ''}${_date(widget.points, p.$1)}: $v ${widget.unit}'.trim();
+        '$date: ${widget.format?.call(p.$2) ?? '$v ${widget.unit}'}'.trim();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(label,
           style: const TextStyle(
@@ -268,10 +277,12 @@ class _Painter extends CustomPainter {
 
     final ty = size.height - _Geo.bottom + 7;
     if (bars) {
-      for (var i = p.length - 1; i >= 0; i -= 2) {
+      // Høyst fem datoer, så de ikke går over i hverandre.
+      for (var i = p.length - 1; i >= 0; i -= max(2, (p.length / 5).ceil())) {
         text(shortDate(p[i].$1), Offset(g.x(i), ty), align: .5);
       }
-      final bw = min(g.w / p.length - 6, 28.0);
+      final slot = g.w / p.length;
+      final bw = min(slot - min(6, slot * .3), 28.0);
       for (var i = 0; i < p.length; i++) {
         if (p[i].$2 <= 0) continue;
         canvas.drawRRect(

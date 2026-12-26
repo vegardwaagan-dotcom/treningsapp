@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data.dart';
 import 'glass.dart';
+import 'health.dart';
+import 'health_page.dart';
 import 'ui.dart';
 import 'update.dart';
 
@@ -38,6 +40,31 @@ class SettingsPage extends StatelessWidget {
                 store.weeklyGoal = n;
                 store.save();
               }),
+          ListenableBuilder(
+            listenable: health,
+            builder: (context, _) => !health.available
+                ? const SizedBox()
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                        const Heading('Samsung Health'),
+                        Card(
+                          child: ListTile(
+                            leading: const IconTile(
+                                CupertinoIcons.heart_fill, Area.weight),
+                            title: const Text('Velg funksjoner'),
+                            subtitle: Text(
+                                health.kinds.isEmpty
+                                    ? 'Ingen valgt'
+                                    : '${health.kinds.length} hentes, ${health.shares.length} sendes',
+                                style: mutedText),
+                            trailing: Icon(CupertinoIcons.chevron_forward,
+                                size: 16, color: muted),
+                            onTap: () => openHealthSetup(context),
+                          ),
+                        ),
+                      ]),
+          ),
           const Heading('Sikkerhetskopi'),
           Card(
             child: Column(children: [

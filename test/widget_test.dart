@@ -12,6 +12,8 @@ import 'package:treningsapp/diary.dart';
 import 'package:treningsapp/fasting.dart';
 import 'package:treningsapp/food.dart';
 import 'package:treningsapp/garmin.dart';
+import 'package:treningsapp/health.dart';
+import 'package:treningsapp/health_page.dart';
 import 'package:treningsapp/ui.dart';
 import 'package:treningsapp/main.dart';
 import 'package:treningsapp/media.dart';
@@ -791,7 +793,7 @@ void main() {
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     await t.pumpWidget(const App());
-    await go(t, 'Vekt');
+    await go(t, 'Helse', 'Vekt');
     expect(find.text('Koble til Garmin-vekten'), findsOneWidget);
     await scrollTo(t, find.text('Koble til'));
     await t.tap(find.text('Koble til'));
@@ -844,7 +846,8 @@ void main() {
         ('Mat', 'Matvarer'),
         ('Mat', 'Faste'),
         ('Mat', 'Dagbok'),
-        ('Vekt', null),
+        ('Helse', 'Vekt'),
+        ('Helse', 'Health'),
         ('Hjem', null),
       ]) {
         await go(t, tab, part);
@@ -1249,5 +1252,283 @@ void main() {
     expect(find.text('Angre'), findsNothing);
     await store.load();
     expect((store.history.length, store.best('benk')), (0, 0));
+  });
+
+  group('Health', () {
+    const channel = MethodChannel('treningsapp/health');
+    late List<MethodCall> calls;
+    late Set<String> reads, writes, deny;
+    late Map<String, Object> answer;
+    PlatformException? writeError;
+
+    void mock(Future<Object?>? Function(MethodCall)? h) =>
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, h);
+    List<Map> sent(String what) => [
+          for (final c in calls)
+            if (c.method == 'write') ...(c.arguments[what] as List).cast<Map>()
+        ];
+
+    setUp(() async {
+      calls = [];
+      reads = {};
+      writes = {};
+      deny = {};
+      answer = {};
+      writeError = null;
+      mock((c) async {
+        calls.add(c);
+        final a = c.arguments;
+        switch (c.method) {
+          case 'status':
+            return 'ok';
+          case 'granted':
+            return {'read': reads.toList(), 'write': writes.toList()};
+          case 'ask':
+            reads = <String>{...a['read']}.difference(deny);
+            writes = <String>{...a['write']}.difference(deny);
+            return true;
+          case 'read':
+            return {
+              'data': {
+                for (final t in a['types'])
+                  if (reads.contains(t)) t: answer[t] ?? []
+              },
+              'failed': <String>[]
+            };
+          case 'session':
+            return {'km': 5.2, 'avg': 141.0};
+          case 'write':
+            if (writeError case final e?) throw e;
+            return null;
+        }
+        return null;
+      });
+      await health.load();
+    });
+    tearDown(() async {
+      mock(null);
+      SharedPreferences.setMockInitialValues({});
+      await health.load();
+    });
+
+    int ms(DateTime d) => d.millisecondsSinceEpoch;
+    void eat(num grams) => store.addEaten(Eaten(
+        today(), const Food('Egg', 'Egg', kcal: 140, protein: 12.0), grams));
+
+    test('bare det som er valgt, hentes, og valget huskes', () async {
+      await health.choose({HealthKind.sleep, HealthKind.steps}, {});
+      expect(health.kinds, [HealthKind.steps, HealthKind.sleep]);
+      expect(calls.lastWhere((c) => c.method == 'read').arguments['types'],
+          ['steps', 'sleep']);
+      await health.load();
+      expect(health.kinds, {HealthKind.steps, HealthKind.sleep});
+      expect(health.data, isEmpty, reason: 'helsedata lagres ikke');
+    });
+
+    test('søvn fra to apper telles én gang, og på dagen man våkner', () {
+      Reading night(int h1, int h2) => Reading(DateTime(2026, 5, 1, h1), [7.0],
+          end: DateTime(2026, 5, 2, h2));
+      final nap = Reading(DateTime(2026, 5, 2, 14), [1.0],
+          end: DateTime(2026, 5, 2, 15));
+      final list = withoutOverlap([nap, night(23, 6), night(22, 6)]);
+      expect(list.length, 2);
+      expect(perDay(HealthKind.sleep, list), [(DateTime(2026, 5, 2), 8.0)]);
+      expect(
+          perDay(HealthKind.weight, [
+            Reading(DateTime(2026, 5, 1, 8), [80]),
+            Reading(DateTime(2026, 5, 1, 20), [82]),
+          ]),
+          [(DateTime(2026, 5, 1), 81.0)]);
+    });
+
+    test('deler nye økter og mat, og sender bare det som er endret', () async {
+      final old = DateTime.now().subtract(const Duration(days: 3));
+      store.history.add(
+          Workout('Gammel', old, [], end: old.add(const Duration(hours: 1))));
+      log(60, 5);
+      store.active!.exs.first.sets.last.done = false;
+      store.finishWorkout();
+      // Emulerer en økt som varte en stund.
+      store.history.last.end =
+          store.history.last.start.add(const Duration(minutes: 40));
+      eat(200);
+      await health.choose({}, {HealthShare.workouts, HealthShare.diary});
+      await health.push();
+      final first = sent('upsert');
+      expect(first.map((m) => m['type']), ['exercise', 'food'],
+          reason: 'den gamle økta sendes ikke');
+      expect(first.first['notes'], 'Benkpress: 60 kg × 5, 60 kg × 5');
+      expect((first.last['kcal'], first.last['protein'], first.last['fat']),
+          (280.0, 24.0, null));
+
+      calls.clear();
+      await health.push();
+      expect(sent('upsert'), isEmpty);
+      eat(100);
+      await health.push();
+      expect(sent('upsert').single['kcal'], 420.0);
+
+      calls.clear();
+      store.clearHistory();
+      await health.push();
+      expect(sent('delete').single['type'], 'exercise');
+
+      // Slås delingen av, blir det som er delt, liggende.
+      calls.clear();
+      await health.choose({}, {});
+      store.eaten = [];
+      await health.push();
+      expect(sent('delete'), isEmpty);
+    });
+
+    test('feilet sending prøves igjen, og ulesbare data sletter ingenting',
+        () async {
+      eat(100);
+      writeError = PlatformException(code: 'x');
+      await health.choose({}, {HealthShare.diary});
+      await health.push();
+      expect(health.error, isNotNull);
+      writeError = null;
+      calls.clear();
+      await health.push();
+      expect(sent('upsert').length, 1);
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('data', 'ødelagt');
+      await store.load();
+      expect(store.unreadable, isTrue);
+      calls.clear();
+      await health.push();
+      await health.load();
+      store.save();
+      await store.load();
+      await health.push();
+      expect(sent('delete'), isEmpty);
+    });
+
+    test('vekt fra Garmin deles, men slettes ikke når Garmin kobles fra',
+        () async {
+      addTearDown(garmin.disconnect);
+      final now = DateTime.now();
+      garmin.list = [
+        Body(now.subtract(const Duration(days: 2)), 81),
+        Body(now, 80, fat: 18),
+      ];
+      await health.choose({}, {HealthShare.scale});
+      await health.push();
+      expect(sent('upsert').map((m) => (m['type'], m['value'])),
+          [('weight', 80.0), ('fat', 18.0)]);
+      calls.clear();
+      garmin.list = [];
+      await health.push();
+      expect(sent('delete'), isEmpty);
+    });
+
+    testWidgets('velg funksjoner, se tall og åpne grafen', (t) async {
+      t.view.physicalSize = const Size(720, 1280);
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      final day = dayOf(DateTime.now());
+      DateTime ago(int n, [int h = 0]) =>
+          DateTime(day.year, day.month, day.day - n, h);
+      answer = {
+        'steps': [
+          for (var i = 6; i >= 0; i--)
+            {'t': ms(ago(i)), 'v': [i == 0 ? 8432.0 : 6000.0]}
+        ],
+        'sleep': [
+          {'t': ms(ago(1, 23)), 'e': ms(ago(0, 7)), 'v': [7.5, 1.2, 4.3, 2.0, .5]}
+        ],
+        'exercise': [
+          {
+            't': ms(ago(1, 17)), 'e': ms(ago(1, 18)), 'v': [60.0],
+            'n': 'Løping', 's': 'com.sec.android.app.shealth'
+          }
+        ],
+      };
+      deny = {'exercise'};
+      await t.pumpWidget(const App());
+      await go(t, 'Helse');
+      await t.tap(find.text('Velg funksjoner'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Skritt'));
+      await scrollTo(t, find.text('Trening'));
+      await t.tap(find.text('Trening'));
+      await scrollTo(t, find.text('Søvn'));
+      await t.tap(find.text('Søvn'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Lagre'));
+      await t.pumpAndSettle();
+      expect(find.text('Noe mangler fortsatt tilgang'), findsOneWidget);
+      await t.tap(find.text('Avbryt'));
+      await t.pumpAndSettle();
+      expect(find.text('8${'\u00A0'}432'), findsOneWidget);
+      expect(find.text('snitt 6${'\u00A0'}000'), findsOneWidget);
+      expect(find.text('7 t 30 min'), findsOneWidget);
+      expect(find.text('Mangler tilgang'), findsOneWidget);
+
+      deny = {};
+      await t.tap(find.text('Mangler tilgang'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Sist: Løping'), findsOneWidget);
+      await t.tap(find.textContaining('Sist: Løping'));
+      await t.pumpAndSettle();
+      await scrollTo(t, find.text('Løping'));
+      await t.tap(find.text('Løping'));
+      await t.pumpAndSettle();
+      expect(find.text('5,2 km'), findsOneWidget);
+      await t.tapAt(const Offset(20, 40));
+      await t.pumpAndSettle();
+      await t.pageBack();
+      await t.pumpAndSettle();
+      await t.tap(find.text('8${'\u00A0'}432'));
+      await t.pumpAndSettle();
+      for (var i = 0; i < 4; i++) {
+        await spin(t, 'Periode', i);
+        expect(find.text('Dag for dag'), findsWidgets);
+      }
+      await t.pageBack();
+      await t.pumpAndSettle();
+      await go(t, 'Hjem');
+      expect(find.text('Søvn', skipOffstage: false), findsOneWidget);
+    });
+
+    testWidgets('alle funksjoner tåler tomme og fulle data', (t) async {
+      t.view.physicalSize = const Size(720, 1280);
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      final now = DateTime.now();
+      for (final full in [false, true]) {
+        answer = {
+          if (full)
+            for (final k in HealthKind.values)
+              k.name: [
+                for (var i = 3; i >= 0; i--)
+                  {
+                    't': ms(now.subtract(Duration(days: i, hours: 1))),
+                    if (k.sum == Sum.session)
+                      'e': ms(now.subtract(Duration(days: i))),
+                    'v': [120.0 + i, 80.0, 90.0, 70.0, 1.0],
+                  }
+              ]
+        };
+        await health.choose(HealthKind.values.toSet(), {});
+        for (final k in HealthKind.values) {
+          await t.pumpWidget(MaterialApp(
+              key: UniqueKey(),
+              home: Scaffold(
+                  body: Column(children: [
+                Row(children: [Expanded(child: HealthTile(k))]),
+                Expanded(child: HealthDetailPage(k)),
+              ]))));
+          await t.pumpAndSettle();
+          expect(t.takeException(), isNull, reason: k.name);
+          expect(find.textContaining('Ingen data'),
+              full ? findsNothing : findsWidgets,
+              reason: k.name);
+        }
+      }
+    });
   });
 }

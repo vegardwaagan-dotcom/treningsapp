@@ -42,6 +42,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         if (current?.get() === this) current = null
+        health.close()
         super.onDestroy()
     }
 
@@ -49,6 +50,8 @@ class MainActivity : FlutterActivity() {
         visible = false
         super.onPause()
     }
+
+    private val health by lazy { Health(this) }
 
     private var permissionReply: MethodChannel.Result? = null
 
@@ -58,10 +61,17 @@ class MainActivity : FlutterActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == Health.ASK) health.asked()
         if (requestCode == ASK_INSTALL) {
             permissionReply?.success(canInstall())
             permissionReply = null
         }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == Health.ASK) health.asked()
     }
 
     private fun restIntent() = PendingIntent.getBroadcast(
@@ -70,6 +80,8 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "treningsapp/health")
+            .setMethodCallHandler { call, result -> health.handle(call, result) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "treningsapp/native")
             .setMethodCallHandler { call, result ->
                 val alarms = getSystemService(AlarmManager::class.java)

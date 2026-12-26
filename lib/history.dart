@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import 'data.dart';
+import 'health.dart';
 import 'ui.dart';
 
 class HistoryPage extends StatelessWidget {
@@ -14,6 +15,7 @@ class HistoryPage extends StatelessWidget {
         context,
         'Slette all historikk?',
         '${n == 1 ? 'Den ene økta' : 'Alle $n øktene'} slettes. Framgang, rekorder, ukemål og uker på rad starter også på nytt. '
+            '${health.shares.containsKey(HealthShare.workouts) ? 'Øktene appen har sendt til Health, slettes også der. ' : ''}'
             '8-ukersprogrammet beholdes.',
         'Slett alt',
         destructive: true)) {

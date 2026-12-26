@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fasting.dart';
 import 'food.dart';
+import 'ryp.dart';
 
 /// Hvordan en øvelse måles.
 enum Kind { vekt, kropp, tid }
@@ -49,10 +50,14 @@ class SetLog {
   double? kg;
   int? reps; // sekunder for tidsøvelser
   bool done;
-  SetLog({this.kg, this.reps, this.done = false});
-  Map<String, dynamic> toJson() => {'kg': kg, 'reps': reps, 'done': done};
+
+  /// Droppsett: lettere vekt rett etter siste sett.
+  final bool drop;
+  SetLog({this.kg, this.reps, this.done = false, this.drop = false});
+  Map<String, dynamic> toJson() =>
+      {'kg': kg, 'reps': reps, 'done': done, if (drop) 'drop': true};
   factory SetLog.fromJson(Map<String, dynamic> j) => SetLog(
-      kg: (j['kg'] as num?)?.toDouble(), reps: j['reps'], done: j['done']);
+      kg: (j['kg'] as num?)?.toDouble(), reps: j['reps'], done: j['done'], drop: j['drop'] ?? false);
 
   /// Estimert 1RM (Epley).
   double get e1rm {
@@ -82,7 +87,7 @@ class Workout {
   DateTime? end;
   final List<WorkoutEx> exs;
 
-  /// Hører til 8-ukersprogrammet.
+  /// Hører til programmet man følger (planen).
   final bool plan;
   Workout(this.name, this.start, this.exs, {this.end, this.plan = false});
   Map<String, dynamic> toJson() => {
@@ -109,13 +114,18 @@ class Workout {
 /// Minste vektøkning som gir mening: 1 kg for lette vekter, ellers 2,5 kg.
 double kgStep(double kg) => kg < 20 ? 1 : 2.5;
 
-/// Arbeidsvekt for 3 × 12: 10-repsvekten minus 15 %, rundet til nærmeste
-/// vekt det går an å laste.
-double workingWeight(double tenRep) {
-  final v = tenRep * 0.85, s = kgStep(v);
-  final r = (v / s).round() * s;
+/// Nærmeste vekt det går an å laste.
+double loadable(double kg) {
+  final s = kgStep(kg), r = (kg / s).round() * s;
   return r > 0 ? r : s;
 }
+
+/// Vekten i et droppsett: omtrent 40 % lettere.
+double dropWeight(double kg) => loadable(kg * 0.6);
+
+/// Arbeidsvekt for 3 × 12: 10-repsvekten minus 15 %, rundet til nærmeste
+/// vekt det går an å laste.
+double workingWeight(double tenRep) => loadable(tenRep * 0.85);
 
 /// Vektene det går an å gå ned til fra [kg], tyngst først og med [kg] øverst.
 List<double> lighter(double kg) {
@@ -152,16 +162,30 @@ const weeklyRise = 0.025;
 }
 
 class Plan {
-  static const weeks = 8;
+  /// Null for 8-ukersprogrammet.
+  final Ryp? ryp;
+
+  /// Runde i RYP, og når den ble fullført.
+  final int round;
+  DateTime? ended;
+  int get weeks => ryp == null ? 8 : Ryp.weeks;
+  String get title => ryp?.title ?? '8-ukersprogrammet';
   final int perWeek;
   final List<Program> days;
   final Map<String, double> tests; // vekt brukeren klarer maks 10 ganger
-  final Map<String, double> weights; // startvekt, før ukentlige økninger
+  /// Startvekt før ukentlige økninger. I RYP er det testvekten prosentene
+  /// regnes av.
+  final Map<String, double> weights;
   final Map<String, int> levels; // antall ukentlige økninger så langt
   final Map<String, int> cleared; // uka alle settene sist ble klart
   int done;
   Plan(this.perWeek, this.days, this.tests, this.weights,
-      {this.done = 0, Map<String, int>? levels, Map<String, int>? cleared})
+      {this.done = 0,
+      this.ryp,
+      this.round = 1,
+      this.ended,
+      Map<String, int>? levels,
+      Map<String, int>? cleared})
       : levels = levels ?? {},
         cleared = cleared ?? {};
 
@@ -171,6 +195,8 @@ class Plan {
 
   /// Vekt og ekstra reps for neste økt. Null uten starttest.
   (double, int)? target(String exId) => switch (weights[exId]) {
+        final base? when base > 0 && ryp != null =>
+          (loadable(base * ryp!.factor(done)), 0),
         final base? when base > 0 => raised(base, level(exId)),
         _ => null,
       };
@@ -185,6 +211,19 @@ class Plan {
   /// flyttes startvekten like mye.
   void log(WorkoutEx e) {
     final id = e.exId;
+    if (ryp case final r?) {
+      // Vektene følger økta uansett. Bare en annen vekt enn planlagt flytter
+      // utgangspunktet.
+      if (!days.any((d) => d.items.any((i) => i.exId == id))) return;
+      final used = e.lowered ??
+          e.sets
+              .where((s) => s.done && !s.drop)
+              .fold<double>(0.0, (a, s) => (s.kg ?? 0) > a ? s.kg! : a);
+      if (used > 0 && used != target(id)?.$1) {
+        weights[id] = used / r.factor(done);
+      }
+      return;
+    }
     void clear() => e.sets.every((s) => s.done && (s.reps ?? 0) >= e.target)
         ? cleared[id] = week
         : cleared.remove(id);
@@ -216,7 +255,30 @@ class Plan {
   int get total => weeks * perWeek;
   bool get finished => done >= total;
   int get week => done ~/ perWeek + 1;
-  Program get next => days[done % days.length];
+  Program get next {
+    final d = days[done % days.length], r = ryp;
+    if (r == null) return d;
+    return Program(d.id, d.name, [
+      for (final i in d.items)
+        if (store.ex(i.exId) case final e when e.kind == Kind.vekt)
+          ProgramItem(
+              i.exId, r.sets(e.id, e.muscle, done), r.reps(done), i.rest)
+        else
+          i.copy()
+    ]);
+  }
+
+  /// Om øvelsen avsluttes med droppsett i neste økt.
+  bool drops(Exercise e) =>
+      e.kind == Kind.vekt && (ryp?.drop(e.id, e.muscle, done) ?? false);
+
+  /// Oppvarmingssett for neste økt, som (kg, reps).
+  List<(double, int)> warmup(Exercise e) => [
+        if (weights[e.id] case final base?)
+          for (final (f, reps)
+              in ryp?.warmup(e.id, e.muscle, done) ?? const <(double, int)>[])
+            (loadable(base * f), reps)
+      ];
   List<Exercise> get weightExercises => {
         for (final d in days)
           for (final i in d.items) i.exId
@@ -229,7 +291,10 @@ class Plan {
         'weights': weights,
         'levels': levels,
         'cleared': cleared,
-        'done': done
+        'done': done,
+        'ryp': ?ryp?.name,
+        if (ryp != null) 'round': round,
+        'ended': ?ended?.toIso8601String(),
       };
   static Map<String, double> _kg(Map m) =>
       {for (final e in m.entries) e.key as String: (e.value as num).toDouble()};
@@ -239,6 +304,9 @@ class Plan {
       _kg(j['tests']),
       _kg(j['weights']),
       done: j['done'],
+      ryp: Ryp.values.asNameMap()[j['ryp']],
+      round: j['round'] ?? 1,
+      ended: DateTime.tryParse(j['ended'] ?? ''),
       levels: Map<String, int>.from(j['levels'] ?? const {}),
       cleared: Map<String, int>.from(j['cleared'] ?? const {}));
 }
@@ -857,23 +925,30 @@ class Store extends ChangeNotifier {
   }
 
   /// Vekten fra starttesten brukes i alle programmer mens planen varer.
-  (double, int)? planTarget(String exId) {
+  /// RYP-vektene hører til ett bestemt antall reps og gjelder bare der.
+  (double, int)? planTarget(String exId, {bool inPlan = false}) {
     final p = plan;
-    return p == null || p.finished || ex(exId).kind != Kind.vekt
+    return p == null || p.finished || p.ryp != null && !inPlan || ex(exId).kind != Kind.vekt
         ? null
         : p.target(exId);
   }
 
   WorkoutEx buildEx(ProgramItem i, {bool plan = false}) {
-    final t = planTarget(i.exId);
+    final t = planTarget(i.exId, inPlan: plan);
     if (t != null || plan && ex(i.exId).kind == Kind.vekt) {
       // Uten test står vekten tom. Tyngre sett med færre reps fra før skal
       // ikke styre planen.
       final reps = i.reps + (plan ? t?.$2 ?? 0 : 0);
       return WorkoutEx(i.exId, reps, i.rest,
-          [for (var n = 0; n < i.sets; n++) SetLog(kg: t?.$1, reps: reps)]);
+          [
+            for (var n = 0; n < i.sets; n++) SetLog(kg: t?.$1, reps: reps),
+            // 5 + 12 reps gir 15–20 til sammen.
+            if (plan && this.plan!.drops(ex(i.exId)))
+              SetLog(
+                  kg: t == null ? null : dropWeight(t.$1), reps: 12, drop: true)
+          ]);
     }
-    final prev = last(i.exId)?.sets.where((s) => s.done).toList() ?? [];
+    final prev = last(i.exId)?.sets.where((s) => s.done && !s.drop).toList() ?? [];
     return WorkoutEx(i.exId, i.reps, i.rest, [
       for (var n = 0; n < i.sets; n++)
         SetLog(
@@ -911,11 +986,49 @@ class Store extends ChangeNotifier {
     save();
   }
 
+  /// Setter opp RYP. Testvekter fra en tidligere runde følger med når de
+  /// gjelder samme antall reps.
+  void createRyp(Ryp r) {
+    final old = plan;
+    final keep = old?.ryp?.testReps == r.testReps
+        ? {
+            for (final x in r.rows) x.exId: ?old!.weights[x.exId],
+          }
+        : <String, double>{};
+    plan = Plan(
+        Ryp.perWeek,
+        [
+          Program('ryp_${r.name}', r.title, [
+            for (final x in r.rows) ProgramItem(x.exId, x.sets.first, r.reps(0), r.rest),
+            if (!r.sport) ProgramItem('situps', 2, 15, r.rest),
+          ])
+        ],
+        {...keep},
+        {...keep},
+        ryp: r);
+    weeklyGoal = Ryp.perWeek;
+    save();
+  }
+
+  /// Neste runde med RYP etter hvileuka. [raise] øker testvektene litt, og
+  /// null fjerner dem så man kan teste på nytt.
+  void nextRound({required bool? raise}) {
+    final p = plan!;
+    double up(double kg) => kg + (kg < 20 ? 1 : kg < 80 ? 2.5 : 5);
+    final w = {
+      if (raise != null)
+        for (final e in p.weights.entries)
+          e.key: raise ? up(loadable(e.value)) : e.value
+    };
+    plan = Plan(p.perWeek, p.days, {...w}, w, ryp: p.ryp, round: p.round + 1);
+    save();
+  }
+
   /// Tar programmet tilbake til uke 1 uten starttest. Dagene og historikken
   /// beholdes, men en programøkt som er i gang, hører til det gamle løpet.
   void resetPlan() {
     if (active?.plan ?? false) discardWorkout();
-    plan = Plan(plan!.perWeek, plan!.days, {}, {});
+    plan = Plan(plan!.perWeek, plan!.days, {}, {}, ryp: plan!.ryp);
     save();
   }
 
@@ -926,7 +1039,7 @@ class Store extends ChangeNotifier {
       p.setBase(exId, null);
     } else {
       p.tests[exId] = tenRep;
-      p.setBase(exId, workingWeight(tenRep));
+      p.setBase(exId, p.ryp == null ? workingWeight(tenRep) : tenRep);
     }
     save();
   }
@@ -967,6 +1080,7 @@ class Store extends ChangeNotifier {
         if (ex(e.exId).kind == Kind.vekt) p.log(e);
       }
       p.done++;
+      if (p.finished) p.ended = DateTime.now();
     } else if (p != null && !p.finished) {
       // Vekten kan også settes ned i en vanlig økt som bruker planens vekter.
       for (final e in w.exs) {
@@ -983,10 +1097,10 @@ class Store extends ChangeNotifier {
   /// Bruker [kg] på settene som gjenstår i økta, og lar programmet fortsette
   /// derfra når økta fullføres. Er [kg] vekten programmet satte, angres det.
   void lower(WorkoutEx e, double kg) {
-    final planned = planTarget(e.exId)?.$1;
+    final planned = planTarget(e.exId, inPlan: active!.plan)?.$1;
     e.lowered = planned != null && kg < planned ? kg : null;
     for (final s in e.sets) {
-      if (!s.done) s.kg = kg;
+      if (!s.done) s.kg = s.drop ? dropWeight(kg) : kg;
     }
     saveActive();
   }

@@ -245,12 +245,16 @@ class _ExCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ex = store.ex(e.exId);
     final prev = store.last(e.exId);
-    final t = store.planTarget(e.exId), p = store.plan;
+    final t = store.planTarget(e.exId, inPlan: w.plan), p = store.plan;
+    final ryp = t != null && w.plan ? p!.ryp : null;
+    final warmup = ryp == null ? const <(double, int)>[] : p!.warmup(ex);
     // Planen styrer økningen for øvelser som er testet.
     final kg = t == null ? store.suggestion(e) : null;
     final lowered = e.lowered;
     final hint = t != null && lowered != null
         ? 'Satt ned fra ${kgFmt(t.$1)} til ${kgFmt(lowered)} kg. Programmet fortsetter derfra.'
+        : ryp != null
+        ? 'Uke ${p!.week}: ${kgFmt(t!.$1)} kg × ${e.target}. Det er ${(ryp.factor(p.done) * 100).round()} % av ${ryp.testReps}-repsvekten.'
         : t != null && w.plan
         ? 'Uke ${p!.week}: ${kgFmt(t.$1)} kg × ${e.target}. ${p.level(e.exId) == 0 ? 'Dette er startvekten.' : 'Du startet på ${kgFmt(p.weights[e.exId]!)} kg.'}'
         : t != null
@@ -291,6 +295,20 @@ class _ExCard extends StatelessWidget {
               child: Text(hint,
                   style: TextStyle(color: good, fontSize: 14)),
             ),
+          if (warmup.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, right: 8),
+              child: Text(
+                  'Varm opp med ${warmup.map((s) => '${s.$2} reps på ${kgFmt(s.$1)} kg').join(', så ')}.',
+                  style: mutedText),
+            ),
+          if (e.sets.any((s) => s.drop))
+            Padding(
+              padding: const EdgeInsets.only(top: 4, right: 8),
+              child: Text(
+                  'D er droppsett: ta av omtrent 40 % rett etter siste sett, og løft til tempoet faller.',
+                  style: mutedText),
+            ),
           const SizedBox(height: 10),
           Row(children: [
             SizedBox(width: 24, child: Text('#', style: head)),
@@ -318,8 +336,10 @@ class _ExCard extends StatelessWidget {
           Wrap(children: [
             TextButton.icon(
               onPressed: () {
-                final l = e.sets.last;
-                e.sets.add(SetLog(kg: l.kg, reps: l.reps));
+                // Nye sett kommer før droppsettet.
+                final i = e.sets.lastIndexWhere((s) => !s.drop);
+                final l = e.sets[i < 0 ? e.sets.length - 1 : i];
+                e.sets.insert(i + 1, SetLog(kg: l.kg, reps: l.reps));
                 store.saveActive();
               },
               icon: const Icon(Icons.add, size: 20),
@@ -390,9 +410,14 @@ class _SetRowState extends State<_SetRow> {
       HapticFeedback.mediumImpact();
       s.done = true;
       for (final x in widget.e.sets.skip(widget.n + 1)) {
-        if (!x.done && x.kg == null) x.kg = s.kg;
+        if (!x.done && x.kg == null && s.kg != null) {
+          x.kg = x.drop && !s.drop ? dropWeight(s.kg!) : s.kg;
+        }
       }
-      if (store.active!.exs.expand((e) => e.sets).any((x) => !x.done)) {
+      final next = widget.e.sets.elementAtOrNull(widget.n + 1);
+      if (next != null && next.drop && !next.done) {
+        store.stopRest(); // droppsettet tas uten hvile
+      } else if (store.active!.exs.expand((e) => e.sets).any((x) => !x.done)) {
         store.startRest(widget.e.rest);
       } else {
         store.stopRest();
@@ -450,7 +475,7 @@ class _SetRowState extends State<_SetRow> {
       child: Row(children: [
         SizedBox(
             width: 24,
-            child: Text('${widget.n + 1}',
+            child: Text(s.drop ? 'D' : '${widget.n + 1}',
                 style: const TextStyle(fontWeight: FontWeight.w600))),
         Expanded(
             flex: 4,

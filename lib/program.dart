@@ -14,7 +14,7 @@ void editProgram(BuildContext context, Program? p, {bool inPlan = false}) =>
 class ProgramPage extends StatefulWidget {
   final Program? original;
 
-  /// Redigerer en dag i 8-ukersprogrammet i stedet for programlista.
+  /// Redigerer en dag i planen i stedet for programlista.
   final bool inPlan;
   const ProgramPage({super.key, this.original, this.inPlan = false});
   @override
@@ -31,6 +31,12 @@ class _ProgramPageState extends State<ProgramPage> {
     name.dispose();
     super.dispose();
   }
+
+  /// RYP bestemmer sett og reps selv for øvelser med vekter.
+  bool _fixed(ProgramItem i) =>
+      widget.inPlan &&
+      store.plan?.ryp != null &&
+      store.ex(i.exId).kind == Kind.vekt;
 
   void _change(VoidCallback f) => setState(() {
         f();
@@ -149,6 +155,7 @@ class _ProgramPageState extends State<ProgramPage> {
                                       Icon(Icons.drag_handle, color: muted))),
                         ]),
                         Row(children: [
+                          if (!_fixed(i)) ...[
                           _Stepper('Sett', '${i.sets}',
                               (d) => _change(() => i.sets = (i.sets + d).clamp(1, 12))),
                           _Stepper(cap(store.ex(i.exId).unit), '${i.reps}', (d) {
@@ -157,6 +164,7 @@ class _ProgramPageState extends State<ProgramPage> {
                             _change(() =>
                                 i.reps = (i.reps + d * step).clamp(1, 600));
                           }),
+                          ],
                           _Stepper(
                               'Hvile',
                               mmss(i.rest),

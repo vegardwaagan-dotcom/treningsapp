@@ -1,6 +1,11 @@
+import 'dart:math';
+
 import 'data.dart';
+import 'diet.dart';
 import 'food.dart';
 import 'needs.dart';
+
+part 'menu_diets.dart';
 
 /// Måltidene i løpet av dagen, og hvor stor del av maten de får.
 enum Slot {
@@ -24,11 +29,14 @@ class Part {
   /// Proteinkilden i måltidet. Den justeres for seg.
   final bool main;
 
+  /// Mengden er alltid den samme.
+  final bool fixed;
+
   /// Vekten av ett stykke, og navnet på flere, for det man teller.
   final double? piece;
   final String? many;
   const Part(this.food, this.label, this.grams,
-      {this.main = false, this.piece, this.many});
+      {this.main = false, this.fixed = false, this.piece, this.many});
 }
 
 class Dish {
@@ -74,10 +82,16 @@ double _round(Part p, double grams) {
 /// Lager en porsjon med omtrent [kcal] og [protein]. Proteinkilden regnes
 /// først, og resten fyller opp kaloriene. Grønnsaker og andre magre ting står
 /// fast.
-Meal portion(Dish d, double kcal, double protein, Map<String, Food> foods) {
+Meal portion(Dish d, double kcal, double protein, Map<String, Food> foods,
+    {double greens = 1, double side = 1, double maxRest = 6}) {
+  bool fixed(Part p) => !p.main && (p.fixed || foods[p.food]!.kcal! < 60);
+  double size(Part p) => p.fixed
+      ? p.grams * side
+      : fixed(p)
+          ? p.grams * greens
+          : p.grams;
   double per(Part p, num? Function(Food) of) =>
-      (of(foods[p.food]!) ?? 0) * p.grams / 100;
-  bool fixed(Part p) => !p.main && foods[p.food]!.kcal! < 60;
+      (of(foods[p.food]!) ?? 0) * size(p) / 100;
   double sum(Iterable<Part> ps, num? Function(Food) of) =>
       ps.fold(0, (a, p) => a + per(p, of));
   final main = d.parts.where((p) => p.main);
@@ -97,16 +111,18 @@ Meal portion(Dish d, double kcal, double protein, Map<String, Food> foods) {
             ? k / (km + kr)
             : (q * kr - k * pr) / det;
     // En middag skal ha en skikkelig porsjon av det den er oppkalt etter.
-    a = a.clamp(d.slot == Slot.dinner ? .75 : .5, 2.2);
+    a = a.clamp(d.slot == Slot.dinner && k > 400 ? .75 : .5, 2.2);
     if (a * km > k * .8 && kr > 0) a = k * .8 / km;
+    // Blir det for mye tilbehør, tar man mer av hovedsaken.
+    a = max(a, min((k - maxRest * kr) / km, 3.5));
   }
   final grams = <Part, double>{
     for (final p in main) p: _round(p, p.grams * a),
-    for (final p in still) p: _round(p, p.grams),
+    for (final p in still) p: _round(p, size(p)),
   };
   final used = grams.entries.fold(0.0, (s, e) =>
       s + (e.key.main ? foods[e.key.food]!.kcal! * e.value / 100 : 0));
-  final b = kr == 0 ? 0.0 : ((k - used) / kr).clamp(.25, 6.0);
+  final b = kr == 0 ? 0.0 : ((k - used) / kr).clamp(.25, maxRest);
   for (final p in rest) {
     grams[p] = _round(p, p.grams * b);
   }
@@ -120,7 +136,10 @@ String _key(DateTime day, Slot s) =>
 
 /// Retten på menyen. Listene er ulikt lange, så ukene blir forskjellige.
 Dish dishFor(DateTime day, Slot slot) {
-  final list = [for (final d in dishes) if (d.slot == slot) d];
+  final list = [
+    for (final d in dishesFor(store.diet))
+      if (d.slot == slot) d
+  ];
   final own = store.swaps[_key(day, slot)];
   final n = DateTime.utc(day.year, day.month, day.day)
       .difference(DateTime.utc(2024))
@@ -140,24 +159,84 @@ void swapDish(DateTime day, Dish d) {
 }
 
 /// Kalorier og protein menyen lages for når kalkulatoren ikke er brukt.
-const standardKcal = 2000, standardProtein = 120;
+int get standardKcal => store.diet == DietPlan.deficit ? 1700 : 2000;
+const standardProtein = 120;
 
 /// Alle måltidene på en dag. Middagen regnes til slutt og tar opp det de andre
 /// måltidene bommet med.
 List<Meal> menuFor(DateTime day, Map<String, Food> foods, Needs? needs) {
   final kcal = (needs?.kcal ?? standardKcal).toDouble();
   final protein = (needs?.protein ?? standardProtein).toDouble();
+  final limit = needs == null
+      ? store.diet == DietPlan.lowCarb
+          ? store.carbLimit
+          : null
+      : needs.maxCarbs;
+  List<Meal> make(
+          {Set<Slot> sides = const {},
+          double greens = 1,
+          double side = 1,
+          double? maxRest}) =>
+      _make(day, foods, kcal, protein, sides, greens, side,
+          maxRest ?? (limit == null ? 6 : 5));
+  if (limit == null) return make();
+
+  // Lavkarbo: først mindre grønnsaker hvis det trengs, ellers brød, poteter,
+  // ris og frukt til så mange måltider som grensen gir plass til.
+  bool ok(List<Meal> m) => m.fold(0.0, (a, m) => a + m.carbs) < limit;
+  bool enough(List<Meal> m) =>
+      m.fold(0.0, (a, m) => a + m.protein) > protein * .85;
+  var best = make();
+  for (final g in const [.75, .5, .35, .2]) {
+    if (ok(best)) break;
+    best = make(greens: g);
+  }
+  for (final r in const [4.0, 3.0, 2.0]) {
+    if (ok(best)) break;
+    best = make(greens: .2, maxRest: r);
+  }
+  final sides = <Slot>{};
+  for (final s in const [
+    Slot.dinner, Slot.breakfast, Slot.lunch, Slot.snack, Slot.evening //
+  ]) {
+    final more = make(sides: {...sides, s});
+    if (ok(more) && enough(more)) {
+      sides.add(s);
+      best = more;
+    }
+  }
+  if (sides.length == Slot.values.length) {
+    for (final x in const [1.25, 1.5, 1.75, 2.0]) {
+      final more = make(sides: sides, side: x);
+      if (!ok(more) || !enough(more)) break;
+      best = more;
+    }
+  }
+  return best;
+}
+
+List<Meal> _make(DateTime day, Map<String, Food> foods, double kcal,
+    double protein, Set<Slot> sides, double greens, double side,
+    double maxRest) {
+  Dish dish(Slot s) {
+    final d = dishFor(day, s);
+    return sides.contains(s) ? _withSide(d, day.day.isEven) : d;
+  }
+
   final out = <Slot, Meal>{};
   for (final s in Slot.values) {
     if (s == Slot.dinner) continue;
-    out[s] = portion(
-        dishFor(day, s), kcal * s.share, protein * s.share, foods);
+    out[s] = portion(dish(s), kcal * s.share, protein * s.share, foods,
+        greens: greens, side: side, maxRest: maxRest);
   }
   out[Slot.dinner] = portion(
-      dishFor(day, Slot.dinner),
+      dish(Slot.dinner),
       kcal - out.values.fold(0.0, (a, m) => a + m.kcal),
       protein - out.values.fold(0.0, (a, m) => a + m.protein),
-      foods);
+      foods,
+      greens: greens,
+      side: side,
+      maxRest: maxRest);
   return [for (final s in Slot.values) out[s]!];
 }
 
@@ -206,6 +285,14 @@ const _tunfisk = Part('Tunfisk, i vann, avrent, hermetisk', 'tunfisk i vann', 80
 const _romme = Part('Yoghurt, naturell, 10 % fett, gresk/tyrkisk',
     'gresk yoghurt, 10 % fett', 40);
 
+const _peanott = Part('Peanøttsmør', 'peanøttsmør', 10);
+const _kokosLett =
+    Part('Kokosmelk, mager, hermetisk', 'mager kokosmelk', 80);
+const _hummus = Part('Hummus', 'hummus', 50);
+const _leverpostei = Part('Leverpostei, uspesifisert', 'leverpostei', 40);
+const _smor = Part('Smør', 'smør', 10);
+
+/// Rettene i den vanlige menyen.
 const dishes = <Dish>[
   // ---- Frokost ----
   Dish(Slot.breakfast, 'Havregrøt med skyr og blåbær',
@@ -236,7 +323,7 @@ const dishes = <Dish>[
     _melk,
     _yoghurt,
     _banan,
-    Part('Peanøttsmør', 'peanøttsmør', 10)
+    _peanott
   ], 'Rør sammen havregryn, melk og yoghurt om kvelden. Ha på banan og peanøttsmør om morgenen.'),
   Dish(Slot.breakfast, 'Grovt brød med makrell i tomat', [
     _brod,
@@ -303,7 +390,7 @@ const dishes = <Dish>[
   Dish(Slot.lunch, 'Grove knekkebrød med leverpostei og egg', [
     Part('Knekkebrød, rug, grovt', 'grovt knekkebrød', 39,
         piece: 13, many: 'grove knekkebrød'),
-    Part('Leverpostei, uspesifisert', 'leverpostei', 40),
+    _leverpostei,
     _egg,
     _agurk,
     _skyr
@@ -344,7 +431,7 @@ const dishes = <Dish>[
       'Passer godt før eller etter trening.'),
   Dish(Slot.snack, 'Gulrot med hummus og kalkun', [
     Part('Gulrot, norsk, rå', 'gulrot', 100),
-    Part('Hummus', 'hummus', 50),
+    _hummus,
     _kalkun
   ], 'Skjær gulroten i staver og dypp dem i hummus.'),
   Dish(Slot.snack, 'Riskaker med cottage cheese og paprika', [
@@ -371,7 +458,7 @@ const dishes = <Dish>[
     _hakket, _lok, _gulrot, _ris, _yoghurt
   ], 'Fres løk og gulrot med karri. Ha i linser og tomat og la det koke i 15 minutter. Yoghurt på toppen.'),
   Dish(Slot.dinner, 'Torsk med poteter og gulrot',
-      [_torsk, _potet, _gulrot, Part('Smør', 'smør', 10)],
+      [_torsk, _potet, _gulrot, _smor],
       'Bak torsken på 180 grader i 12–15 minutter. Kok poteter og gulrot.'),
   Dish(Slot.dinner, 'Taco med karbonadedeig', [
     _deig,
@@ -442,7 +529,7 @@ const dishes = <Dish>[
   ], 'Fres løken og ha i tomat og tunfisk. Bland med pastaen.'),
   Dish(Slot.dinner, 'Kikertgryte med spinat og ris', [
     Part('Kikerter, kokt', 'kokte kikerter', 180, main: true),
-    Part('Kokosmelk, mager, hermetisk', 'mager kokosmelk', 80),
+    _kokosLett,
     Part('Spinat, rå', 'spinat', 60), _hakket, _ris, _yoghurt
   ], 'Kok kikerter, tomat og kokosmelk med karri i 15 minutter. Ha i spinat til slutt.'),
   Dish(Slot.dinner, 'Biff med bakt potet og salat', [

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data.dart';
 import 'diary.dart';
+import 'diet.dart';
 import 'garmin.dart';
 import 'glass.dart';
 import 'health.dart';
@@ -27,7 +28,9 @@ class _NeedsPageState extends State<NeedsPage> {
           height: health.data[HealthKind.height]?.lastOrNull?.value
                   .round()
                   .clamp(140, 215) ??
-              175);
+              175)
+          .withDiet(store.diet)
+          .copy(carbLimit: store.carbLimit);
 
   void _set(Needs to) {
     setState(() => n = to);
@@ -66,15 +69,23 @@ class _NeedsPageState extends State<NeedsPage> {
     return [
       const Heading('Hva vil du?'),
       _wheel('Mål', {for (final a in Aim.values) a: a.label}, n.aim,
-          (a) => n.copy(
-              aim: a,
-              pace: a.paces.isEmpty || a.paces.contains(n.pace) ? null : 500)),
+          n.withAim),
       if (n.aim.paces.isNotEmpty)
         _wheel(
             'Tempo',
-            {for (final p in n.aim.paces) p: '${kgFmt(p / 1000)} kg i uka'},
+            {
+              for (final p in {...n.aim.paces, n.pace}.toList()..sort())
+                p: '${kgFmt((p / 10).round() / 100)} kg i uka'
+            },
             n.pace,
             (p) => n.copy(pace: p)),
+      if (n.aim.paces.isNotEmpty) EnergyWheel(n, _set),
+      const Heading('Diett'),
+      DietFields(n.diet, n.carbLimit, (d, limit) {
+        // Dietten gjelder også ukemenyen når det ikke er satt noe mål.
+        store.setDiet(d, limit);
+        _set(n.withDiet(d).copy(carbLimit: limit));
+      }),
       const Heading('Om deg'),
       _wheel('Kjønn', const {true: 'Mann', false: 'Kvinne'}, n.male,
           (v) => n.copy(male: v)),
@@ -134,7 +145,7 @@ class _NeedsPageState extends State<NeedsPage> {
           padding: const EdgeInsets.all(18),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(n.aim.label, style: mutedText),
+            Text('${n.aim.label} · ${n.diet.label}', style: mutedText),
             Text('${thousands(n.kcal.toDouble())} kcal',
                 style: TextStyle(
                     color: accent, fontSize: 38, fontWeight: FontWeight.w800)),
@@ -149,7 +160,7 @@ class _NeedsPageState extends State<NeedsPage> {
               Text(
                   n.tooLight
                       ? 'Du veier alt lite for høyden din. Derfor viser appen det du trenger for å holde vekten. Snakk med legen hvis du vil ned i vekt.'
-                      : '${kgFmt(n.pace / 1000)} kg i uka gir for lite mat. Appen går ikke under ${n.male ? 1500 : 1200} kcal, så det går litt saktere.',
+                      : 'Et underskudd på ${kcalOf(n.pace)} kcal gir for lite mat. Appen går ikke under ${n.male ? 1500 : 1200} kcal, så underskuddet blir ${((n.burned - n.kcal) / 10).round() * 10} kcal.',
                   style: TextStyle(color: danger, fontSize: 16)),
             ],
             if (n.fast) ...[
@@ -166,7 +177,8 @@ class _NeedsPageState extends State<NeedsPage> {
       const SizedBox(height: 12),
       Group(children: [
         row('Protein', '${n.protein} g', share(n.protein, 4)),
-        row('Karbohydrat', '${n.carbs} g', share(n.carbs, 4)),
+        row('Karbohydrat', '${n.maxCarbs == null ? '' : 'Under '}${n.carbs} g',
+            share(n.carbs, 4)),
         row('Fett', '${n.fat} g', share(n.fat, 9)),
         row('Kostfiber', 'Minst ${n.fiber} g'),
         row('Salt', 'Høyst $maxSalt g'),
@@ -233,7 +245,8 @@ class NeedsCard extends StatelessWidget {
         ),
       );
     }
-    Widget bar(String name, double have, int goal, String unit, Color color) {
+    Widget bar(String name, double have, int goal, String unit, Color color,
+        {bool most = false}) {
       final left = goal - have.round();
       return Padding(
         padding: const EdgeInsets.only(top: 16),
@@ -245,7 +258,7 @@ class NeedsCard extends StatelessWidget {
                 left > 0
                     ? '${thousands(left.toDouble())} $unit igjen'
                     : left == 0
-                        ? 'Målet er nådd'
+                        ? (most ? 'Grensen er nådd' : 'Målet er nådd')
                         : '${thousands(-left.toDouble())} $unit over',
                 style: const TextStyle(
                     fontSize: 21,
@@ -260,7 +273,7 @@ class NeedsCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(5)),
             const SizedBox(height: 4),
             Text(
-                '${thousands(have)} av ${thousands(goal.toDouble())} $unit',
+                '${thousands(have)} av ${most ? 'høyst ' : ''}${thousands(goal.toDouble())} $unit',
                 style: mutedText.copyWith(fontFeatures: tabular)),
           ]),
         ),
@@ -284,10 +297,116 @@ class NeedsCard extends StatelessWidget {
             // Salt har sitt eget kort lenger nede.
             for (final x in Nutrient.values)
               if (x != Nutrient.salt)
-                bar(x.label, eaten[x]!, n.of(x), 'g', x.color),
+                bar(x.label, eaten[x]!, n.of(x), 'g', x.color,
+                    most: x == Nutrient.carbs && n.maxCarbs != null),
           ]),
         ),
       ),
     );
   }
+}
+
+/// Hvor mange kalorier under eller over forbruket man vil ligge. Det er det
+/// samme valget som tempoet, bare i kalorier.
+class EnergyWheel extends StatelessWidget {
+  final Needs needs;
+  final void Function(Needs) onChanged;
+  const EnergyWheel(this.needs, this.onChanged, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: WheelField<int>(
+            label: needs.aim == Aim.down ? 'Underskudd' : 'Overskudd',
+            options: {
+              for (final p in {
+                for (var k = 100; k <= 2200; k += 50) paceOf(k),
+                needs.pace
+              }.toList()
+                ..sort())
+                p: '${kcalOf(p)} kcal'
+            },
+            value: needs.pace,
+            onChanged: (p) => onChanged(needs.copy(pace: p))),
+      );
+}
+
+/// Dietten som er valgt, og grensen for karbohydrat ved lavkarbo.
+class DietFields extends StatelessWidget {
+  final DietPlan diet;
+  final int limit;
+  final void Function(DietPlan, int limit) onChanged;
+  const DietFields(this.diet, this.limit, this.onChanged, {super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Card(
+          child: ListTile(
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+            title: Text(diet.label,
+                style: const TextStyle(
+                    fontSize: 20, fontWeight: FontWeight.w700)),
+            subtitle: Text(diet.about, style: mutedText),
+            trailing:
+                Icon(CupertinoIcons.chevron_forward, size: 18, color: muted),
+            onTap: () async {
+              final d = await Navigator.push<DietPlan>(context,
+                  MaterialPageRoute(builder: (_) => DietPage(diet)));
+              if (d != null) onChanged(d, limit);
+            },
+          ),
+        ),
+        if (diet == DietPlan.lowCarb) ...[
+          const SizedBox(height: 10),
+          WheelField<int>(
+              label: 'Karbohydrat',
+              options: {
+                for (final g in {...carbLimits, limit}.toList()..sort())
+                  g: 'Under $g g'
+              },
+              value: limit,
+              onChanged: (g) => onChanged(diet, g)),
+        ],
+        if (diet.note != null)
+          Padding(
+              padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+              child: Text(diet.note!, style: const TextStyle(fontSize: 16))),
+      ]);
+}
+
+/// Alle diettene, med ett kort til hver.
+class DietPage extends StatelessWidget {
+  final DietPlan now;
+  const DietPage(this.now, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Velg diett')),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          children: [
+            for (final d in DietPlan.values)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Card(
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 18, vertical: 10),
+                    selected: d == now,
+                    title: Text(d.label,
+                        style: const TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.w700)),
+                    subtitle: Text(d.about, style: mutedText),
+                    trailing: d == now
+                        ? Icon(CupertinoIcons.checkmark, color: accent)
+                        : null,
+                    onTap: () => Navigator.pop(context, d),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
 }

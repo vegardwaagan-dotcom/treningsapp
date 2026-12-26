@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'diary.dart';
+import 'diet.dart';
 import 'garmin.dart';
 import 'health.dart';
 
@@ -38,6 +39,10 @@ enum Active {
 /// Kilokalorier i en kilo kroppsvekt.
 const _perKilo = 7700;
 
+/// Tempoet i gram per uke som et underskudd eller overskudd per dag gir.
+int paceOf(int kcal) => (kcal * 7000 / _perKilo).round();
+int kcalOf(int pace) => (pace * _perKilo / 7000 / 5).round() * 5;
+
 /// Siste vekt fra Garmin-vekten, ellers fra Health.
 double? scaleWeight() =>
     garmin.list.lastOrNull?.weight ??
@@ -46,12 +51,19 @@ double? scaleWeight() =>
 /// Det brukeren har fylt inn.
 class Needs {
   final bool male;
-  final int born, height, pace;
+  final int born, height;
+
+  /// Tempo i gram per uke. Underskuddet i kalorier følger av det.
+  final int pace;
 
   /// Null når vekten hentes fra [scaleWeight].
   final double? ownWeight;
   final Active active;
   final Aim aim;
+
+  /// Lagres for seg, for dietten gjelder også uten et mål.
+  final DietPlan diet;
+  final int carbLimit;
   const Needs(
       {this.male = true,
       this.born = 1985,
@@ -59,7 +71,9 @@ class Needs {
       this.ownWeight,
       this.active = Active.some,
       this.aim = Aim.down,
-      this.pace = 500});
+      this.pace = 500,
+      this.diet = DietPlan.balanced,
+      this.carbLimit = 20});
 
   Needs copy(
           {bool? male,
@@ -68,7 +82,9 @@ class Needs {
           double? Function()? ownWeight,
           Active? active,
           Aim? aim,
-          int? pace}) =>
+          int? pace,
+          DietPlan? diet,
+          int? carbLimit}) =>
       Needs(
           male: male ?? this.male,
           born: born ?? this.born,
@@ -76,7 +92,17 @@ class Needs {
           ownWeight: ownWeight == null ? this.ownWeight : ownWeight(),
           active: active ?? this.active,
           aim: aim ?? this.aim,
-          pace: pace ?? this.pace);
+          pace: pace ?? this.pace,
+          diet: diet ?? this.diet,
+          carbLimit: carbLimit ?? this.carbLimit);
+
+  /// Kaloriunderskudd går bare sammen med å gå ned i vekt.
+  Needs withDiet(DietPlan d) => d == DietPlan.deficit && aim != Aim.down
+      ? copy(diet: d, aim: Aim.down, pace: 500)
+      : copy(diet: d);
+  Needs withAim(Aim a) => copy(
+      aim: a,
+      diet: diet == DietPlan.deficit && a != Aim.down ? DietPlan.balanced : null);
 
   Map<String, dynamic> toJson() => {
         'male': male,
@@ -131,10 +157,25 @@ class Needs {
   double get weekly => (kcal - burned) * 7 / _perKilo;
 
   /// Protein regnes av høyst vekten ved en BMI på 30, for fettvev trenger lite.
-  int get protein =>
-      min(min(weight, 30 * _m2) * aim.protein, kcal * .35 / 4).round();
-  int get fat => (kcal * .3 / 9).round();
-  int get carbs => ((kcal - protein * 4 - fat * 9) / 4).round();
+  /// Proteinet i plantekost er vanskeligere å få nok av uten pulver.
+  int get protein {
+    final (perKilo, most) = switch (diet) {
+      DietPlan.protein => (2.2, .4),
+      DietPlan.vegetarian || DietPlan.vegan => (1.5, .3),
+      _ => (aim.protein, .35),
+    };
+    return min(min(weight, 30 * _m2) * perKilo, kcal * most / 4).round();
+  }
+
+  /// Mest karbohydrat på en dag. Resten av energien er da fett.
+  int? get maxCarbs => diet == DietPlan.lowCarb ? carbLimit : null;
+
+  int get carbs {
+    final rest = ((kcal * (1 - diet.fat) - protein * 4) / 4).round();
+    return min(rest, maxCarbs ?? rest);
+  }
+
+  int get fat => ((kcal - protein * 4 - carbs * 4) / 9).round();
 
   // Helsedirektoratets råd for voksne.
   int get fiber => male ? 35 : 25;

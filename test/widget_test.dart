@@ -12,6 +12,7 @@ import 'package:treningsapp/ryp.dart';
 import 'package:treningsapp/interval.dart';
 import 'package:treningsapp/menu.dart';
 import 'package:treningsapp/menu_page.dart';
+import 'package:treningsapp/diet.dart';
 import 'package:treningsapp/needs.dart';
 import 'package:treningsapp/next.dart';
 import 'package:treningsapp/plates.dart';
@@ -906,7 +907,8 @@ void main() {
   });
 
   testWidgets('hjem viser dagen og åpner riktig del', (t) async {
-    t.view.physicalSize = const Size(720, 1280);
+    // Høy nok til søndager også, da ukesrapporten ligger øverst.
+    t.view.physicalSize = const Size(720, 2000);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     addTearDown(garmin.disconnect);
@@ -1889,6 +1891,114 @@ void main() {
               greaterThan(.75));
         }
       }
+    });
+
+    test('hver diett har egne retter som holder reglene', () {
+      for (final diet in DietPlan.values) {
+        final pool = dishesFor(diet);
+        for (final s in Slot.values) {
+          final names = [for (final d in pool) if (d.slot == s) d.name];
+          expect(names.length, greaterThanOrEqualTo(s == Slot.dinner ? 7 : 4),
+              reason: '$diet $s');
+          expect(names.toSet().length, names.length);
+        }
+        for (final d in pool) {
+          for (final p in d.parts) {
+            final f = foods[p.food];
+            expect([f?.kcal, f?.protein, f?.carbs, f?.fat],
+                everyElement(isNotNull),
+                reason: p.food);
+            if (diet == DietPlan.vegetarian || diet == DietPlan.vegan) {
+              expect(f!.group, isNot(anyOf('Kjøtt og fjørfe', 'Fisk og skalldyr')),
+                  reason: '${d.name}: ${p.food}');
+            }
+            if (diet == DietPlan.vegan) {
+              expect(f!.group, isNot(anyOf('Meieriprodukter', 'Egg')),
+                  reason: '${d.name}: ${p.food}');
+              expect(p.food, isNot(matches('(Smør|melk, uten|Honning)')));
+            }
+          }
+        }
+      }
+    });
+
+    test('lavkarbo holder seg under grensen hver dag', () {
+      store.diet = DietPlan.lowCarb;
+      for (final limit in carbLimits) {
+        store.carbLimit = limit;
+        for (final base in [
+          null,
+          const Needs(male: false, height: 165, ownWeight: 60),
+          const Needs(height: 180, ownWeight: 90),
+          const Needs(
+              height: 190, ownWeight: 90, aim: Aim.up, active: Active.very),
+        ]) {
+          final n = base?.copy(diet: DietPlan.lowCarb, carbLimit: limit);
+          if (n != null) {
+            expect(n.carbs, limit);
+            expect(n.protein * 4 + n.carbs * 4 + n.fat * 9, closeTo(n.kcal, 6));
+          }
+          for (var i = 0; i < 366; i++) {
+            final m = menuFor(DateTime(2027, 1, 1 + i), foods, n);
+            expect(m.fold(0.0, (a, m) => a + m.carbs), lessThan(limit),
+                reason: '$limit g, ${m[3].dish.name}, ${n?.kcal}');
+          }
+        }
+      }
+    });
+
+    test('underskudd og tempo er samme valg', () {
+      final n = Needs(born: DateTime.now().year - 40, height: 180, ownWeight: 90);
+      expect(n.copy(pace: paceOf(300)).kcal, 2220); // 2516 - 300
+      expect([for (final k in [100, 550, 2200]) kcalOf(paceOf(k))],
+          [100, 550, 2200]);
+      final up = n.copy(aim: Aim.up).withDiet(DietPlan.deficit);
+      expect(up.aim, Aim.down);
+      expect(up.withAim(Aim.muscle).diet, DietPlan.balanced);
+    });
+
+    testWidgets('velg diett, underskudd og grense for karbohydrat', (t) async {
+      t.view.physicalSize = const Size(360, 5000);
+      t.view.devicePixelRatio = 1;
+      t.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      await t.runAsync(loadFoods);
+      await t.pumpWidget(const App());
+      await go(t, 'Mat', 'Dagbok');
+      await t.tap(find.text('Ukemeny'));
+      await t.pumpAndSettle();
+      // Uten mål virker dietten likevel på menyen.
+      await t.tap(find.text('Vanlig'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Lavkarbo'));
+      await t.pumpAndSettle();
+      expect(store.diet, DietPlan.lowCarb);
+      expect(find.text('Under 20 g'), findsOneWidget);
+      expect(find.text(dishFor(today(), Slot.dinner).name), findsOneWidget);
+      expect(
+          dishesFor(DietPlan.lowCarb), contains(dishFor(today(), Slot.dinner)));
+      await spin(t, 'Karbohydrat', 3);
+      expect(store.carbLimit, 40);
+      await t.tap(find.text('Åpne kalkulatoren'));
+      await t.pumpAndSettle();
+      await spin(t, 'Underskudd', 6); // 100, 150 … 400
+      expect(find.text('400 kcal'), findsOneWidget);
+      expect(find.text('0,36 kg i uka'), findsOneWidget);
+      expect(find.text('Under 40 g'), findsNWidgets(2));
+      await t.tap(find.text('Bruk som mål i matdagboka'));
+      await t.pumpAndSettle();
+      await store.load();
+      expect((store.needs!.diet, store.needs!.carbLimit, kcalOf(store.needs!.pace)),
+          (DietPlan.lowCarb, 40, 400));
+      await t.pageBack();
+      await t.pumpAndSettle();
+      // Fra menyen endres målet også.
+      await spin(t, 'Underskudd', 8);
+      expect(kcalOf(store.needs!.pace), 500);
+      await t.pageBack();
+      await t.pumpAndSettle();
+      expect(find.text('0 av høyst 40 g'), findsOneWidget);
     });
 
     test('neste uke har andre middager', () {

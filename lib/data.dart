@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fasting.dart';
 import 'food.dart';
+import 'plates.dart';
+import 'round.dart';
 import 'ryp.dart';
 
 /// Hvordan en øvelse måles.
@@ -114,12 +116,18 @@ class WorkoutEx {
   final String exId;
   final int target, rest;
   final List<SetLog> sets;
-  WorkoutEx(this.exId, this.target, this.rest, this.sets, {this.lowered});
+
+  /// Oppvarmingssett. De krysses av i økta, men lagres ikke i historikken.
+  List<SetLog> warmup;
+  WorkoutEx(this.exId, this.target, this.rest, this.sets,
+      {this.lowered, this.warmup = const []});
   Map<String, dynamic> toJson() =>
-      {'lowered': ?lowered, 'ex': exId, 'target': target, 'rest': rest, 'sets': sets};
+      {'lowered': ?lowered, 'ex': exId, 'target': target, 'rest': rest, 'sets': sets,
+        if (warmup.isNotEmpty) 'warmup': warmup};
   factory WorkoutEx.fromJson(Map<String, dynamic> j) => WorkoutEx(j['ex'],
       j['target'], j['rest'], [for (final s in j['sets']) SetLog.fromJson(s)],
-      lowered: (j['lowered'] as num?)?.toDouble());
+      lowered: (j['lowered'] as num?)?.toDouble(),
+      warmup: [for (final s in j['warmup'] ?? const []) SetLog.fromJson(s)]);
 }
 
 class Workout {
@@ -160,6 +168,10 @@ double loadable(double kg) {
   final s = kgStep(kg), r = (kg / s).round() * s;
   return r > 0 ? r : s;
 }
+
+/// Vekten som gir [reps] reps når det beste settet tilsier [e1rm] (Epley).
+double repWeight(double e1rm, int reps) =>
+    reps <= 1 ? e1rm : e1rm / (1 + reps / 30);
 
 /// Vekten i et droppsett: omtrent 40 % lettere.
 double dropWeight(double kg) => loadable(kg * 0.6);
@@ -291,6 +303,23 @@ class Plan {
       }
     }
     clear();
+  }
+
+  /// Foreslår lavere vekt til neste økt når [e], fra økta som akkurat er ført,
+  /// manglet reps. Gir (planlagt, foreslått) vekt, eller null når planen er
+  /// overkommelig. 8-ukersprogrammet holder vekten av seg selv.
+  (double, double)? ease(WorkoutEx e) {
+    final r = ryp, planned = target(e.exId)?.$1;
+    if (r == null || planned == null || finished) return null;
+    final sets = e.sets.where((s) => s.done && !s.drop && (s.kg ?? 0) > 0);
+    if (!sets.any((s) => (s.reps ?? 0) < e.target)) return null;
+    // Alle settene skal klares, så det svakeste bestemmer.
+    final weakest = sets.map((s) => s.e1rm).reduce((a, b) => a < b ? a : b);
+    var kg = repWeight(weakest, r.reps(done));
+    if (kg < planned * .8) kg = planned * .8;
+    final step = kgStep(kg);
+    kg = (kg / step + 1e-6).floor() * step;
+    return kg > 0 && kg < planned ? (planned, kg) : null;
   }
 
   int get total => weeks * perWeek;
@@ -800,6 +829,18 @@ class Store extends ChangeNotifier {
   Workout? active;
   Plan? plan;
 
+  /// Notater på øvelser, for eksempel hvordan apparatet skal stilles inn.
+  Map<String, String> notes = {};
+
+  /// Vekten på stanga for øvelser der brukeren har valgt en annen.
+  Map<String, double> bars = {};
+
+  /// Skivene som finnes der brukeren trener.
+  Set<double> plates = {...allPlates}..remove(0.5);
+
+  /// Fullførte runder med RYP, eldste først.
+  List<Round> rounds = [];
+
   /// De lagrede dataene kunne ikke leses, så appen startet uten dem.
   bool unreadable = false;
   List<Food> foods = []; // skannede matvarer, etter navn
@@ -832,6 +873,10 @@ class Store extends ChangeNotifier {
     progressReset = null;
     theme = 'glass';
     textSize = 'normal';
+    notes = {};
+    bars = {};
+    plates = {...allPlates}..remove(0.5);
+    rounds = [];
     unreadable = false;
     final raw = _prefs.getString('data');
     if (raw != null) {
@@ -870,6 +915,16 @@ class Store extends ChangeNotifier {
     final f = [for (final x in j['foods'] ?? const []) Food.fromJson(x)];
     final e = [for (final x in j['eaten'] ?? const []) Eaten.fromJson(x)];
     final fa = j['fasting'] == null ? Fasting() : Fasting.fromJson(j['fasting']);
+    final n = Map<String, String>.from(j['notes'] ?? const {});
+    final b = Plan._kg(j['bars'] ?? const {});
+    final pt = {
+      for (final x in j['plates'] ?? const []) (x as num).toDouble()
+    };
+    final ro = [for (final x in j['rounds'] ?? const []) Round.fromJson(x)];
+    notes = n;
+    bars = b;
+    if (pt.isNotEmpty) plates = pt;
+    rounds = ro;
     programs = p;
     foods = f;
     eaten = e;
@@ -898,6 +953,10 @@ class Store extends ChangeNotifier {
         'foods': foods,
         'eaten': eaten,
         'fasting': fasting,
+        'notes': notes,
+        'bars': bars,
+        'plates': plates.toList(),
+        'rounds': rounds,
       });
 
   bool import(String raw) {
@@ -996,7 +1055,8 @@ class Store extends ChangeNotifier {
             if (plan && this.plan!.drops(ex(i.exId)))
               SetLog(
                   kg: t == null ? null : dropWeight(t.$1), reps: 12, drop: true)
-          ]);
+          ],
+          warmup: plan ? _warmup(ex(i.exId)) : const []);
     }
     final prev = last(i.exId)?.sets.where((s) => s.done && !s.drop).toList() ?? [];
     return WorkoutEx(i.exId, i.reps, i.rest, [
@@ -1005,6 +1065,24 @@ class Store extends ChangeNotifier {
             kg: prev.isEmpty ? null : prev[n < prev.length ? n : prev.length - 1].kg,
             reps: i.reps)
     ]);
+  }
+
+  List<SetLog> _warmup(Exercise e, [double share = 1]) => [
+        for (final (kg, reps) in plan!.warmup(e))
+          SetLog(kg: loadable(kg * share), reps: reps)
+      ];
+
+  void setNote(String exId, String text) {
+    final t = text.trim();
+    t.isEmpty ? notes.remove(exId) : notes[exId] = t;
+    save();
+  }
+
+  /// Bruker [kg] i neste økt med RYP, og regner resten av runden ut fra det.
+  void ease(String exId, double kg) {
+    final p = plan!;
+    p.weights[exId] = kg / p.ryp!.factor(p.done);
+    save();
   }
 
   /// Foreslår mer vekt når alle settene nådde målet sist.
@@ -1128,7 +1206,10 @@ class Store extends ChangeNotifier {
         if (ex(e.exId).kind == Kind.vekt) p.log(e);
       }
       p.done++;
-      if (p.finished) p.ended = DateTime.now();
+      if (p.finished) {
+        p.ended = DateTime.now();
+        if (p.ryp != null) rounds.add(Round.of(p, history));
+      }
     } else if (p != null && !p.finished) {
       // Vekten kan også settes ned i en vanlig økt som bruker planens vekter.
       for (final e in w.exs) {
@@ -1149,6 +1230,13 @@ class Store extends ChangeNotifier {
     e.lowered = planned != null && kg < planned ? kg : null;
     for (final s in e.sets) {
       if (!s.done) s.kg = s.drop ? dropWeight(kg) : kg;
+    }
+    // Oppvarmingen følger med ned, men avkryssede sett står.
+    if (planned != null && e.warmup.isNotEmpty) {
+      final w = _warmup(ex(e.exId), kg / planned);
+      for (final (n, s) in e.warmup.indexed) {
+        if (!s.done && n < w.length) s.kg = w[n].kg;
+      }
     }
     saveActive();
   }

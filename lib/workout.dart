@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'glass.dart';
 import 'data.dart';
 import 'exercise_info.dart';
+import 'lift.dart';
+import 'plates.dart';
 import 'program.dart';
 import 'ui.dart';
 
@@ -65,6 +67,7 @@ class _WorkoutPageState extends State<WorkoutPage> {
         ],
       ),
     );
+    if (mounted) await offerEase(context, done);
     nav.pop();
   }
 
@@ -242,8 +245,13 @@ class _ExCard extends StatelessWidget {
   /// Settet som står for tur: det neste i øvelser som er begynt på, ellers det
   /// aller første i økta.
   SetLog? get _current {
-    SetLog? next(WorkoutEx x) => x.sets.where((s) => !s.done).firstOrNull;
-    bool begun(WorkoutEx x) => x.sets.any((s) => s.done) && next(x) != null;
+    // Oppvarmingen er forbi når det første ordentlige settet er tatt.
+    SetLog? next(WorkoutEx x) => [
+          if (!x.sets.any((s) => s.done)) ...x.warmup,
+          ...x.sets
+        ].where((s) => !s.done).firstOrNull;
+    bool begun(WorkoutEx x) =>
+        [...x.warmup, ...x.sets].any((s) => s.done) && next(x) != null;
     if (w.exs.any(begun)) return begun(e) ? next(e) : null;
     final first = w.exs.where((x) => next(x) != null).firstOrNull;
     return identical(first, e) ? next(e) : null;
@@ -255,7 +263,6 @@ class _ExCard extends StatelessWidget {
     final prev = store.last(e.exId);
     final t = store.planTarget(e.exId, inPlan: w.plan), p = store.plan;
     final ryp = t != null && w.plan ? p!.ryp : null;
-    final warmup = ryp == null ? const <(double, int)>[] : p!.warmup(ex);
     // Planen styrer økningen for øvelser som er testet.
     final kg = t == null ? store.suggestion(e) : null;
     final lowered = e.lowered;
@@ -271,6 +278,15 @@ class _ExCard extends StatelessWidget {
                 ? 'Du klarte alle settene sist. Prøv ${kgFmt(kg)} kg.'
                 : null;
     final current = _current;
+    final note = store.notes[e.exId];
+    final load = (current ??
+            e.sets.where((s) => !s.done).firstOrNull ??
+            e.sets.lastOrNull)
+        ?.kg;
+    final bar = ex.kind == Kind.vekt ? barFor(ex) : 0.0;
+    final on = load == null || bar == 0
+        ? null
+        : platesFor(load, bar, store.plates);
     final head = TextStyle(color: muted, fontSize: 15);
     return Card(
       child: Padding(
@@ -285,6 +301,11 @@ class _ExCard extends StatelessWidget {
                     style: const TextStyle(
                         fontSize: 20, fontWeight: FontWeight.w700))),
             MenuButton(tooltip: 'Valg for ${ex.name}', items: [
+              MenuChoice(note == null ? 'Skriv et notat' : 'Endre notatet',
+                  CupertinoIcons.square_pencil, () => editNote(context, ex)),
+              if (ex.kind == Kind.vekt)
+                MenuChoice('Skiver på stanga', Icons.fitness_center,
+                    () => showPlates(context, ex, load)),
               if (e.sets.length > 1)
                 MenuChoice('Fjern siste sett', CupertinoIcons.minus_circle, () {
                   e.sets.removeLast();
@@ -304,19 +325,72 @@ class _ExCard extends StatelessWidget {
               child: Text(hint,
                   style: TextStyle(color: good, fontSize: 16)),
             ),
-          if (warmup.isNotEmpty)
+          if (note != null)
             Padding(
-              padding: const EdgeInsets.only(top: 4, right: 8),
-              child: Text(
-                  'Varm opp med ${warmup.map((s) => '${s.$2} reps på ${kgFmt(s.$1)} kg').join(', så ')}.',
-                  style: mutedText),
+              padding: const EdgeInsets.only(top: 10, right: 6),
+              child: Material(
+                color: surface2,
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => editNote(context, ex),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(children: [
+                      Icon(CupertinoIcons.square_pencil, color: accent),
+                      const SizedBox(width: 12),
+                      Expanded(
+                          child: Text(note,
+                              style: const TextStyle(
+                                  fontSize: 17, fontWeight: FontWeight.w600))),
+                    ]),
+                  ),
+                ),
+              ),
             ),
+          if (e.warmup.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            const Text('Oppvarming',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+            for (final (n, s) in e.warmup.indexed)
+              _WarmupRow(n, s, identical(s, current)),
+          ],
           if (e.sets.any((s) => s.drop))
             Padding(
               padding: const EdgeInsets.only(top: 4, right: 8),
               child: Text(
                   'D er droppsett: ta av omtrent 40 % rett etter siste sett, og løft til tempoet faller.',
                   style: mutedText),
+            ),
+          if (on != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10, right: 6),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => showPlates(context, ex, load),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(children: [
+                    Expanded(
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Skiver per side, ${kgFmt(load!)} kg',
+                                style: mutedText),
+                            Text(
+                                on.$1.isEmpty
+                                    ? 'Bare stanga'
+                                    : '${platesText(on.$1)} kg${on.$2 > 0 ? ' (går ikke helt opp)' : ''}',
+                                style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w700,
+                                    fontFeatures: tabular)),
+                          ]),
+                    ),
+                    Icon(CupertinoIcons.chevron_forward, size: 18, color: muted),
+                  ]),
+                ),
+              ),
             ),
           const SizedBox(height: 10),
           Row(children: [
@@ -366,6 +440,48 @@ class _ExCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Et oppvarmingssett: bare til å krysse av, uten hvile.
+class _WarmupRow extends StatelessWidget {
+  final int n;
+  final SetLog s;
+  final bool current;
+  const _WarmupRow(this.n, this.s, this.current);
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.symmetric(vertical: 3),
+        padding: const EdgeInsets.fromLTRB(12, 3, 0, 3),
+        decoration: BoxDecoration(
+            color: current ? palette.selected : null,
+            borderRadius: BorderRadius.circular(16)),
+        child: Row(children: [
+          Expanded(
+            child: Text('${kgFmt(s.kg ?? 0)} kg × ${s.reps}',
+                style: TextStyle(
+                    color: s.done ? muted : ink,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: tabular)),
+          ),
+          SizedBox(
+            width: 52,
+            child: IconButton(
+              tooltip:
+                  '${s.done ? 'Angre' : 'Fullfør'} oppvarming ${n + 1}',
+              iconSize: 32,
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                s.done = !s.done;
+                store.saveActive();
+              },
+              icon: Icon(
+                  s.done ? Icons.check_circle : Icons.radio_button_unchecked,
+                  color: s.done ? good : muted),
+            ),
+          ),
+        ]),
+      );
 }
 
 class _SetRow extends StatefulWidget {

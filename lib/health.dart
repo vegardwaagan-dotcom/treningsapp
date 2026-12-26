@@ -285,6 +285,10 @@ class Health extends ChangeNotifier {
   /// Det som deles, og fra når.
   Map<HealthShare, DateTime> shares = {};
 
+  /// Treningsøkter som sluttet før dette, vises ikke. De ligger fortsatt i
+  /// Health, for appen kan ikke slette det andre apper har ført.
+  DateTime? exerciseReset;
+
   Set<HealthKind> canRead = {};
   Set<HealthShare> canWrite = {};
 
@@ -316,6 +320,7 @@ class Health extends ChangeNotifier {
   Future<void> load() async {
     kinds = {};
     shares = {};
+    exerciseReset = null;
     _sent = {};
     data = {};
     lastRead = lastWrite = null;
@@ -329,6 +334,7 @@ class Health extends ChangeNotifier {
         for (final MapEntry(:key, :value) in ((j['shares'] ?? {}) as Map).entries)
           ?HealthShare.named(key): DateTime.parse(value)
       };
+      exerciseReset = DateTime.tryParse('${j['exerciseReset']}');
       _sent = Map<String, String>.from(j['sent'] ?? {});
     } catch (e) {
       debugPrint('Helsevalg: $e');
@@ -356,6 +362,7 @@ class Health extends ChangeNotifier {
               for (final MapEntry(:key, :value) in shares.entries)
                 key.name: value.toIso8601String()
             },
+            'exerciseReset': ?exerciseReset?.toIso8601String(),
             'sent': _sent,
           }));
 
@@ -379,6 +386,15 @@ class Health extends ChangeNotifier {
     await _save();
     notifyListeners();
     await ask();
+  }
+
+  /// Starter tellingen av treningsøkter på nytt, eller angrer det.
+  Future<void> resetExercise({bool undo = false}) async {
+    exerciseReset = undo ? null : DateTime.now();
+    if (!undo) data[HealthKind.exercise] = [];
+    await _save();
+    notifyListeners();
+    await refresh(force: true);
   }
 
   bool _shared(String key) => shares.containsKey(switch (key.split(':').first) {
@@ -425,7 +441,12 @@ class Health extends ChangeNotifier {
       final k = HealthKind.named(key);
       if (k == null) continue;
       final list = [for (final x in value as List) ?Reading.parse(x as Map)];
-      out[k] = k == HealthKind.sleep ? withoutOverlap(list) : list;
+      out[k] = switch ((k, exerciseReset)) {
+        (HealthKind.sleep, _) => withoutOverlap(list),
+        (HealthKind.exercise, final from?) =>
+          list.where((r) => r.end!.isAfter(from)).toList(),
+        _ => list,
+      };
     }
     return (out, {for (final n in r['failed'] as List) ?HealthKind.named(n)});
   }

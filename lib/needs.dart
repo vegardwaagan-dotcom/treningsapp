@@ -15,8 +15,7 @@ enum Aim {
 
   /// Mulig tempo i gram per uke. Muskler bygges med et lite, fast overskudd.
   List<int> get paces => switch (this) {
-        down => const [250, 500, 750],
-        up => const [250, 500],
+        down || up => const [250, 500, 750, 1000, 1500, 2000],
         muscle => const [],
       };
 
@@ -118,9 +117,11 @@ class Needs {
         Aim.muscle => burned * .1,
       };
 
-  /// Aldri mer enn en fjerdedel under forbruket, og ikke under 1200 kcal for
-  /// kvinner og 1500 for menn.
-  double get _least => min(burned, max(burned * .75, male ? 1500.0 : 1200.0));
+  /// Aldri under 1200 kcal for kvinner og 1500 for menn. Den som forbruker
+  /// mindre enn det, holder vekten.
+  double get _least => min(burned, male ? 1500.0 : 1200.0);
+  /// Raskere enn det som vanligvis anbefales.
+  bool get fast => aim.paces.isNotEmpty && pace > 1000 && !tooLight;
   bool get limited => burned + _wanted < _least - 1;
 
   /// Mål per dag, rundet til nærmeste ti.

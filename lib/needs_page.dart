@@ -149,8 +149,16 @@ class _NeedsPageState extends State<NeedsPage> {
               Text(
                   n.tooLight
                       ? 'Du veier alt lite for høyden din. Derfor viser appen det du trenger for å holde vekten. Snakk med legen hvis du vil ned i vekt.'
-                      : 'Tempoet du valgte, gir for lite mat. Derfor er målet satt litt høyere.',
+                      : '${kgFmt(n.pace / 1000)} kg i uka gir for lite mat. Appen går ikke under ${n.male ? 1500 : 1200} kcal, så det går litt saktere.',
                   style: TextStyle(color: danger, fontSize: 16)),
+            ],
+            if (n.fast) ...[
+              const SizedBox(height: 10),
+              Text(
+                  n.aim == Aim.down
+                      ? 'Mer enn 1 kg i uka er raskt. Du kan miste muskler, så snakk med legen først.'
+                      : 'Mer enn 1 kg i uka er raskt, og det meste blir fett.',
+                  style: const TextStyle(fontSize: 16)),
             ],
           ]),
         ),

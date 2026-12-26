@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:treningsapp/body.dart';
 import 'package:treningsapp/ryp.dart';
 import 'package:treningsapp/interval.dart';
+import 'package:treningsapp/needs.dart';
 import 'package:treningsapp/next.dart';
 import 'package:treningsapp/plates.dart';
 import 'package:treningsapp/report.dart';
@@ -1730,6 +1731,101 @@ void main() {
       await backup.load();
       expect(backup.on, isFalse);
       await t.pumpWidget(const SizedBox());
+    });
+  });
+
+  group('Kalkulator', () {
+    final born = DateTime.now().year - 40;
+    final man = Needs(born: born, height: 180, ownWeight: 90);
+
+    test('regner etter Mifflin-St Jeor', () {
+      expect(man.resting, 1830); // 900 + 1125 - 200 + 5
+      expect(man.burned, closeTo(2516.25, .01));
+      expect(man.kcal, 1970); // 550 under
+      expect(man.weekly, closeTo(-.5, .01));
+      expect(man.copy(male: false).resting, 1664);
+      expect(man.copy(aim: Aim.muscle).kcal, 2770);
+      expect(man.copy(aim: Aim.up, pace: 250).kcal, 2790);
+      expect(man.protein, 162);
+      expect(man.copy(aim: Aim.up).protein, 144);
+    });
+
+    test('er trygg for alle kombinasjoner', () {
+      for (final male in [true, false]) {
+        for (final age in [18, 50, 95]) {
+          for (final h in [140, 175, 215]) {
+            for (final w in [35.0, 60.0, 120.0, 250.0]) {
+              for (final aim in Aim.values) {
+                for (final a in Active.values) {
+                  final n = Needs(
+                      male: male,
+                      born: DateTime.now().year - age,
+                      height: h,
+                      ownWeight: w,
+                      aim: aim,
+                      active: a,
+                      pace: aim == Aim.down ? 750 : 500);
+                  expect(n.carbs, greaterThan(0));
+                  expect(n.protein * 4 + n.carbs * 4 + n.fat * 9,
+                      closeTo(n.kcal, 5));
+                  if (aim == Aim.down) {
+                    expect(n.kcal, greaterThanOrEqualTo(n.burned * .75 - 6));
+                    if (n.tooLight) expect(n.kcal, closeTo(n.burned, 6));
+                  } else {
+                    expect(n.kcal, greaterThan(n.burned));
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+
+    test('vitaminer følger alder og kjønn', () {
+      String iron(bool male, int age) =>
+          Needs(male: male, born: DateTime.now().year - age)
+              .vitamins
+              .firstWhere((v) => v.$1 == 'Jern')
+              .$2;
+      expect([iron(true, 40), iron(false, 40), iron(false, 60), iron(false, 80)],
+          ['9 mg', '15 mg', '8 mg', '7 mg']);
+    });
+
+    testWidgets('velg mål og bruk det i dagboka', (t) async {
+      t.view.physicalSize = const Size(360, 5000);
+      t.view.devicePixelRatio = 1;
+      t.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      store.addEaten(Eaten(today(),
+          const Food('Kjøtt', 'x', kcal: 200, protein: 20, carbs: 0, fat: 10),
+          500));
+      await t.pumpWidget(const App());
+      await go(t, 'Mat', 'Dagbok');
+      await t.tap(find.text('Kalkulator'));
+      await t.pumpAndSettle();
+      await spin(t, 'Mål', 1);
+      expect(find.text('Tempo'), findsNothing);
+      await spin(t, 'Vekt', 90 - 35);
+      await t.tap(find.text('Bruk som mål i matdagboka'));
+      await t.pumpAndSettle();
+      expect(store.needs!.aim, Aim.muscle);
+      // Senere endringer følger med.
+      await spin(t, 'Mål', 0);
+      expect(store.needs!.aim, Aim.down);
+      await store.load();
+      expect((store.needs!.weight, store.needs!.aim), (90, Aim.down));
+      await t.pageBack();
+      await t.pumpAndSettle();
+      expect(find.text('Mål: ned i vekt'), findsOneWidget);
+      expect(find.text('${store.needs!.protein - 100} g igjen'), findsOneWidget);
+      await t.tap(find.text('Mål: ned i vekt'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Fjern målet'));
+      await t.pumpAndSettle();
+      await store.load();
+      expect(store.needs, isNull);
     });
   });
 

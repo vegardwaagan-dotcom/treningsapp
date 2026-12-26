@@ -1,6 +1,6 @@
 # Treningsappen
 
-Styrketreningslogg for Android på norsk. Virker uten nett og uten konto.
+Styrketreningslogg for Android på norsk. Virker uten konto, og alt unntatt oppslag av nye strekkoder og oppdateringer virker uten nett.
 
 - Ferdige programmer og egne programmer, blant annet helkropp tre dager i uka
 - 8-ukersprogram: starttest på 10 reps, og arbeidsvekt for 3 × 12 regnes ut (minus 15 %)
@@ -8,6 +8,7 @@ Styrketreningslogg for Android på norsk. Virker uten nett og uten konto.
 - Over 300 øvelser med video eller tegning
 - Historikk, rekorder og grafer
 - Kosthold: over 2000 matvarer med filtre for kalorier, karbohydrat og protein som kan kombineres
+- Skann strekkode eller QR-kode på matvarer. Oppslaget trenger nett; lagrede varer virker uten
 
 ## Installere
 
@@ -26,6 +27,8 @@ Oppdateringer må signeres med samme nøkkel som den installerte appen.
 ## Matvarer
 
 [Matvaretabellen 2026](https://www.matvaretabellen.no). Mattilsynet. CC BY 4.0. Utvalget lages med `tool/foods.py`.
+
+Skannede varer slås opp i [Open Food Facts](https://world.openfoodfacts.org) (ODbL). Bare strekkoden sendes.
 
 ## Bilder og video
 

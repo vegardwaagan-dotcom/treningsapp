@@ -403,3 +403,8 @@ Laget av Everkinetic (Greg Priday), https://github.com/everkinetic/data. Beskår
 Matvaretabellen 2026. Mattilsynet. https://www.matvaretabellen.no
 Lisens CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 Endret: et utvalg av næringsstoffene, samlet i hovedgrupper.
+
+## Skannede matvarer
+
+Slås opp i Open Food Facts, https://world.openfoodfacts.org
+Lisens ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/

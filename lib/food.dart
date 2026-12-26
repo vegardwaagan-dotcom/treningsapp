@@ -3,14 +3,25 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'data.dart';
+import 'scan.dart';
 import 'ui.dart';
 
-/// En matvare fra Matvaretabellen. Tallene gjelder 100 g spiselig vare.
+/// Gruppa for varer brukeren har skannet.
+const myFoods = 'Mine varer';
+
+/// Rent fett har omtrent 900 kcal per 100 g.
+const maxKcal = 950;
+
+/// En matvare fra Matvaretabellen eller en skannet vare. Tallene gjelder 100 g.
 /// null betyr at verdien er ukjent, ikke at den er 0.
 class Food {
   final String name, group, keywords;
   final num? kcal, protein, carbs, fat, fiber;
   final List<(String, num)> portions;
+
+  /// Strekkode og kilde finnes bare på skannede varer.
+  final String? code, source;
   const Food(this.name, this.group,
       {this.kcal,
       this.protein,
@@ -18,7 +29,40 @@ class Food {
       this.fat,
       this.fiber,
       this.portions = const [],
-      this.keywords = ''});
+      this.keywords = '',
+      this.code,
+      this.source});
+
+  factory Food.fromJson(Map<String, dynamic> j) =>
+      Food(j['name'] as String, myFoods,
+          code: j['code'] as String,
+          source: j['source'] as String?,
+          kcal: j['kcal'] as num?,
+          protein: j['protein'] as num?,
+          carbs: j['carbs'] as num?,
+          fat: j['fat'] as num?,
+          fiber: j['fiber'] as num?,
+          portions: [
+            for (final p in j['portions'] as List) (p[0] as String, p[1] as num)
+          ]);
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'code': code,
+        'source': source,
+        'kcal': kcal,
+        'protein': protein,
+        'carbs': carbs,
+        'fat': fat,
+        'fiber': fiber,
+        'portions': [
+          for (final (name, grams) in portions) [name, grams]
+        ],
+      };
+
+  /// Har alt filtrene trenger.
+  bool get complete =>
+      name.isNotEmpty && kcal != null && protein != null && carbs != null;
 
   bool matches(String query) {
     final text = '$name $group $keywords'.toLowerCase();
@@ -132,7 +176,9 @@ class _FoodPageState extends State<FoodPage> {
       });
 
   @override
-  Widget build(BuildContext context) => FutureBuilder(
+  Widget build(BuildContext context) {
+    StoreScope.watch(context);
+    return FutureBuilder(
         future: future,
         initialData: _table,
         builder: (context, snap) {
@@ -147,10 +193,13 @@ class _FoodPageState extends State<FoodPage> {
           return _page(table);
         },
       );
+  }
 
   Widget _page(FoodTable table) {
     final q = search.text.trim();
-    final hits = table.foods
+    // Gruppa forsvinner når den siste skannede varen slettes.
+    if (group == myFoods && store.foods.isEmpty) group = null;
+    final hits = [...store.foods, ...table.foods]
         .where((f) =>
             (group == null || f.group == group) &&
             diets.every((d) => d.test(f)) &&
@@ -164,7 +213,11 @@ class _FoodPageState extends State<FoodPage> {
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           sliver: SliverList.list(children: [
-            const Heading('Kosthold'),
+            Heading('Kosthold',
+                trailing: FilledButton.icon(
+                    onPressed: () => scanFood(context),
+                    icon: const Icon(Icons.qr_code_scanner),
+                    label: const Text('Skann'))),
             TextField(
               controller: search,
               onChanged: (_) => setState(() {}),
@@ -214,7 +267,10 @@ class _FoodPageState extends State<FoodPage> {
               onSelected: (g) => setState(() => group = g),
               dropdownMenuEntries: [
                 const DropdownMenuEntry(value: null, label: 'Alle grupper'),
-                for (final g in table.groups)
+                for (final g in [
+                  if (store.foods.isNotEmpty) myFoods,
+                  ...table.groups
+                ])
                   DropdownMenuEntry(value: g, label: g),
               ],
             ),
@@ -333,6 +389,35 @@ class _FoodSheetState extends State<_FoodSheet> {
                       fontFeatures: tabular)),
             ]),
           ),
+        if (f.code != null) ...[
+          const SizedBox(height: 8),
+          Text(
+              f.source == null
+                  ? 'Tallene har du lagt inn selv. Strekkode ${f.code}.'
+                  : 'Kilde: ${f.source} (ODbL). Tallene er lagt inn av brukere, så sjekk dem mot pakken. For drikke gjelder de 100 ml. Strekkode ${f.code}.',
+              style: const TextStyle(color: muted, fontSize: 12)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, children: [
+            TextButton(
+                onPressed: () {
+                  final nav = Navigator.of(context);
+                  nav.pop();
+                  editFood(nav.context, f, 'Rett tallene etter pakken.');
+                },
+                child: const Text('Rediger')),
+            TextButton(
+                onPressed: () async {
+                  final nav = Navigator.of(context);
+                  if (await confirm(context, 'Slette varen?',
+                      '${f.name} fjernes fra Mine varer.', 'Slett',
+                      destructive: true)) {
+                    store.removeFood(f);
+                    nav.pop();
+                  }
+                },
+                child: const Text('Slett', style: TextStyle(color: danger))),
+          ]),
+        ],
       ]),
     );
   }

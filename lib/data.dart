@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'food.dart';
+
 /// Hvordan en øvelse måles.
 enum Kind { vekt, kropp, tid }
 
@@ -578,6 +580,7 @@ class Store extends ChangeNotifier {
   int weeklyGoal = 3;
   Workout? active;
   Plan? plan;
+  List<Food> foods = []; // skannede matvarer, etter navn
 
   // Hviletimer
   DateTime? restEnd;
@@ -595,6 +598,7 @@ class Store extends ChangeNotifier {
     history = [];
     active = null;
     plan = null;
+    foods = [];
     weeklyGoal = 3;
     final raw = _prefs.getString('data');
     if (raw != null) {
@@ -628,7 +632,9 @@ class Store extends ChangeNotifier {
     final h = [for (final x in j['history']) Workout.fromJson(x)];
     final g = j['goal'] as int;
     final pl = j['plan'] == null ? null : Plan.fromJson(j['plan']);
+    final f = [for (final x in j['foods'] ?? const []) Food.fromJson(x)];
     programs = p;
+    foods = f;
     custom = c;
     plan = pl;
     history = h..sort((a, b) => a.start.compareTo(b.start));
@@ -642,6 +648,7 @@ class Store extends ChangeNotifier {
         'history': history,
         'goal': weeklyGoal,
         'plan': plan,
+        'foods': foods,
       });
 
   bool import(String raw) {
@@ -657,6 +664,18 @@ class Store extends ChangeNotifier {
   void save() {
     _prefs.setString('data', export());
     notifyListeners();
+  }
+
+  /// Lagrer en skannet matvare. En vare med samme strekkode erstattes.
+  void saveFood(Food f) {
+    foods = [...foods.where((x) => x.code != f.code), f]..sort(
+        (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    save();
+  }
+
+  void removeFood(Food f) {
+    foods = [...foods.where((x) => x.code != f.code)];
+    save();
   }
 
   void saveActive() {

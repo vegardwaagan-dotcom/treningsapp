@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'glass.dart';
+import 'lift.dart';
+import 'round.dart';
 import 'data.dart';
 import 'exercise_info.dart';
 import 'program.dart';
@@ -77,7 +79,16 @@ class PlanCard extends StatelessWidget {
               'Runde ${p.round} av ${p.title} er fullført. '
               '${resting ? 'Ta fri fra styrketrening til ${dayFmt(until)}. Rolig kondisjon går fint.' : 'Etter en uke uten styrke kan du begynne på nytt.'}',
               style: mutedText),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
+          OutlinedButton(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 50)),
+              onPressed: () => openRound(
+                  context,
+                  // Runder fullført før 1.24 er ikke lagret.
+                  store.rounds.where((r) => r.ended == p.ended).lastOrNull ??
+                      Round.of(p, store.history)),
+              child: const Text('Se hvor sterk du ble')),
+          const SizedBox(height: 10),
           FilledButton(
               onPressed: () => _nextRound(context),
               child: Text('Start runde ${p.round + 1}')),

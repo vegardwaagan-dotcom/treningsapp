@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data.dart';
 import 'glass.dart';
+import 'lift.dart';
 import 'ui.dart';
 
 class ProgressPage extends StatefulWidget {
@@ -128,6 +129,20 @@ class _ProgressPageState extends State<ProgressPage> {
                 padding: const EdgeInsets.all(16),
                 child: Chart(points: vols, unit: 'kg', bars: true)),
           ),
+        ],
+        if (store.rounds.isNotEmpty) ...[
+          const Heading('Runder med RYP'),
+          Group(children: [
+            for (final r in store.rounds.reversed)
+              ListTile(
+                  title: Text('Runde ${r.round}',
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text('${r.title}, ${shortDate(r.ended)} ${r.ended.year}',
+                      style: mutedText),
+                  trailing: Icon(CupertinoIcons.chevron_forward,
+                      size: 16, color: muted),
+                  onTap: () => openRound(context, r)),
+          ]),
         ],
         const SizedBox(height: 16),
         TextButton.icon(

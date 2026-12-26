@@ -2,12 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPicker;
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPicker, CupertinoSwitch;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:treningsapp/body.dart';
 import 'package:treningsapp/ryp.dart';
+import 'package:treningsapp/plates.dart';
+import 'package:treningsapp/round.dart';
 import 'package:treningsapp/data.dart';
 import 'package:treningsapp/diary.dart';
 import 'package:treningsapp/fasting.dart';
@@ -1077,6 +1079,8 @@ void main() {
     await t.pumpWidget(const App());
     await t.tap(find.text('Økt i gang. Trykk for å fortsette.'));
     await t.pumpAndSettle();
+    await t.ensureVisible(find.text('For tungt?'));
+    await t.pumpAndSettle();
     await t.tap(find.text('For tungt?'));
     await t.pumpAndSettle();
     expect(find.text('85 kg (som nå)'), findsOneWidget);
@@ -1305,6 +1309,116 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  test('skiver på hver side', () {
+    final all = {...allPlates}..remove(.5);
+    expect(platesFor(65, 20, all)!.$1, [20, 2.5]);
+    expect(platesFor(65, 20, all)!.$2, 0);
+    expect(platesFor(140, 20, all)!.$1, [25, 25, 10]);
+    expect(platesFor(20, 20, all)!.$1, isEmpty);
+    expect(platesFor(15, 20, all), isNull);
+    expect(platesFor(62.5, 20, {20.0, 10.0})!.$1, [20]);
+    expect(platesFor(62.5, 20, {20.0, 10.0})!.$2, 1.25);
+    expect(platesText([25, 25, 10, 1.25]), '2 × 25 + 10 + 1,25');
+    expect(barFor(store.ex('kneboy')), 20);
+    expect(barFor(store.ex('skrabenk')), 0);
+    expect(barFor(store.ex('hack_stang')), 20);
+    expect(barFor(store.ex('fransk_declez')), 0); // EZ-stang veier noe annet
+  });
+
+  testWidgets('notat og skiver i økta', (t) async {
+    t.view.physicalSize = const Size(360, 1600);
+    t.view.devicePixelRatio = 1;
+    t.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    log(65, 5);
+    await t.pumpWidget(const App());
+    await t.tap(find.text('Økt i gang. Trykk for å fortsette.'));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Valg for Benkpress'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Skriv et notat'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, 'Benk i hull 3');
+    await t.tap(find.text('Lagre'));
+    await t.pumpAndSettle();
+    expect(find.text('Benk i hull 3'), findsOneWidget);
+    await t.tap(find.text('20 + 2,5 kg'));
+    await t.pumpAndSettle();
+    expect(find.text('Skiver der du trener'), findsOneWidget);
+    await t.ensureVisible(find.text('2,5 kg'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('2,5 kg'));
+    await t.pumpAndSettle();
+    expect(find.text('20 + 2 × 1,25 kg'), findsWidgets);
+    await t.tapAt(const Offset(180, 10));
+    await t.pumpAndSettle();
+    await store.load();
+    expect(store.notes, {'benk': 'Benk i hull 3'});
+    expect(store.plates, isNot(contains(2.5)));
+    store.setNote('benk', ' ');
+    expect(store.notes, isEmpty);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('forslaget om lettere vekt kan tas i bruk', (t) async {
+    t.view.physicalSize = const Size(360, 1600);
+    t.view.devicePixelRatio = 1;
+    t.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    store.createRyp(Ryp.grunn);
+    store.setTest('kneboy', 100);
+    store.setTest('rdl', 100);
+    store.plan!.done = 7;
+    store.startPlanWorkout();
+    for (final e in store.active!.exs.take(2)) {
+      for (final s in e.sets) {
+        s
+          ..done = true
+          ..reps = 7;
+      }
+    }
+    await t.pumpWidget(const App());
+    await t.tap(find.text('Økt i gang. Trykk for å fortsette.'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Fullfør'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Fullfør').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Ferdig'));
+    await t.pumpAndSettle();
+    expect(find.text('92,5 kg'), findsNWidgets(2));
+    await t.tap(find.byType(CupertinoSwitch).last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Bruk lettere vekt'));
+    await t.pumpAndSettle();
+    expect(store.plan!.target('kneboy'), (92.5, 0));
+    expect(store.plan!.target('rdl'), (105, 0));
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('rundeoppsummeringen tåler stor skrift', (t) async {
+    t.view.physicalSize = const Size(360, 1600);
+    t.view.devicePixelRatio = 1;
+    t.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    log(60, 5);
+    store.finishWorkout();
+    store.rounds = [
+      Round('RYP Grunnprogrammet', 1, 10, DateTime(2026, 12, 1), 18, 300, 900,
+          123456, const [Gain('skrabenk', 30, 36.4), Gain('kneboy', null, 90)])
+    ];
+    await t.pumpWidget(const App());
+    await go(t, 'Trening', 'Framgang');
+    await scrollTo(t, find.text('Runde 1'));
+    await t.tap(find.text('Runde 1'));
+    await t.pumpAndSettle();
+    expect(find.text('+21 %'), findsWidgets);
+    expect(find.text('30 → 36,4 kg'), findsOneWidget);
+  });
+
   group('RYP', () {
     /// Fullfører neste økt og gir vekt, reps og antall sett for [id].
     (double?, int?, int) run(String id, {void Function(WorkoutEx)? change}) {
@@ -1509,6 +1623,79 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
+    test('foreslår lettere vekt når reps mangler', () async {
+      store.createRyp(Ryp.grunn);
+      store.setTest('kneboy', 100);
+      store.plan!.done = 7; // 100 kg × 10, neste er 105 × 10
+      Workout run(int reps) {
+        store.startPlanWorkout();
+        for (final s in store.active!.exs.first.sets) {
+          s
+            ..done = true
+            ..reps = reps;
+        }
+        store.finishWorkout();
+        return store.history.last;
+      }
+
+      // 100 × 7 tilsier 92,5 kg på 10 reps.
+      final e = run(7).exs.first;
+      expect(store.plan!.ease(e), (105, 92.5));
+      store.ease('kneboy', 92.5);
+      expect(store.plan!.target('kneboy'), (92.5, 0));
+      // Alt klart: ikke noe forslag.
+      expect(store.plan!.ease(run(10).exs.first), isNull);
+      // Neste økt har 5 reps og er lettere enn det man klarte.
+      store.setTest('kneboy', 100);
+      store.plan!.done = 8;
+      expect(store.plan!.ease(run(9).exs.first), isNull);
+      // Aldri mer enn 20 % ned.
+      store.setTest('kneboy', 100);
+      store.plan!.done = 7;
+      expect(store.plan!.ease(run(1).exs.first), (105, 82.5));
+      // Siste økt i runden har ingen neste.
+      store.plan!.done = 17;
+      expect(store.plan!.ease(run(1).exs.first), isNull);
+    });
+
+    test('oppvarmingen er med i økta, men ikke i historikken', () async {
+      store.createRyp(Ryp.grunn);
+      store.setTest('kneboy', 100);
+      store.plan!.done = 15;
+      store.save();
+      store.startPlanWorkout();
+      await store.load();
+      final e = store.active!.exs.first;
+      expect([for (final s in e.warmup) (s.kg, s.reps)],
+          [(75, 5), (90, 3), (105, 3)]);
+      e.warmup.first.done = true;
+      store.lower(e, 104); // 80 % av 130
+      expect([for (final s in e.warmup) s.kg], [75, 72.5, 85]);
+      e.sets.first.done = true;
+      store.finishWorkout();
+      expect(store.history.last.exs.single.warmup, isEmpty);
+      expect(store.history.last.volume, 104 * 5);
+    });
+
+    test('runden oppsummeres og lagres', () async {
+      store.createRyp(Ryp.grunn);
+      store.setTest('kneboy', 100);
+      for (var i = 0; i < 18; i++) {
+        run('kneboy');
+      }
+      await store.load();
+      final r = store.rounds.single;
+      expect((r.round, r.sessions, r.testReps), (1, 18, 10));
+      expect(r.volume, greaterThan(20000));
+      final g = r.gains.firstWhere((g) => g.exId == 'kneboy');
+      // 140 × 5 tilsier 122,5 kg på 10 reps.
+      expect(g.from, 100);
+      expect(g.to, closeTo(122.5, .01));
+      expect(g.percent, closeTo(22.5, .01));
+      store.nextRound(raise: true);
+      expect(store.rounds.length, 1);
+    });
+
     testWidgets('sett opp, tren og ta hvileuke', (t) async {
       t.view.physicalSize = const Size(360, 1600);
       t.view.devicePixelRatio = 1;
@@ -1543,8 +1730,13 @@ void main() {
       await t.tap(find.text('Start neste økt'));
       await t.pumpAndSettle();
       expect(find.textContaining('140 % av 10-repsvekten'), findsOneWidget);
-      expect(find.text('Varm opp med 5 reps på 75 kg, så 3 reps på 90 kg, så 3 reps på 105 kg.'),
-          findsOneWidget);
+      expect(find.text('75 kg × 5'), findsOneWidget);
+      expect(find.text('105 kg × 3'), findsOneWidget);
+      // Skivene gjelder settet som står for tur, først oppvarmingen.
+      expect(find.text('Skiver per side, 75 kg'), findsOneWidget);
+      await t.tap(find.byTooltip('Fullfør oppvarming 1').first);
+      await t.pump();
+      expect(store.restEnd, isNull);
       expect(find.text('D'), findsWidgets);
       // Ingen hvile før droppsettet.
       await t.tap(find.byTooltip('Fullfør sett 1').first);

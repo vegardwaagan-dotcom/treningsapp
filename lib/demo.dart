@@ -1,4 +1,5 @@
 import 'data.dart';
+import 'ryp.dart';
 
 /// Eksempeldata for utvikling: flutter run --dart-define=DEMO=true
 void seedDemo() {
@@ -22,5 +23,18 @@ void seedDemo() {
         ])
     ], end: s.add(Duration(minutes: 52 + n % 9))));
   }
-  store.save();
+  // En fullført runde med RYP, og en ny i uke 3.
+  store.createRyp(Ryp.grunn);
+  for (final (n, e) in store.plan!.weightExercises.indexed) {
+    store.setTest(e.id, 30.0 + 10 * (n % 6));
+  }
+  for (var i = 0; i < 25; i++) {
+    if (store.plan!.finished) store.nextRound(raise: true);
+    store.startPlanWorkout();
+    for (final s in store.active!.exs.expand((e) => e.sets)) {
+      s.done = true;
+    }
+    store.finishWorkout();
+  }
+  store.setNote(store.plan!.weightExercises.first.id, 'Stativ i hull 12');
 }

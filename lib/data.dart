@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fasting.dart';
 import 'food.dart';
+import 'needs.dart';
 import 'next.dart';
 import 'plates.dart';
 import 'report.dart';
@@ -876,6 +877,9 @@ class Store extends ChangeNotifier {
   String? _reminded;
   List<Food> foods = []; // skannede matvarer, etter navn
 
+  /// Målet fra kalkulatoren. Null når det ikke er i bruk.
+  Needs? needs;
+
   List<Eaten> eaten = []; // matdagboka, i den rekkefølgen den ble ført
 
   Fasting fasting = Fasting();
@@ -898,6 +902,7 @@ class Store extends ChangeNotifier {
     plan = null;
     foods = [];
     eaten = [];
+    needs = null;
     fasting = Fasting();
     weeklyGoal = 3;
     weekReset = null;
@@ -962,6 +967,7 @@ class Store extends ChangeNotifier {
     trainDays = {for (final d in j['trainDays'] ?? const []) d as int};
     trainAt = j['trainAt'] ?? 17 * 60;
     reportReminder = j['reportReminder'] != false;
+    needs = j['needs'] == null ? null : Needs.fromJson(j['needs']);
     programs = p;
     foods = f;
     eaten = e;
@@ -989,6 +995,7 @@ class Store extends ChangeNotifier {
         'plan': plan,
         'foods': foods,
         'eaten': eaten,
+        'needs': ?needs,
         'fasting': fasting,
         'notes': notes,
         'bars': bars,
@@ -1060,6 +1067,11 @@ class Store extends ChangeNotifier {
   /// Legger til en økt som er ført utenom treningssiden.
   void addWorkout(Workout w) {
     history = [...history, w]..sort((a, b) => a.start.compareTo(b.start));
+    save();
+  }
+
+  void setNeeds(Needs? n) {
+    needs = n;
     save();
   }
 

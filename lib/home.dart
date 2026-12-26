@@ -133,7 +133,11 @@ class _HomePageState extends State<HomePage> {
               color: Area.food,
               label: 'Mat',
               value: '${thousands(kcal)} kcal',
-              detail: '${formatNum(protein, 'g')} protein',
+              detail: store.needs == null
+                  ? '${formatNum(protein, 'g')} protein'
+                  : 'av ${thousands(store.needs!.kcal.toDouble())} kcal',
+              progress:
+                  store.needs == null ? null : kcal / store.needs!.kcal,
               onTap: () => widget.go(2, 0)),
           StatTile(
               icon: CupertinoIcons.drop_fill,

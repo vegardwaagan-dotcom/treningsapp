@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data.dart';
 import 'food.dart';
+import 'needs_page.dart';
 import 'scan.dart';
 import 'ui.dart';
 
@@ -185,6 +186,8 @@ class _DiaryPageState extends State<DiaryPage> {
             ]),
           ),
         ),
+        const SizedBox(height: 12),
+        NeedsCard(kcal, {for (final n in Nutrient.values) n: sums[n]!.$1}),
         const Heading('Dette har du spist'),
         if (eaten.isEmpty)
           Card(

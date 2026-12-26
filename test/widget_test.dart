@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:treningsapp/data.dart';
+import 'package:treningsapp/food.dart';
 import 'package:treningsapp/main.dart';
 import 'package:treningsapp/media.dart';
 import 'package:treningsapp/update.dart';
@@ -286,5 +287,54 @@ void main() {
     await t.tap(find.text('Helkropp dag 1'));
     await t.pumpAndSettle();
     expect(find.text('Rediger program'), findsOneWidget);
+  });
+
+  test('alle matvarer er med, og hver kombinasjon av filtre gir treff', () {
+    final t = FoodTable.parse(File('assets/mat.json').readAsStringSync());
+    expect(t.foods.length, greaterThan(2000));
+    expect(t.foods.map((f) => f.group).toSet(), t.groups.toSet());
+    Iterable<String> hits(Set<Diet> on) => t.foods
+        .where((f) => on.every((d) => d.test(f)))
+        .map((f) => f.name);
+    for (final carbs in [<Diet>{}, {Diet.lavKarbo}, {Diet.myeKarbo}]) {
+      for (final kcal in [<Diet>{}, {Diet.lavKalori}]) {
+        for (final protein in [<Diet>{}, {Diet.myeProtein}]) {
+          expect(hits({...carbs, ...kcal, ...protein}), isNotEmpty);
+        }
+      }
+    }
+    expect(hits({Diet.lavKarbo, Diet.myeProtein}),
+        contains('Kylling, filet, uten skinn, rå'));
+    expect(hits({Diet.lavKalori, Diet.myeKarbo}), contains('Banan, rå'));
+    expect(hits({Diet.lavKalori, Diet.myeKarbo}),
+        isNot(contains('Kylling, filet, uten skinn, rå')));
+  });
+
+  test('ukjente verdier treffer ingen filtre, og lav og mye karbo utelukker hverandre', () {
+    expect(Diet.values.where((d) => d.test(const Food('x', 'y'))), isEmpty);
+    expect(toggleDiet({Diet.lavKarbo, Diet.myeProtein}, Diet.myeKarbo),
+        {Diet.myeProtein, Diet.myeKarbo});
+    expect(toggleDiet({Diet.lavKarbo}, Diet.lavKarbo), isEmpty);
+  });
+
+  testWidgets('kosthold: kombinerer filtre, søker og viser porsjon', (t) async {
+    await t.runAsync(loadFoods);
+    await t.pumpWidget(const App());
+    await t.tap(find.text('Kosthold'));
+    await t.pumpAndSettle();
+    expect(find.text('2121 matvarer'), findsOneWidget);
+    await t.tap(find.text('Lav kalori'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Mye karbo'));
+    await t.pumpAndSettle();
+    expect(find.text('121 matvarer'), findsOneWidget);
+    await t.enterText(find.byType(TextField).first, 'banan rå');
+    await t.pumpAndSettle();
+    await t.dragUntilVisible(find.text('Banan, rå'),
+        find.byType(CustomScrollView), const Offset(0, -100));
+    await t.tap(find.text('Banan, rå'));
+    await t.pumpAndSettle();
+    expect(find.text('88 kcal'), findsWidgets);
+    expect(find.text('Kostfiber'), findsOneWidget);
   });
 }

@@ -7,6 +7,7 @@ Styrketreningslogg for Android på norsk. Virker uten nett og uten konto.
 - Hviletimer som varsler når skjermen er låst
 - Over 300 øvelser med video eller tegning
 - Historikk, rekorder og grafer
+- Kosthold: over 2000 matvarer med filtre for kalorier, karbohydrat og protein som kan kombineres
 
 ## Installere
 
@@ -21,6 +22,10 @@ flutter build apk --release
 ```
 
 Oppdateringer må signeres med samme nøkkel som den installerte appen.
+
+## Matvarer
+
+[Matvaretabellen 2026](https://www.matvaretabellen.no). Mattilsynet. CC BY 4.0. Utvalget lages med `tool/foods.py`.
 
 ## Bilder og video
 

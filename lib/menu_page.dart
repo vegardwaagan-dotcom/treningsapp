@@ -2,8 +2,10 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import 'data.dart';
+import 'diet.dart';
 import 'food.dart';
 import 'menu.dart';
+import 'needs.dart';
 import 'needs_page.dart';
 import 'report.dart';
 import 'ui.dart';
@@ -102,6 +104,12 @@ class _MenuPageState extends State<MenuPage> {
             for (var i = 0; i < 7; i++)
               Expanded(child: _dayButton(_plus(monday, i))),
           ]),
+          const Heading('Diett'),
+          DietFields(store.diet, store.carbLimit, store.setDiet),
+          if (store.needs?.aim == Aim.down) ...[
+            const SizedBox(height: 10),
+            EnergyWheel(store.needs!, store.setNeeds),
+          ],
           Heading(day == today() ? 'I dag' : cap(dayFmt(day))),
           FutureBuilder(
             future: _table,
@@ -163,7 +171,8 @@ class _MenuPageState extends State<MenuPage> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(
           'Hele dagen: ${thousands((sum((m) => m.kcal) / 10).round() * 10.0)} kcal og '
-          '${sum((m) => m.protein).round()} g protein.',
+          '${sum((m) => m.protein).round()} g protein.'
+          '${store.diet == DietPlan.lowCarb ? '\nKarbohydrat: ${num1((sum((m) => m.carbs) * 10).ceil() / 10)} g.' : ''}',
           style: const TextStyle(fontSize: 17)),
       const SizedBox(height: 4),
       if (n != null)
@@ -171,7 +180,7 @@ class _MenuPageState extends State<MenuPage> {
             style: mutedText)
       else ...[
         Text(
-            'Menyen er laget for ${thousands(standardKcal.toDouble())} kcal. Bruk kalkulatoren for å tilpasse den til deg.',
+            'Menyen er laget for ${thousands(standardKcal.toDouble())} kcal. ${store.diet == DietPlan.deficit ? 'Velg hvor stort underskuddet skal være i kalkulatoren.' : 'Bruk kalkulatoren for å tilpasse den til deg.'}',
             style: mutedText),
         const SizedBox(height: 10),
         OutlinedButton(
@@ -207,7 +216,7 @@ class _MenuPageState extends State<MenuPage> {
                                   fontSize: 20, fontWeight: FontWeight.w700)),
                           const SizedBox(height: 6),
                           Text(
-                              '${thousands(m.kcal.roundToDouble())} kcal, ${m.protein.round()} g protein',
+                              '${thousands(m.kcal.roundToDouble())} kcal, ${m.protein.round()} g protein${store.diet == DietPlan.lowCarb ? '\n${num1((m.carbs * 10).round() / 10)} g karbohydrat' : ''}',
                               style: const TextStyle(
                                   fontSize: 16, fontFeatures: tabular)),
                         ]),
@@ -283,7 +292,7 @@ class MealPage extends StatelessWidget {
           const SizedBox(height: 12),
           OutlinedButton.icon(
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, 56)),
-              onPressed: () => _open(context, SwapPage(day, m.dish)),
+              onPressed: () => _open(context, SwapPage(day, dishFor(day, slot))),
               icon: const Icon(CupertinoIcons.arrow_2_squarepath),
               label: const Text('Bytt rett')),
         ],
@@ -304,7 +313,7 @@ class SwapPage extends StatelessWidget {
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
-            for (final d in dishes)
+            for (final d in dishesFor(store.diet))
               if (d.slot == now.slot)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),

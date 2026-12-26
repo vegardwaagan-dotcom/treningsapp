@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fasting.dart';
+import 'diet.dart';
 import 'food.dart';
 import 'needs.dart';
 import 'next.dart';
@@ -880,6 +881,12 @@ class Store extends ChangeNotifier {
   /// Målet fra kalkulatoren. Null når det ikke er i bruk.
   Needs? needs;
 
+  /// Styrer rettene på ukemenyen, også når det ikke er satt noe mål.
+  DietPlan diet = DietPlan.balanced;
+
+  /// Mest karbohydrat om dagen ved lavkarbo, i gram.
+  int carbLimit = 20;
+
   /// Retter brukeren har byttet på ukemenyen, etter dag og måltid.
   Map<String, String> swaps = {};
 
@@ -906,6 +913,8 @@ class Store extends ChangeNotifier {
     foods = [];
     eaten = [];
     needs = null;
+    diet = DietPlan.balanced;
+    carbLimit = 20;
     swaps = {};
     fasting = Fasting();
     weeklyGoal = 3;
@@ -972,7 +981,9 @@ class Store extends ChangeNotifier {
     trainAt = j['trainAt'] ?? 17 * 60;
     reportReminder = j['reportReminder'] != false;
     swaps = Map<String, String>.from(j['swaps'] ?? const {});
-    needs = j['needs'] == null ? null : Needs.fromJson(j['needs']);
+    diet = DietPlan.values.asNameMap()[j['diet']] ?? DietPlan.balanced;
+    carbLimit = j['carbLimit'] ?? 20;
+    needs = j['needs'] == null ? null : Needs.fromJson(j['needs']).copy(diet: diet, carbLimit: carbLimit);
     programs = p;
     foods = f;
     eaten = e;
@@ -1001,6 +1012,8 @@ class Store extends ChangeNotifier {
         'foods': foods,
         'eaten': eaten,
         'needs': ?needs,
+        if (diet != DietPlan.balanced) 'diet': diet.name,
+        if (carbLimit != 20) 'carbLimit': carbLimit,
         if (swaps.isNotEmpty) 'swaps': swaps,
         'fasting': fasting,
         'notes': notes,
@@ -1078,6 +1091,15 @@ class Store extends ChangeNotifier {
 
   void setNeeds(Needs? n) {
     needs = n;
+    diet = n?.diet ?? diet;
+    carbLimit = n?.carbLimit ?? carbLimit;
+    save();
+  }
+
+  void setDiet(DietPlan d, int limit) {
+    diet = d;
+    carbLimit = limit;
+    needs = needs?.withDiet(d).copy(carbLimit: limit);
     save();
   }
 

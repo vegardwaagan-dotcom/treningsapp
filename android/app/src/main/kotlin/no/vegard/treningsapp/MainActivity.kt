@@ -96,6 +96,10 @@ class MainActivity : FlutterActivity() {
                         alarms.cancel(restIntent())
                         result.success(null)
                     }
+                    "setReminders" -> {
+                        Reminders.set(applicationContext, call.arguments as String)
+                        result.success(null)
+                    }
                     "restDone" -> {
                         if (visible) signal()
                         result.success(null)

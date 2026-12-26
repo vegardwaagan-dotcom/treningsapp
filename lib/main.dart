@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'data.dart';
 import 'demo.dart';
 import 'diary.dart';
+import 'fasting.dart';
 import 'food.dart';
 import 'history.dart';
 import 'home.dart';
@@ -52,7 +53,8 @@ class _ShellState extends State<Shell> {
               1 => const HistoryPage(),
               2 => const ProgressPage(),
               3 => const FoodPage(),
-              _ => const DiaryPage(),
+              4 => const DiaryPage(),
+              _ => const FastingPage(),
             },
           ),
           bottomNavigationBar: NavigationBar(
@@ -70,6 +72,8 @@ class _ShellState extends State<Shell> {
                   icon: Icon(Icons.restaurant), label: 'Kosthold'),
               NavigationDestination(
                   icon: Icon(Icons.donut_large), label: 'Dagbok'),
+              NavigationDestination(
+                  icon: Icon(Icons.hourglass_bottom), label: 'Faste'),
             ],
           ),
         ),

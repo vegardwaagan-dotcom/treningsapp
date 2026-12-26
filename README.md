@@ -9,6 +9,7 @@ Styrketreningslogg for Android på norsk. Virker uten konto, og alt unntatt opps
 - Historikk, rekorder og grafer
 - Kosthold: over 2000 matvarer med filtre for kalorier, karbohydrat og protein som kan kombineres
 - Matdagbok: før det du spiser, og se protein, karbohydrat, fett, fiber og salt i en sirkel
+- Faste på 12 til 24 timer, med råd om drikke og salt og påminnelser underveis
 - Skann strekkode eller QR-kode på matvarer. Oppslaget trenger nett; lagrede varer virker uten
 
 ## Installere

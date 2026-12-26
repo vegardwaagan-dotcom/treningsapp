@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fasting.dart';
 import 'food.dart';
 
 /// Hvordan en øvelse måles.
@@ -584,6 +585,8 @@ class Store extends ChangeNotifier {
 
   List<Eaten> eaten = []; // matdagboka, i den rekkefølgen den ble ført
 
+  Fasting fasting = Fasting();
+
   // Hviletimer
   DateTime? restEnd;
   int restTotal = 0;
@@ -602,6 +605,7 @@ class Store extends ChangeNotifier {
     plan = null;
     foods = [];
     eaten = [];
+    fasting = Fasting();
     weeklyGoal = 3;
     final raw = _prefs.getString('data');
     if (raw != null) {
@@ -620,6 +624,7 @@ class Store extends ChangeNotifier {
         await _prefs.remove('active');
       }
     }
+    if (fasting.start != null) _remind();
     notifyListeners();
   }
 
@@ -637,9 +642,11 @@ class Store extends ChangeNotifier {
     final pl = j['plan'] == null ? null : Plan.fromJson(j['plan']);
     final f = [for (final x in j['foods'] ?? const []) Food.fromJson(x)];
     final e = [for (final x in j['eaten'] ?? const []) Eaten.fromJson(x)];
+    final fa = j['fasting'] == null ? Fasting() : Fasting.fromJson(j['fasting']);
     programs = p;
     foods = f;
     eaten = e;
+    fasting = fa;
     custom = c;
     plan = pl;
     history = h..sort((a, b) => a.start.compareTo(b.start));
@@ -655,6 +662,7 @@ class Store extends ChangeNotifier {
         'plan': plan,
         'foods': foods,
         'eaten': eaten,
+        'fasting': fasting,
       });
 
   bool import(String raw) {
@@ -664,6 +672,7 @@ class Store extends ChangeNotifier {
       return false;
     }
     save();
+    _remind();
     return true;
   }
 
@@ -683,6 +692,16 @@ class Store extends ChangeNotifier {
     foods = [...foods.where((x) => x.code != f.code)];
     save();
   }
+
+  /// Endrer fasten og setter påminnelsene på nytt.
+  void changeFasting(void Function(Fasting f) change) {
+    change(fasting);
+    save();
+    _remind();
+  }
+
+  void _remind() => native('setReminders',
+      jsonEncode(remindersFor(fasting, DateTime.now())));
 
   void addEaten(Eaten e) {
     eaten = [...eaten, e];

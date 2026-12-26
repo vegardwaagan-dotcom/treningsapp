@@ -17,7 +17,7 @@ const maxKcal = 950;
 /// null betyr at verdien er ukjent, ikke at den er 0.
 class Food {
   final String name, group, keywords;
-  final num? kcal, protein, carbs, fat, fiber;
+  final num? kcal, protein, carbs, fat, fiber, salt;
   final List<(String, num)> portions;
 
   /// Strekkode og kilde finnes bare på skannede varer.
@@ -28,6 +28,7 @@ class Food {
       this.carbs,
       this.fat,
       this.fiber,
+      this.salt,
       this.portions = const [],
       this.keywords = '',
       this.code,
@@ -35,29 +36,32 @@ class Food {
 
   factory Food.fromJson(Map<String, dynamic> j) =>
       Food(j['name'] as String, myFoods,
-          code: j['code'] as String,
+          code: j['code'] as String?,
           source: j['source'] as String?,
           kcal: j['kcal'] as num?,
           protein: j['protein'] as num?,
           carbs: j['carbs'] as num?,
           fat: j['fat'] as num?,
           fiber: j['fiber'] as num?,
+          salt: j['salt'] as num?,
           portions: [
-            for (final p in j['portions'] as List) (p[0] as String, p[1] as num)
+            for (final p in j['portions'] ?? const []) (p[0] as String, p[1] as num)
           ]);
 
   Map<String, dynamic> toJson() => {
         'name': name,
-        'code': code,
-        'source': source,
-        'kcal': kcal,
-        'protein': protein,
-        'carbs': carbs,
-        'fat': fat,
-        'fiber': fiber,
-        'portions': [
-          for (final (name, grams) in portions) [name, grams]
-        ],
+        'code': ?code,
+        'source': ?source,
+        'kcal': ?kcal,
+        'protein': ?protein,
+        'carbs': ?carbs,
+        'fat': ?fat,
+        'fiber': ?fiber,
+        'salt': ?salt,
+        if (portions.isNotEmpty)
+          'portions': [
+            for (final (name, grams) in portions) [name, grams]
+          ],
       };
 
   /// Har alt filtrene trenger.
@@ -68,9 +72,41 @@ class Food {
     final text = '$name $group $keywords'.toLowerCase();
     return query
         .toLowerCase()
-        .split(RegExp(r'\s+'))
+        .split(RegExp(r'[\s,]+'))
         .every((word) => text.contains(word));
   }
+}
+
+DateTime today() {
+  final n = DateTime.now();
+  return DateTime(n.year, n.month, n.day);
+}
+
+/// Noe som er spist. Tallene kopieres, så dagboka ikke endrer seg når
+/// matvaren rettes eller slettes.
+class Eaten {
+  final DateTime day;
+  final Food food;
+  final num grams;
+  Eaten(this.day, Food f, this.grams)
+      : food = Food(f.name, f.group,
+            kcal: f.kcal,
+            protein: f.protein,
+            carbs: f.carbs,
+            fat: f.fat,
+            fiber: f.fiber,
+            salt: f.salt);
+
+  factory Eaten.fromJson(Map<String, dynamic> j) => Eaten(
+      DateTime.parse(j['day'] as String),
+      Food.fromJson(j['food']),
+      j['grams'] as num);
+
+  Map<String, dynamic> toJson() => {
+        'day': day.toIso8601String().substring(0, 10),
+        'grams': grams,
+        'food': food,
+      };
 }
 
 enum Diet {
@@ -126,10 +162,11 @@ class FoodTable {
             carbs: r[4] as num?,
             fat: r[5] as num?,
             fiber: r[6] as num?,
+            salt: r[7] as num?,
             portions: [
-              for (final p in r[7] as List) (p[0] as String, p[1] as num)
+              for (final p in r[8] as List) (p[0] as String, p[1] as num)
             ],
-            keywords: r[8] as String),
+            keywords: r[9] as String),
     ]);
   }
 }
@@ -143,13 +180,13 @@ Future<FoodTable> loadFoods() async {
       utf8.decode(b.buffer.asUint8List(b.offsetInBytes, b.lengthInBytes)));
 }
 
-String _num(num? v, String unit, {int decimals = 1}) {
+String formatNum(num? v, String unit, {int decimals = 1}) {
   if (v == null) return 'ukjent';
   final s = v.toStringAsFixed(decimals);
   return '${s.endsWith('.0') ? s.substring(0, s.length - 2) : s.replaceAll('.', ',')} $unit';
 }
 
-String _kcal(num? v) => _num(v, 'kcal', decimals: 0);
+String formatKcal(num? v) => formatNum(v, 'kcal', decimals: 0);
 
 class FoodPage extends StatefulWidget {
   const FoodPage({super.key});
@@ -292,9 +329,9 @@ class _FoodPageState extends State<FoodPage> {
             final tile = ListTile(
               title: Text(f.name),
               subtitle: Text(
-                  'Protein ${_num(f.protein, 'g')}, karbo ${_num(f.carbs, 'g')}',
+                  'Protein ${formatNum(f.protein, 'g')}, karbo ${formatNum(f.carbs, 'g')}',
                   style: mutedText),
-              trailing: Text(_kcal(f.kcal),
+              trailing: Text(formatKcal(f.kcal),
                   style: const TextStyle(fontSize: 14, fontFeatures: tabular)),
               onTap: () => showFood(context, f),
             );
@@ -325,60 +362,117 @@ class _FoodPageState extends State<FoodPage> {
   }
 }
 
-void showFood(BuildContext context, Food f) {
+/// Tall skrevet med komma eller punktum.
+num? parseNum(String s) {
+  final n = num.tryParse(s.trim().replaceAll(',', '.'));
+  return n == null || !n.isFinite ? null : n;
+}
+
+/// Viser matvaren og lar brukeren føre den i dagboka på [day], som er i dag
+/// når den mangler. Med [entry] endres noe som alt er ført.
+/// Gir true når dagboka ble endret.
+Future<bool> showFood(BuildContext context, Food f,
+    {DateTime? day, Eaten? entry}) async {
   FocusScope.of(context).unfocus();
-  showModalBottomSheet<void>(
+  final messenger = ScaffoldMessenger.of(context);
+  final text = await showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     backgroundColor: surface,
     useSafeArea: true,
-    builder: (_) => _FoodSheet(f),
+    builder: (_) => _FoodSheet(f, day, entry),
   );
+  if (text == null) return false;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+  return true;
 }
 
 class _FoodSheet extends StatefulWidget {
   final Food f;
-  const _FoodSheet(this.f);
+  final DateTime? day;
+  final Eaten? entry;
+  const _FoodSheet(this.f, this.day, this.entry);
   @override
   State<_FoodSheet> createState() => _FoodSheetState();
 }
 
 class _FoodSheetState extends State<_FoodSheet> {
-  int selected = 0;
+  late final units = <(String, num)>[('gram', 1), ...widget.f.portions];
+  int unit = 0;
+  late final amount = TextEditingController(
+      text: '${widget.entry?.grams ?? 100}'.replaceAll('.', ','));
+
+  @override
+  void dispose() {
+    amount.dispose();
+    super.dispose();
+  }
+
+  void _add(num grams) {
+    final f = widget.f, old = widget.entry;
+    if (old != null) {
+      store.changeEaten(old, Eaten(old.day, f, grams));
+      Navigator.pop(context, 'Mengden er endret.');
+      return;
+    }
+    final day = widget.day ?? today();
+    store.addEaten(Eaten(day, f, grams));
+    Navigator.pop(context,
+        '${f.name} er ført ${day == today() ? 'i dag' : dayFmt(day)}.');
+  }
 
   @override
   Widget build(BuildContext context) {
-    final f = widget.f;
-    final amounts = <(String, num)>[('100 g', 100), ...f.portions];
-    final grams = amounts[selected].$2;
-    num? scaled(num? v) => v == null ? null : v * grams / 100;
+    final f = widget.f, entry = widget.entry;
+    final n = parseNum(amount.text);
+    final grams = n == null ? null : n * units[unit].$2;
+    final valid = grams != null && grams > 0 && grams <= 10000;
+    num? scaled(num? v) => v == null ? null : v * (valid ? grams : 0) / 100;
+    final own = f.code?.startsWith('egen') ?? false;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+      padding: EdgeInsets.fromLTRB(
+          16, 0, 16, 32 + MediaQuery.viewInsetsOf(context).bottom),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(f.name,
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-        Text(f.group, style: mutedText),
+        if (entry == null) Text(f.group, style: mutedText),
         const SizedBox(height: 16),
-        Wrap(spacing: 8, runSpacing: 4, children: [
-          for (final (i, (name, g)) in amounts.indexed)
-            ChoiceChip(
-              label: Text(i == 0 ? name : '$name (${_num(g, 'g')})'),
-              showCheckmark: false,
-              selected: selected == i,
-              onSelected: (_) => setState(() => selected = i),
-            ),
-        ]),
+        if (units.length > 1)
+          Wrap(spacing: 8, runSpacing: 4, children: [
+            for (final (i, (name, g)) in units.indexed)
+              ChoiceChip(
+                label: Text(i == 0 ? name : '$name (${formatNum(g, 'g')})'),
+                showCheckmark: false,
+                selected: unit == i,
+                onSelected: (_) => setState(() {
+                  unit = i;
+                  amount.text = i == 0 ? '100' : '1';
+                }),
+              ),
+          ]),
+        TextField(
+          controller: amount,
+          onChanged: (_) => setState(() {}),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(
+              labelText: unit == 0 ? 'Mengde i gram' : 'Antall ${units[unit].$1}',
+              suffixText: unit == 0 || !valid ? null : formatNum(grams, 'g'),
+              errorText: valid ? null : 'Skriv en mengde opptil 10 kg'),
+        ),
         const SizedBox(height: 12),
         for (final (label, value) in [
-          ('Kalorier', _kcal(scaled(f.kcal))),
-          ('Protein', _num(scaled(f.protein), 'g')),
-          ('Karbohydrat', _num(scaled(f.carbs), 'g')),
-          ('Fett', _num(scaled(f.fat), 'g')),
-          ('Kostfiber', _num(scaled(f.fiber), 'g')),
+          ('Kalorier', formatKcal(scaled(f.kcal))),
+          ('Protein', formatNum(scaled(f.protein), 'g')),
+          ('Karbohydrat', formatNum(scaled(f.carbs), 'g')),
+          ('Fett', formatNum(scaled(f.fat), 'g')),
+          ('Kostfiber', formatNum(scaled(f.fiber), 'g')),
+          ('Salt', formatNum(scaled(f.salt), 'g')),
         ])
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(children: [
               Expanded(
                   child: Text(label, style: const TextStyle(fontSize: 16))),
@@ -389,12 +483,23 @@ class _FoodSheetState extends State<_FoodSheet> {
                       fontFeatures: tabular)),
             ]),
           ),
+        const SizedBox(height: 12),
+        FilledButton(
+            onPressed: valid ? () => _add(grams) : null,
+            child: Text(entry == null ? 'Legg til i dagboka' : 'Lagre')),
+        if (entry != null)
+          TextButton(
+              onPressed: () {
+                store.changeEaten(entry);
+                Navigator.pop(context, '${f.name} er fjernet fra dagboka.');
+              },
+              child: const Text('Fjern fra dagboka',
+                  style: TextStyle(color: danger))),
         if (f.code != null) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           Text(
-              f.source == null
-                  ? 'Tallene har du lagt inn selv. Strekkode ${f.code}.'
-                  : 'Kilde: ${f.source} (ODbL). Tallene er lagt inn av brukere, så sjekk dem mot pakken. For drikke gjelder de 100 ml. Strekkode ${f.code}.',
+              '${f.source == null ? 'Tallene har du lagt inn selv.' : 'Kilde: ${f.source} (ODbL). Tallene er lagt inn av brukere, så sjekk dem mot pakken. For drikke gjelder de 100 ml.'}'
+              '${own ? '' : ' Strekkode ${f.code}.'}',
               style: const TextStyle(color: muted, fontSize: 12)),
           const SizedBox(height: 8),
           Wrap(spacing: 8, children: [
@@ -402,7 +507,8 @@ class _FoodSheetState extends State<_FoodSheet> {
                 onPressed: () {
                   final nav = Navigator.of(context);
                   nav.pop();
-                  editFood(nav.context, f, 'Rett tallene etter pakken.');
+                  editFood(nav.context, f, 'Rett tallene etter pakken.',
+                      day: widget.day);
                 },
                 child: const Text('Rediger')),
             TextButton(

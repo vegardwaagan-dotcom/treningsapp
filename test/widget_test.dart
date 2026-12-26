@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:treningsapp/data.dart';
+import 'package:treningsapp/diary.dart';
 import 'package:treningsapp/food.dart';
 import 'package:treningsapp/main.dart';
 import 'package:treningsapp/media.dart';
@@ -443,5 +444,86 @@ void main() {
     await t.tap(find.text('Slett').last);
     await t.pumpAndSettle();
     expect(store.foods.single.code, '11');
+  });
+
+  test('dagboka summerer, tåler ukjente tall og overlever omstart', () async {
+    const brod = Food('Brød', myFoods,
+        code: '1', kcal: 250, protein: 8, carbs: 45, salt: 1.2);
+    final day = DateTime(2026, 3, 29);
+    store.saveFood(brod);
+    store.addEaten(Eaten(day, brod, 80));
+    store.addEaten(Eaten(day, const Food('Ukjent', 'x', kcal: 100), 50));
+    store.removeFood(brod);
+    await store.load();
+    expect(store.eaten.map((e) => e.day), everyElement(day));
+    expect(sumOf(store.eaten, (f) => f.kcal), (250, 0));
+    final (salt, missing) = sumOf(store.eaten, Nutrient.salt.of);
+    expect(salt, closeTo(0.96, 1e-9));
+    expect(missing, 1);
+    store.changeEaten(store.eaten.first);
+    expect(store.eaten.single.food.name, 'Ukjent');
+    final old = jsonDecode(store.export()) as Map..remove('eaten');
+    expect(store.import(jsonEncode(old)), isTrue);
+    expect(store.eaten, isEmpty);
+  });
+
+  test('søk overser komma og rekkefølge', () {
+    const f = Food('Poteter, kokt', 'Poteter');
+    expect(f.matches('potet, kokt'), isTrue);
+    expect(f.matches('kokt potet'), isTrue);
+    expect(f.matches(''), isTrue);
+    expect(f.matches('stekt potet'), isFalse);
+    const laks = Food('Kokt laks med poteter', 'Fisk');
+    expect(bestFirst([laks, f], 'potet, kokt'), [f, laks]);
+  });
+
+  test('salt er med i matvarelista og fra Open Food Facts', () {
+    final t = FoodTable.parse(File('assets/mat.json').readAsStringSync());
+    expect(t.foods.where((f) => f.salt == null).length, lessThan(10));
+    Food off(Map n) => parseProduct('1', {'product': {'nutriments': n}})!;
+    expect(off({'salt_100g': 1.3}).salt, 1.3);
+    expect(off({'sodium_100g': 0.4}).salt, 1);
+  });
+
+  testWidgets('dagbok: søk, før en porsjon, endre og fjern', (t) async {
+    t.view.physicalSize = const Size(1080, 2400);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    await t.runAsync(loadFoods);
+    await t.pumpWidget(const App());
+    await t.tap(find.text('Dagbok'));
+    await t.pumpAndSettle();
+    expect(find.text('I dag'), findsOneWidget);
+    await t.tap(find.text('Legg til mat'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'banan, rå');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Banan, rå'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, '200');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Legg til i dagboka'));
+    await t.pumpAndSettle();
+    expect(store.eaten.single.grams, 200);
+    expect(store.eaten.single.day, today());
+    expect(find.byType(AddFoodPage), findsNothing);
+    expect(find.text('176'), findsOneWidget);
+
+    await scrollTo(t, find.text('176 kcal'));
+    await t.tap(find.text('176 kcal'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, '0');
+    await t.pumpAndSettle();
+    expect(find.text('Skriv en mengde opptil 10 kg'), findsOneWidget);
+    await t.enterText(find.byType(TextField).last, '50,5');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Lagre'));
+    await t.pumpAndSettle();
+    expect(store.eaten.single.grams, 50.5);
+    await t.tap(find.text('Banan, rå'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Fjern fra dagboka'));
+    await t.pumpAndSettle();
+    expect(store.eaten, isEmpty);
   });
 }

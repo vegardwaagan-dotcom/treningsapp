@@ -27,9 +27,9 @@ for f in json.loads((src / "foods.json").read_text())["foods"]:
     c = {x["nutrientId"]: x for x in f["constituents"]}
     row = [f["foodName"].strip(), [g["foodGroupId"] for g in top].index(root(f["foodGroupId"])),
            num(f.get("calories", {}).get("quantity"))]
-    for k in ("Protein", "Karbo", "Fett", "Fiber"):
+    for k in ("Protein", "Karbo", "Fett", "Fiber", "NaCl"):
         q = c.get(k, {})
-        assert q.get("unit", "g") == "g", f["foodName"]
+        assert q.get("unit") in ("g", None), f["foodName"]
         row.append(num(q.get("quantity")))
     portions = []
     for p in f["portions"]:

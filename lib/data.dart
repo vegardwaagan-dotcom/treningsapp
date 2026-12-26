@@ -582,6 +582,8 @@ class Store extends ChangeNotifier {
   Plan? plan;
   List<Food> foods = []; // skannede matvarer, etter navn
 
+  List<Eaten> eaten = []; // matdagboka, i den rekkefølgen den ble ført
+
   // Hviletimer
   DateTime? restEnd;
   int restTotal = 0;
@@ -599,6 +601,7 @@ class Store extends ChangeNotifier {
     active = null;
     plan = null;
     foods = [];
+    eaten = [];
     weeklyGoal = 3;
     final raw = _prefs.getString('data');
     if (raw != null) {
@@ -633,8 +636,10 @@ class Store extends ChangeNotifier {
     final g = j['goal'] as int;
     final pl = j['plan'] == null ? null : Plan.fromJson(j['plan']);
     final f = [for (final x in j['foods'] ?? const []) Food.fromJson(x)];
+    final e = [for (final x in j['eaten'] ?? const []) Eaten.fromJson(x)];
     programs = p;
     foods = f;
+    eaten = e;
     custom = c;
     plan = pl;
     history = h..sort((a, b) => a.start.compareTo(b.start));
@@ -649,6 +654,7 @@ class Store extends ChangeNotifier {
         'goal': weeklyGoal,
         'plan': plan,
         'foods': foods,
+        'eaten': eaten,
       });
 
   bool import(String raw) {
@@ -675,6 +681,20 @@ class Store extends ChangeNotifier {
 
   void removeFood(Food f) {
     foods = [...foods.where((x) => x.code != f.code)];
+    save();
+  }
+
+  void addEaten(Eaten e) {
+    eaten = [...eaten, e];
+    save();
+  }
+
+  /// Bytter ut [old], eller fjerner den når [e] er null.
+  void changeEaten(Eaten old, [Eaten? e]) {
+    eaten = [
+      for (final x in eaten)
+        if (!identical(x, old)) x else ?e
+    ];
     save();
   }
 

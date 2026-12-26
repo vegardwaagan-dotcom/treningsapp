@@ -15,6 +15,10 @@ void _push(BuildContext context, Widget page) =>
 void openHealthSetup(BuildContext context) =>
     _push(context, const HealthSetupPage());
 
+/// Treningen er nullstilt, så ingen økter betyr 0 og ikke at data mangler.
+bool _reset(HealthKind k) =>
+    k == HealthKind.exercise && health.exerciseReset != null;
+
 /// Siste verdi for en funksjon. Trykk åpner graf og historikk.
 class HealthTile extends StatelessWidget {
   final HealthKind kind;
@@ -26,6 +30,7 @@ class HealthTile extends StatelessWidget {
     }
     final list = health.data[kind];
     if (list == null) return ('–', health.loading ? 'Henter …' : 'Ingen data');
+    if (list.isEmpty && _reset(kind)) return ('0 økter', 'denne uka');
     if (list.isEmpty) return ('–', 'Ingen data siste 30 dager');
     final last = list.last, day = dayOf(now);
     switch (kind) {
@@ -201,7 +206,8 @@ class _HealthPageState extends State<HealthPage> {
         ? const <HealthKind>[]
         : [
             for (final k in health.kinds)
-              if (health.canRead.contains(k) &&
+              if (!_reset(k) &&
+                  health.canRead.contains(k) &&
                   (health.data[k]?.isEmpty ?? false))
                 k
           ];
@@ -474,6 +480,20 @@ class _HealthDetailPageState extends State<HealthDetailPage> {
     });
   }
 
+  Future<void> _resetExercise({bool undo = false}) async {
+    if (!undo &&
+        !await confirm(
+            context,
+            'Nullstille treningen?',
+            'Tellingen starter på 0 økter, og øktene fram til nå skjules her. De blir liggende i Health.',
+            'Nullstill',
+            destructive: true)) {
+      return;
+    }
+    await health.resetExercise(undo: undo);
+    if (mounted) await _load(days);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -538,7 +558,9 @@ class _HealthDetailPageState extends State<HealthDetailPage> {
               padding: const EdgeInsets.symmetric(vertical: 32),
               child: Empty(
                   k.icon,
-                  failed
+                  !failed && _reset(k)
+                      ? 'Ingen økter siden du nullstilte.'
+                      : failed
                       ? 'Fikk ikke hentet data. Sjekk at appen har tilgang, og prøv igjen.'
                       : k.samsung
                           ? 'Ingen data i denne perioden. Sjekk at Samsung Health deler dette med Health Connect.'
@@ -546,11 +568,26 @@ class _HealthDetailPageState extends State<HealthDetailPage> {
             )
           else ...[
             _summary(k, data, daily),
+            // Over lista, så den er lett å finne når det er mange økter.
+            if (k == HealthKind.exercise)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: TextButton.icon(
+                    onPressed: _resetExercise,
+                    icon: const Icon(CupertinoIcons.arrow_counterclockwise,
+                        size: 18),
+                    label: const Text('Nullstill øktene')),
+              ),
             Heading(k.sum == Sum.session && k != HealthKind.sleep
                 ? 'Alle (${data.length})'
                 : 'Dag for dag'),
             Group(children: _rows(context, k, data, daily)),
           ],
+          if (_reset(k) && !loading)
+            TextButton.icon(
+                onPressed: () => _resetExercise(undo: true),
+                icon: const Icon(CupertinoIcons.arrow_uturn_left, size: 18),
+                label: const Text('Angre nullstilling')),
         ],
       ),
     );

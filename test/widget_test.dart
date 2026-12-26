@@ -1494,6 +1494,53 @@ void main() {
       expect(find.text('Søvn', skipOffstage: false), findsOneWidget);
     });
 
+    testWidgets('nullstill treningsøktene fra Health', (t) async {
+      t.view.physicalSize = const Size(720, 1280);
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      Map row(DateTime end) => {
+            't': ms(end.subtract(const Duration(minutes: 1))),
+            'e': ms(end), 'v': [1.0], 'n': 'Økt',
+          };
+      final now = DateTime.now();
+      final old = [for (var i = 0; i < 34; i++) row(now)];
+      answer = {'exercise': old};
+      await health.choose({HealthKind.exercise}, {});
+      await t.pumpWidget(const App());
+      await go(t, 'Helse');
+      expect(find.text('34 økter'), findsOneWidget);
+      await t.tap(find.text('34 økter'));
+      await t.pumpAndSettle();
+      await scrollTo(t, find.text('Nullstill øktene'));
+      await t.tap(find.text('Nullstill øktene'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Nullstill'));
+      await t.pumpAndSettle();
+      expect(find.text('Ingen økter siden du nullstilte.'), findsOneWidget);
+      await t.pageBack();
+      await t.pumpAndSettle();
+      expect(find.text('0 økter'), findsOneWidget);
+      expect(find.text('Uten data siste 30 dager'), findsNothing);
+      expect(sent('delete'), isEmpty);
+
+      // Nye økter teller, også etter omstart.
+      answer = {
+        'exercise': [...old, row(DateTime.now().add(const Duration(minutes: 1)))]
+      };
+      await health.load();
+      await health.refresh(force: true);
+      await t.pumpAndSettle();
+      expect(find.text('1 økt'), findsOneWidget);
+      await t.tap(find.text('1 økt'));
+      await t.pumpAndSettle();
+      await scrollTo(t, find.text('Angre nullstilling'));
+      await t.tap(find.text('Angre nullstilling'));
+      await t.pumpAndSettle();
+      await t.pageBack();
+      await t.pumpAndSettle();
+      expect(find.text('35 økter'), findsOneWidget);
+    });
+
     testWidgets('alle funksjoner tåler tomme og fulle data', (t) async {
       t.view.physicalSize = const Size(720, 1280);
       t.view.devicePixelRatio = 2;

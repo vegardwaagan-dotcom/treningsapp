@@ -995,4 +995,96 @@ void main() {
     expect(File('${dir.path}/oppdatering.apk').lengthSync(), 1000);
     expect(updater.busy, isFalse);
   });
+
+  test('lettere vekter følger trinnene på stanga', () {
+    expect(lighter(60).take(3), [60, 57.5, 55]);
+    expect(lighter(61).take(3), [61, 60, 57.5]);
+    expect(lighter(21).take(4), [21, 20, 19, 18]);
+    expect(lighter(3), [3, 2, 1]);
+    expect(lighter(1), [1]);
+  });
+
+  test('programmet fortsetter fra vekten som ble satt ned', () async {
+    store.createPlan([
+      Program('a', 'A', [ProgramItem('benk', 3, 12, 60)])
+    ], 1);
+    store.setTest('benk', 100);
+    store.startPlanWorkout();
+    var e = store.active!.exs.single;
+    e.sets.first.done = true; // ett sett på 85 først
+    store.lower(e, 75);
+    expect(e.sets.map((s) => s.kg), [85, 75, 75]);
+    // Overlever at appen lukkes midt i økta.
+    await store.load();
+    e = store.active!.exs.single;
+    expect(e.lowered, 75);
+    // Å velge vekten programmet satte, angrer.
+    store.lower(e, 85);
+    expect((e.lowered, e.sets.last.kg), (null, 85));
+    store.lower(e, 75);
+    for (final s in e.sets) {
+      s.done = true;
+    }
+    store.finishWorkout();
+    expect(store.plan!.weights['benk'], 75);
+    // Alle settene ble klart, så neste uke øker den fra 75.
+    expect(store.plan!.target('benk'), raised(75, 1));
+
+    // Klares ikke alle repsene, holdes den nye vekten.
+    store.startPlanWorkout();
+    e = store.active!.exs.single;
+    store.lower(e, 70);
+    e.sets.first
+      ..done = true
+      ..reps = 8;
+    store.finishWorkout();
+    expect(store.plan!.target('benk'), (70, 0));
+
+    // Også uten et eneste fullført sett.
+    store.startPlanWorkout();
+    store.lower(store.active!.exs.single, 60);
+    store.finishWorkout();
+    expect(store.plan!.target('benk'), (60, 0));
+
+    // Og i en vanlig økt. Forkastes økta, endres ingenting.
+    store.startWorkout('Vanlig', [ProgramItem('benk', 3, 5, 60)]);
+    store.lower(store.active!.exs.single, 50);
+    store.discardWorkout();
+    expect(store.plan!.target('benk'), (60, 0));
+    store.startWorkout('Vanlig', [ProgramItem('benk', 3, 5, 60)]);
+    store.lower(store.active!.exs.single, 50);
+    store.finishWorkout();
+    expect(store.plan!.target('benk'), (50, 0));
+  });
+
+  testWidgets('sett ned vekten midt i økta', (t) async {
+    t.view.physicalSize = const Size(720, 1280);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    store.createPlan([
+      Program('a', 'A', [ProgramItem('benk', 3, 12, 60)])
+    ], 1);
+    store.setTest('benk', 100);
+    store.startPlanWorkout();
+    await t.pumpWidget(const App());
+    await t.tap(find.text('Økt i gang. Trykk for å fortsette.'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('For tungt?'));
+    await t.pumpAndSettle();
+    expect(find.text('85 kg (som nå)'), findsOneWidget);
+    await t.tap(find.byTooltip('Ferdig')); // forslaget, ti prosent ned
+    await t.pumpAndSettle();
+    expect(find.text('77,5'), findsNWidgets(3));
+    expect(find.textContaining('Satt ned fra 85 til 77,5 kg'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('ingen knapp for øvelser uten vekt fra programmet', (t) async {
+    log(60, 5);
+    await t.pumpWidget(const App());
+    await t.tap(find.text('Økt i gang. Trykk for å fortsette.'));
+    await t.pumpAndSettle();
+    expect(find.text('For tungt?'), findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
 }

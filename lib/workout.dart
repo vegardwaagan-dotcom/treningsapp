@@ -225,6 +225,22 @@ class _ExCard extends StatelessWidget {
   final WorkoutEx e;
   const _ExCard(this.w, this.e);
 
+  Future<void> _lower(BuildContext context, double planned) async {
+    final all = lighter(planned);
+    // Foreslår omtrent ti prosent ned.
+    final suggested = all.skip(1).reduce((a, b) =>
+        (a - planned * .9).abs() <= (b - planned * .9).abs() ? a : b);
+    final picked = await pickWheel(
+        context,
+        'Sett ned vekten',
+        {
+          for (final kg in all)
+            kg: kg == planned ? '${kgFmt(kg)} kg (som nå)' : '${kgFmt(kg)} kg'
+        },
+        e.lowered ?? suggested);
+    if (picked != null) store.lower(e, picked.first);
+  }
+
   @override
   Widget build(BuildContext context) {
     final ex = store.ex(e.exId);
@@ -232,7 +248,10 @@ class _ExCard extends StatelessWidget {
     final t = store.planTarget(e.exId), p = store.plan;
     // Planen styrer økningen for øvelser som er testet.
     final kg = t == null ? store.suggestion(e) : null;
-    final hint = t != null && w.plan
+    final lowered = e.lowered;
+    final hint = t != null && lowered != null
+        ? 'Satt ned fra ${kgFmt(t.$1)} til ${kgFmt(lowered)} kg. Programmet fortsetter derfra.'
+        : t != null && w.plan
         ? 'Uke ${p!.week}: ${kgFmt(t.$1)} kg × ${e.target}. ${p.level(e.exId) == 0 ? 'Dette er startvekten.' : 'Du startet på ${kgFmt(p.weights[e.exId]!)} kg.'}'
         : t != null
             ? 'Vekten er hentet fra 8-ukersprogrammet.'
@@ -296,15 +315,23 @@ class _ExCard extends StatelessWidget {
                 prev: prev != null && n < prev.sets.length
                     ? prev.sets[n]
                     : null),
-          TextButton.icon(
-            onPressed: () {
-              final l = e.sets.last;
-              e.sets.add(SetLog(kg: l.kg, reps: l.reps));
-              store.saveActive();
-            },
-            icon: const Icon(Icons.add, size: 20),
-            label: const Text('Legg til sett'),
-          ),
+          Wrap(children: [
+            TextButton.icon(
+              onPressed: () {
+                final l = e.sets.last;
+                e.sets.add(SetLog(kg: l.kg, reps: l.reps));
+                store.saveActive();
+              },
+              icon: const Icon(Icons.add, size: 20),
+              label: const Text('Legg til sett'),
+            ),
+            if (t != null && lighter(t.$1).length > 1)
+              TextButton.icon(
+                onPressed: () => _lower(context, t.$1),
+                icon: const Icon(CupertinoIcons.arrow_down, size: 18),
+                label: const Text('For tungt?'),
+              ),
+          ]),
         ]),
       ),
     );

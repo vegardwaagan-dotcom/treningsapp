@@ -63,14 +63,17 @@ class SetLog {
 }
 
 class WorkoutEx {
+  /// Vekten brukeren satte programmet ned til i denne økta.
+  double? lowered;
   final String exId;
   final int target, rest;
   final List<SetLog> sets;
-  WorkoutEx(this.exId, this.target, this.rest, this.sets);
+  WorkoutEx(this.exId, this.target, this.rest, this.sets, {this.lowered});
   Map<String, dynamic> toJson() =>
-      {'ex': exId, 'target': target, 'rest': rest, 'sets': sets};
+      {'lowered': ?lowered, 'ex': exId, 'target': target, 'rest': rest, 'sets': sets};
   factory WorkoutEx.fromJson(Map<String, dynamic> j) => WorkoutEx(j['ex'],
-      j['target'], j['rest'], [for (final s in j['sets']) SetLog.fromJson(s)]);
+      j['target'], j['rest'], [for (final s in j['sets']) SetLog.fromJson(s)],
+      lowered: (j['lowered'] as num?)?.toDouble());
 }
 
 class Workout {
@@ -112,6 +115,19 @@ double workingWeight(double tenRep) {
   final v = tenRep * 0.85, s = kgStep(v);
   final r = (v / s).round() * s;
   return r > 0 ? r : s;
+}
+
+/// Vektene det går an å gå ned til fra [kg], tyngst først og med [kg] øverst.
+List<double> lighter(double kg) {
+  final out = [kg];
+  while (out.length < 25) {
+    final v = out.last, s = v <= 20 ? 1.0 : 2.5;
+    // Neste hele trinn under, også når vekten ligger mellom to trinn.
+    final next = ((v / s).ceil() - 1) * s;
+    if (next <= 0) break;
+    out.add(next);
+  }
+  return out;
 }
 
 /// Økningen per uke, som andel av startvekten. Startvekten er 85 % av
@@ -169,6 +185,15 @@ class Plan {
   /// flyttes startvekten like mye.
   void log(WorkoutEx e) {
     final id = e.exId;
+    void clear() => e.sets.every((s) => s.done && (s.reps ?? 0) >= e.target)
+        ? cleared[id] = week
+        : cleared.remove(id);
+    // Satt ned: start derfra, også når et tyngre sett ble gjort først.
+    if (e.lowered case final kg?) {
+      setBase(id, kg);
+      clear();
+      return;
+    }
     final top = e.sets
         .where((s) => s.done)
         .fold(0.0, (a, s) => (s.kg ?? 0) > a ? s.kg! : a);
@@ -185,11 +210,7 @@ class Plan {
         setBase(id, top);
       }
     }
-    if (e.sets.every((s) => s.done && (s.reps ?? 0) >= e.target)) {
-      cleared[id] = week;
-    } else {
-      cleared.remove(id);
-    }
+    clear();
   }
 
   int get total => weeks * perWeek;
@@ -921,12 +942,28 @@ class Store extends ChangeNotifier {
         if (ex(e.exId).kind == Kind.vekt) p.log(e);
       }
       p.done++;
+    } else if (p != null && !p.finished) {
+      // Vekten kan også settes ned i en vanlig økt som bruker planens vekter.
+      for (final e in w.exs) {
+        if (e.lowered case final kg?) p.setBase(e.exId, kg);
+      }
     }
     active = null;
     stopRest();
     saveActive();
     save();
     return prs;
+  }
+
+  /// Bruker [kg] på settene som gjenstår i økta, og lar programmet fortsette
+  /// derfra når økta fullføres. Er [kg] vekten programmet satte, angres det.
+  void lower(WorkoutEx e, double kg) {
+    final planned = planTarget(e.exId)?.$1;
+    e.lowered = planned != null && kg < planned ? kg : null;
+    for (final s in e.sets) {
+      if (!s.done) s.kg = kg;
+    }
+    saveActive();
   }
 
   void discardWorkout() {

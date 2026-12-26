@@ -8,7 +8,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:treningsapp/body.dart';
 import 'package:treningsapp/ryp.dart';
+import 'package:treningsapp/interval.dart';
 import 'package:treningsapp/plates.dart';
+import 'package:treningsapp/report.dart';
 import 'package:treningsapp/round.dart';
 import 'package:treningsapp/data.dart';
 import 'package:treningsapp/diary.dart';
@@ -300,6 +302,7 @@ void main() {
   testWidgets('filter på muskelgruppe', (t) async {
     await t.pumpWidget(const App());
     await go(t, 'Trening');
+    await scrollTo(t, find.text('Nytt'));
     await t.tap(find.text('Nytt'));
     await t.pumpAndSettle();
     await t.tap(find.text('Legg til øvelse'));
@@ -1417,6 +1420,193 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('+21 %'), findsWidgets);
     expect(find.text('30 → 36,4 kg'), findsOneWidget);
+  });
+
+  group('Intervaller', () {
+    setUp(intervals.load);
+    tearDown(() {
+      if (intervals.running) intervals.stop(save: false);
+    });
+
+    /// Legger inn en økt som startet for [ago] sekunder siden.
+    Future<void> begun(int ago, {IntervalSpec? spec, int? paused}) async {
+      final from = DateTime.now().subtract(Duration(seconds: ago));
+      SharedPreferences.setMockInitialValues({
+        'intervall': jsonEncode({
+          'spec': spec ?? IntervalSpec.presets['4 × 4 minutter'],
+          'began': from.toIso8601String(),
+          'from': from.toIso8601String(),
+          if (paused != null)
+            'paused': from.add(Duration(seconds: paused)).toIso8601String(),
+        })
+      });
+      await store.load();
+      await intervals.load();
+    }
+
+    test('delene i en 4 × 4', () {
+      final s = IntervalSpec.presets['4 × 4 minutter']!;
+      expect([for (final l in s.legs) l.phase.name],
+          ['warm', 'work', 'rest', 'work', 'rest', 'work', 'rest', 'work', 'cool']);
+      expect(s.total, (10 + 16 + 9 + 5) * 60);
+      expect(s.preset, '4 × 4 minutter');
+      expect(s.copy(rounds: 5).name, '5 × 4 min');
+      expect(const IntervalSpec(0, 2, 90, 0, 0).legs.length, 2);
+    });
+
+    test('klokka går riktig etter at appen har vært lukket', () async {
+      await begun(600 + 240 + 60);
+      final (i, ms) = intervals.position()!;
+      expect(i, 2); // første pause
+      expect(ms, closeTo(120000, 2000));
+      expect(intervals.roundsDone(), 1);
+      // Hopper over pausen og et helt drag. Bare det første draget teller.
+      intervals.skip();
+      intervals.skip();
+      expect(intervals.position()!.$1, 4);
+      expect(intervals.roundsDone(), 1);
+      intervals.stop(save: true);
+      expect(store.history.single.intervals, (1, 240));
+      expect(store.history.single.duration.inMinutes, 15);
+      await store.load();
+    });
+
+    test('en økt som gikk ut mens appen var lukket, blir lagret', () async {
+      await begun(3600);
+      expect(intervals.running, isFalse);
+      final w = store.history.single;
+      expect(w.intervals, (4, 240));
+      expect(w.duration.inMinutes, 40);
+      expect(Workout.fromJson(jsonDecode(jsonEncode(w))).intervals, (4, 240));
+      expect(outgoing({HealthShare.workouts: DateTime(2020)}, DateTime.now())
+          .values.single['interval'], true);
+      // Den lagres ikke en gang til.
+      await intervals.load();
+      expect(store.history.length, 1);
+    });
+
+    test('står stille når den er stoppet', () async {
+      await begun(5000, paused: 700);
+      expect(intervals.paused, isTrue);
+      expect(intervals.position()!.$1, 1);
+      intervals.resume();
+      expect(intervals.position()!.$2, closeTo(140000, 2000));
+      intervals.pause();
+      intervals.stop(save: true);
+      expect(store.history, isEmpty); // ingen drag ble fullført
+    });
+
+    testWidgets('sett opp, kjør og lagre', (t) async {
+      t.view.physicalSize = const Size(360, 1400);
+      t.view.devicePixelRatio = 1;
+      t.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      await t.pumpWidget(const App());
+      await go(t, 'Trening', 'Programmer');
+      await scrollTo(t, find.text('Intervaller'));
+      await t.tap(find.text('Intervaller'));
+      await t.pumpAndSettle();
+      expect(find.text('Start, 40 min'), findsOneWidget);
+      await spin(t, 'Antall drag', 2);
+      expect(find.text('Eget'), findsOneWidget);
+      await t.tap(find.textContaining('Start, '));
+      await t.pump();
+      expect(find.text('Oppvarming'), findsOneWidget);
+      expect(find.text('Arbeid, 4 min'), findsOneWidget);
+      for (var n = 0; n < 2; n++) {
+        await t.tap(find.text('Hopp til neste'));
+        await t.pump();
+      }
+      expect(find.text('Drag 1 av 3 er ferdig'), findsOneWidget);
+      // Klokka på skjermen følger tiden.
+      intervals.advance(const Duration(seconds: 30));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.text('2:30'), findsOneWidget);
+      await t.tap(find.text('Stopp klokka'));
+      await t.pump();
+      expect(find.text('Stoppet'), findsOneWidget);
+      await t.tap(find.text('Avslutt økta'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('ingenting blir lagret'), findsOneWidget);
+      await t.tap(find.text('Avslutt'));
+      await t.pumpAndSettle();
+      expect(intervals.running, isFalse);
+      expect(find.textContaining('Start, '), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+    });
+  });
+
+  group('Ukesrapport', () {
+    test('ukenummer og søndager', () {
+      expect(weekNumber(DateTime(2026, 12, 28)), 53);
+      expect(weekNumber(DateTime(2027, 1, 4)), 1);
+      expect(weekNumber(DateTime(2024, 12, 30)), 1);
+      expect(reportWeek(DateTime(2026, 12, 27, 9)), DateTime(2026, 12, 21));
+      expect(reportWeek(DateTime(2026, 12, 28, 9)), DateTime(2026, 12, 21));
+      final r = reportReminders(DateTime(2026, 12, 27, 19));
+      expect([for (final x in r) x.at], [
+        DateTime(2027, 1, 3, 18),
+        DateTime(2027, 1, 10, 18),
+        DateTime(2027, 1, 17, 18),
+      ]);
+      expect(r.first.toJson()['open'], 'rapport');
+    });
+
+    test('regner ut uka', () {
+      final m = DateTime(2026, 12, 14);
+      DateTime at(int day, int hour) => DateTime(2026, 12, 14 + day, hour);
+      store.addWorkout(Workout('Styrke', at(1, 17), [
+        WorkoutEx('benk', 5, 60, [SetLog(kg: 60, reps: 5, done: true)])
+      ], end: at(1, 18)));
+      store.addWorkout(
+          Workout('4 × 4', at(6, 23), [], end: at(7, 0), intervals: (4, 240)));
+      store.addWorkout(Workout('Neste uke', at(7, 1), [], end: at(7, 2)));
+      final f = WeekFacts(m, {
+        HealthKind.sleep: [
+          // Natt til mandag hører til denne uka.
+          Reading(at(-1, 23), [7], end: at(0, 6)),
+          Reading(at(2, 23), [8], end: at(3, 7)),
+          Reading(at(6, 23), [5], end: at(7, 4)),
+        ],
+        HealthKind.weight: [Reading(at(0, 7), [82]), Reading(at(6, 7), [81])],
+      });
+      expect((f.sessions, f.minutes, f.sets, f.rounds, f.kg),
+          (2, 120, 1, 4, 300));
+      expect((f.sleep, f.nights), (7.5, 2));
+      expect((f.weight, f.weighings), (81.5, 2));
+      expect((f.kcal, f.steps), (null, null));
+    });
+
+    testWidgets('siden viser uka og kan bla', (t) async {
+      t.view.physicalSize = const Size(360, 1400);
+      t.view.devicePixelRatio = 1;
+      t.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      final monday = reportWeek(DateTime.now());
+      for (var n = 0; n < 3; n++) {
+        final s = monday.add(Duration(days: n, hours: 12));
+        store.addWorkout(Workout('Økt', s, [
+          WorkoutEx('benk', 5, 60, [SetLog(kg: 60, reps: 5, done: true)])
+        ], end: s.add(const Duration(minutes: 50))));
+      }
+      await t.pumpWidget(const App());
+      await scrollTo(t, find.text('Ukesrapport'));
+      await t.tap(find.text('Ukesrapport'));
+      await t.pumpAndSettle();
+      expect(find.text('Uke ${weekNumber(monday)}'), findsWidgets);
+      expect(find.text('3 av 3 økter'), findsOneWidget);
+      expect(find.text('Ukesmålet er nådd'), findsOneWidget);
+      expect(find.text('+3 økter fra uka før'), findsOneWidget);
+      await t.tap(find.byTooltip('Uka før'));
+      await t.pumpAndSettle();
+      expect(find.text('0 av 3 økter'), findsOneWidget);
+      await t.tap(find.byType(CupertinoSwitch));
+      await t.pumpAndSettle();
+      await store.load();
+      expect(store.reportReminder, isFalse);
+    });
   });
 
   group('RYP', () {

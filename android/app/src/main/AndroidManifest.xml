@@ -93,6 +93,7 @@
             </intent-filter>
         </activity-alias>
         <receiver android:name=".RestReceiver" android:exported="false"/>
+        <receiver android:name=".IntervalReceiver" android:exported="false"/>
         <receiver android:name=".InstallReceiver" android:exported="false"/>
         <receiver android:name=".ReminderReceiver" android:exported="false"/>
         <receiver android:name=".BootReceiver" android:exported="false">

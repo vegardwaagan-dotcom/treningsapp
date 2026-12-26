@@ -416,7 +416,9 @@ class Health(private val activity: Activity) {
             fun num(key: String) = (m[key] as Number?)?.toDouble()
             when (m["type"]) {
                 "exercise" -> ExerciseSessionRecord(a, za, b, zb, meta,
-                    ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING,
+                    if (m["interval"] == true)
+                        ExerciseSessionRecord.EXERCISE_TYPE_HIGH_INTENSITY_INTERVAL_TRAINING
+                    else ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING,
                     title = m["title"] as String, notes = m["notes"] as String?)
                 "food" -> NutritionRecord(a, za, b, zb, meta, name = "Matdagbok",
                     energy = num("kcal")?.let(Energy::kilocalories),

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,7 @@ import 'package:treningsapp/data.dart';
 import 'package:treningsapp/food.dart';
 import 'package:treningsapp/main.dart';
 import 'package:treningsapp/media.dart';
+import 'package:treningsapp/scan.dart';
 import 'package:treningsapp/update.dart';
 
 Future<void> scrollTo(WidgetTester t, Finder f) async {
@@ -336,5 +338,110 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('88 kcal'), findsWidgets);
     expect(find.text('Kostfiber'), findsOneWidget);
+  });
+
+  test('finner varenummer i strekkoder og QR-koder', () {
+    const code = '7038010009457';
+    expect(gtinFrom(code), code);
+    expect(gtinFrom('0$code'), code);
+    expect(gtinFrom('https://id.gs1.org/01/0$code/10/ABC?17=270101'), code);
+    expect(gtinFrom('https://tine.no/01/0$code'), code);
+    expect(gtinFrom('(01)0$code(17)270101'), code);
+    expect(gtinFrom('\u001d010${code}17270101'), code);
+    expect(gtinFrom('036000291452'), '0036000291452');
+    expect(gtinFrom('96385074'), '96385074');
+    for (final bad in ['7038010009458', 'https://tine.no', '', '123', '00000000']) {
+      expect(gtinFrom(bad), isNull, reason: bad);
+    }
+  });
+
+  test('leser vare fra Open Food Facts', () {
+    final f = parseProduct('1', {
+      'product': {
+        'product_name': 'Leverpostei',
+        'brands': 'Gilde,Nortura',
+        'serving_quantity': '15',
+        'nutriments': {
+          'energy_100g': 1000,
+          'proteins_100g': '9.4',
+          'carbohydrates_100g': 4.6,
+          'fat_100g': 400,
+        }
+      }
+    })!;
+    expect((f.name, f.kcal, f.protein, f.carbs, f.fat),
+        ('Leverpostei, Gilde', 239, 9.4, 4.6, null));
+    expect(f.portions, [('porsjon', 15)]);
+    expect(f.complete, isTrue);
+    expect(parseProduct('1', {'status': 0}), isNull);
+    expect(parseProduct('1', {'product': {}})!.complete, isFalse);
+  });
+
+  test('skannede varer overlever omstart og sikkerhetskopi', () async {
+    store.saveFood(const Food('Skyr', myFoods,
+        code: '1', kcal: 62, protein: 11, carbs: 4, portions: [('beger', 160)]));
+    store.saveFood(const Food('Skyr vanilje', myFoods, code: '1', kcal: 70));
+    await store.load();
+    expect(store.foods.single.name, 'Skyr vanilje');
+    final copy = store.export();
+    store.removeFood(store.foods.single);
+    expect(store.import(copy), isTrue);
+    expect(store.foods.single.code, '1');
+    // Kopier fra før 1.8 har ingen skannede varer.
+    final old = jsonDecode(copy) as Map..remove('foods');
+    expect(store.import(jsonEncode(old)), isTrue);
+    expect(store.foods, isEmpty);
+  });
+
+  testWidgets('skannet vare: oppslag, ukjent vare og uten nett', (t) async {
+    final real = lookUp;
+    addTearDown(() => lookUp = real);
+    await t.runAsync(loadFoods);
+    await t.pumpWidget(const App());
+    await t.tap(find.text('Kosthold'));
+    await t.pumpAndSettle();
+    Future<void> scan(String code) async {
+      openCode(t.element(find.byType(FoodPage)), code);
+      await t.pumpAndSettle();
+    }
+
+    lookUp = (code) async => Food('Testskyr', myFoods,
+        code: code, kcal: 62, protein: 11, carbs: 4, source: 'Open Food Facts');
+    await scan('11');
+    expect(find.textContaining('Kilde: Open Food Facts'), findsOneWidget);
+    await t.tapAt(const Offset(20, 20));
+    await t.pumpAndSettle();
+    expect(find.text('2122 matvarer'), findsOneWidget);
+
+    // Lagrede varer trenger ikke nett.
+    lookUp = (_) async => throw const SocketException('uten nett');
+    await scan('11');
+    expect(find.textContaining('Kilde: Open Food Facts'), findsOneWidget);
+    await t.tapAt(const Offset(20, 20));
+    await t.pumpAndSettle();
+    await scan('22');
+    expect(find.text('Fikk ikke slått opp varen'), findsOneWidget);
+    lookUp = (_) async => null;
+    await t.tap(find.text('Prøv igjen'));
+    await t.pumpAndSettle();
+
+    await t.tap(find.text('Lagre'));
+    await t.pumpAndSettle();
+    expect(find.text('Skriv et navn'), findsOneWidget);
+    for (final (i, v) in ['Mors brød', '250', '8,5', '45'].indexed) {
+      await t.enterText(find.byType(TextFormField).at(i), v);
+    }
+    await t.ensureVisible(find.text('Lagre'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Lagre'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Tallene har du lagt inn selv'), findsOneWidget);
+    expect(store.foods.map((f) => (f.code, f.protein)),
+        [('22', 8.5), ('11', 11)]);
+    await t.tap(find.text('Slett'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Slett').last);
+    await t.pumpAndSettle();
+    expect(store.foods.single.code, '11');
   });
 }

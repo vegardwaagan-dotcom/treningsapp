@@ -10,14 +10,14 @@ class HistoryPage extends StatelessWidget {
     StoreScope.watch(context);
     final all = store.history.reversed.toList();
     if (all.isEmpty) {
-      return const Center(
+      return Center(
           child: Padding(
               padding: EdgeInsets.all(32),
               child: Text('Øktene dine havner her når du har fullført dem.',
                   textAlign: TextAlign.center, style: mutedText)));
     }
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + bottomInset(context)),
       itemCount: all.length,
       itemBuilder: (context, i) {
         final w = all[i];
@@ -35,7 +35,7 @@ class HistoryPage extends StatelessWidget {
                   '${cap(dayFmt(w.start))}\n${_summary(w)}',
                   style: mutedText),
               isThreeLine: true,
-              trailing: const Icon(Icons.chevron_right, color: muted),
+              trailing: Icon(Icons.chevron_right, color: muted),
               onTap: () => Navigator.push(context,
                   MaterialPageRoute(builder: (_) => WorkoutDetail(w))),
             ),

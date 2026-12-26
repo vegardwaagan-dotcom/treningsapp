@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'glass.dart';
 import 'data.dart';
 import 'scan.dart';
 import 'ui.dart';
@@ -220,7 +221,7 @@ class _FoodPageState extends State<FoodPage> {
         initialData: _table,
         builder: (context, snap) {
           if (snap.hasError) {
-            return const Center(
+            return Center(
                 child: Text('Fikk ikke åpnet matvarelista.', style: mutedText));
           }
           final table = snap.data;
@@ -295,22 +296,15 @@ class _FoodPageState extends State<FoodPage> {
                       ].join('; ')}.',
                 style: mutedText),
             const SizedBox(height: 12),
-            DropdownMenu<String?>(
-              key: ValueKey(group),
-              initialSelection: group,
-              expandedInsets: EdgeInsets.zero,
-              requestFocusOnTap: false,
-              label: const Text('Matvaregruppe'),
-              onSelected: (g) => setState(() => group = g),
-              dropdownMenuEntries: [
-                const DropdownMenuEntry(value: null, label: 'Alle grupper'),
-                for (final g in [
-                  if (store.foods.isNotEmpty) myFoods,
-                  ...table.groups
-                ])
-                  DropdownMenuEntry(value: g, label: g),
-              ],
-            ),
+            WheelField<String?>(
+                label: 'Gruppe',
+                options: {
+                  null: 'Alle grupper',
+                  if (store.foods.isNotEmpty) myFoods: myFoods,
+                  for (final g in table.groups) g: g,
+                },
+                value: group,
+                onChanged: (g) => setState(() => group = g)),
             const SizedBox(height: 16),
             Text(hits.length == 1 ? '1 matvare' : '${hits.length} matvarer',
                 style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -342,16 +336,16 @@ class _FoodPageState extends State<FoodPage> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                     child: Text(f.group,
-                        style: const TextStyle(
+                        style: TextStyle(
                             color: muted, fontWeight: FontWeight.w600)),
                   ),
                   tile,
                 ]);
           },
         ),
-        const SliverToBoxAdapter(
+        SliverToBoxAdapter(
           child: Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 32),
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 32 + bottomInset(context)),
             child: Text(
                 'Kilde: Matvaretabellen 2026. Mattilsynet, www.matvaretabellen.no (CC BY 4.0). Utvalg av næringsstoffer.',
                 style: TextStyle(color: muted, fontSize: 12)),
@@ -441,18 +435,18 @@ class _FoodSheetState extends State<_FoodSheet> {
         if (entry == null) Text(f.group, style: mutedText),
         const SizedBox(height: 16),
         if (units.length > 1)
-          Wrap(spacing: 8, runSpacing: 4, children: [
-            for (final (i, (name, g)) in units.indexed)
-              ChoiceChip(
-                label: Text(i == 0 ? name : '$name (${formatNum(g, 'g')})'),
-                showCheckmark: false,
-                selected: unit == i,
-                onSelected: (_) => setState(() {
-                  unit = i;
-                  amount.text = i == 0 ? '100' : '1';
-                }),
-              ),
-          ]),
+          WheelField(
+              label: 'Enhet',
+              inCard: true,
+              options: {
+                for (final (i, (name, g)) in units.indexed)
+                  i: i == 0 ? name : '$name (${formatNum(g, 'g')})'
+              },
+              value: unit,
+              onChanged: (i) => setState(() {
+                    unit = i;
+                    amount.text = i == 0 ? '100' : '1';
+                  })),
         TextField(
           controller: amount,
           onChanged: (_) => setState(() {}),
@@ -493,14 +487,14 @@ class _FoodSheetState extends State<_FoodSheet> {
                 store.changeEaten(entry);
                 Navigator.pop(context, '${f.name} er fjernet fra dagboka.');
               },
-              child: const Text('Fjern fra dagboka',
+              child: Text('Fjern fra dagboka',
                   style: TextStyle(color: danger))),
         if (f.code != null) ...[
           const SizedBox(height: 12),
           Text(
               '${f.source == null ? 'Tallene har du lagt inn selv.' : 'Kilde: ${f.source} (ODbL). Tallene er lagt inn av brukere, så sjekk dem mot pakken. For drikke gjelder de 100 ml.'}'
               '${own ? '' : ' Strekkode ${f.code}.'}',
-              style: const TextStyle(color: muted, fontSize: 12)),
+              style: TextStyle(color: muted, fontSize: 12)),
           const SizedBox(height: 8),
           Wrap(spacing: 8, children: [
             TextButton(
@@ -521,7 +515,7 @@ class _FoodSheetState extends State<_FoodSheet> {
                     nav.pop();
                   }
                 },
-                child: const Text('Slett', style: TextStyle(color: danger))),
+                child: Text('Slett', style: TextStyle(color: danger))),
           ]),
         ],
       ]),

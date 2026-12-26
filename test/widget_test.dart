@@ -2,13 +2,16 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPicker;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:treningsapp/body.dart';
 import 'package:treningsapp/data.dart';
 import 'package:treningsapp/diary.dart';
 import 'package:treningsapp/fasting.dart';
 import 'package:treningsapp/food.dart';
 import 'package:treningsapp/garmin.dart';
+import 'package:treningsapp/ui.dart';
 import 'package:treningsapp/main.dart';
 import 'package:treningsapp/media.dart';
 import 'package:treningsapp/scan.dart';
@@ -16,6 +19,17 @@ import 'package:treningsapp/update.dart';
 
 Future<void> scrollTo(WidgetTester t, Finder f) async {
   await t.dragUntilVisible(f, find.byType(ListView).last, const Offset(0, -150));
+  await t.pumpAndSettle();
+}
+
+/// Åpner hjulet i raden [label], ruller til valg nummer [index] og lagrer.
+Future<void> spin(WidgetTester t, String label, int index) async {
+  await t.tap(find.text(label));
+  await t.pumpAndSettle();
+  final wheel = t.widget<CupertinoPicker>(find.byType(CupertinoPicker));
+  wheel.scrollController!.jumpToItem(index);
+  await t.pumpAndSettle();
+  await t.tap(find.byTooltip('Ferdig'));
   await t.pumpAndSettle();
 }
 
@@ -248,7 +262,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Rediger øvelsene'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Helkropp dag 1').last);
+    await t.tap(find.byTooltip('Ferdig'));
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('Fjern øvelse').first);
     await t.pumpAndSettle();
@@ -272,8 +286,7 @@ void main() {
     await t.tap(find.text('Legg til øvelse'));
     await t.pumpAndSettle();
     expect(find.text('Knebøy'), findsOneWidget);
-    await t.tap(find.widgetWithText(ChoiceChip, 'Rygg'));
-    await t.pumpAndSettle();
+    await spin(t, 'Muskelgruppe', 1 + muscles.indexOf('Rygg'));
     expect(find.text('Knebøy'), findsNothing);
     expect(find.text('Markløft'), findsOneWidget);
     await t.enterText(find.byType(TextField), 'shrugs');
@@ -642,8 +655,7 @@ void main() {
     await t.pumpWidget(const App());
     await t.tap(find.text('Faste'));
     await t.pumpAndSettle();
-    await t.tap(find.text('18 timer'));
-    await t.pumpAndSettle();
+    await spin(t, 'Lengde', fastLengths.indexOf(18));
     await t.tap(find.text('Start fasten'));
     await t.pumpAndSettle();
     expect(find.text('av 18 timer'), findsOneWidget);
@@ -660,8 +672,7 @@ void main() {
     await t.pumpAndSettle();
     expect(store.fasting.start, isNull);
 
-    await t.tap(find.text('1 uke'));
-    await t.pumpAndSettle();
+    await spin(t, 'Lengde', fastLengths.indexOf(168));
     await t.ensureVisible(find.text('Start fasten'));
     await t.pumpAndSettle();
     await t.tap(find.text('Start fasten'));
@@ -777,5 +788,86 @@ void main() {
     await t.tap(find.text('Koble til'));
     await t.pumpAndSettle();
     expect(find.text('Lim inn hele nøkkelen, uten mellomrom.'), findsOneWidget);
+  });
+
+  testWidgets('temaet byttes i innstillinger og huskes', (t) async {
+    t.view.physicalSize = const Size(720, 1280);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const App());
+    Color? back() => Theme.of(t.element(find.byType(ListView).last))
+        .scaffoldBackgroundColor;
+    expect(back(), const Color(0xFF000000));
+    await t.tap(find.byTooltip('Innstillinger'));
+    await t.pumpAndSettle();
+    for (final theme in [...AppTheme.values.skip(1), AppTheme.glass]) {
+      await spin(t, 'Tema', theme.index);
+      expect(find.text(theme.label), findsOneWidget);
+      expect(back(), theme.palette.bg);
+    }
+    await spin(t, 'Tema', AppTheme.original.index);
+    // Avbryt endrer ingenting.
+    await t.tap(find.text('Tema'));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Avbryt'));
+    await t.pumpAndSettle();
+    await spin(t, 'Økter per uke', 4);
+    expect(store.weeklyGoal, 5);
+    await store.load();
+    expect(AppTheme.current, AppTheme.original);
+    final old = jsonDecode(store.export()) as Map..remove('theme');
+    expect(store.import(jsonEncode(old)), isTrue);
+    expect(AppTheme.current, AppTheme.original);
+  });
+
+  testWidgets('alle faner får plass i alle temaer på liten skjerm', (t) async {
+    t.view.physicalSize = const Size(720, 1280);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    await t.runAsync(loadFoods);
+    for (final theme in AppTheme.values) {
+      store.theme = theme.name;
+      await t.pumpWidget(App(key: ValueKey(theme)));
+      for (final tab in [
+        'Framgang', 'Vekt', 'Kosthold', 'Dagbok', 'Faste', 'Trening' //
+      ]) {
+        await t.tap(find.text(tab).last);
+        await t.pumpAndSettle();
+      }
+    }
+  });
+
+  testWidgets('målingene ligger under år og måned', (t) async {
+    t.view.physicalSize = const Size(400, 2400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    addTearDown(garmin.disconnect);
+    garmin
+      ..lastSync = DateTime.now()
+      ..list = [
+        Body(DateTime(2025, 11, 3), 90),
+        Body(DateTime(2026, 1, 5), 86),
+        Body(DateTime(2026, 3, 1), 84),
+        Body(DateTime(2026, 3, 9), 82),
+      ];
+    await t.pumpWidget(const MaterialApp(home: Scaffold(body: BodyPage(preview: true))));
+    await t.pumpAndSettle();
+    expect(find.text('2026'), findsOneWidget);
+    expect(find.text('2025'), findsOneWidget);
+    expect(find.text('Mars'), findsOneWidget);
+    expect(find.text('2 målinger, snitt 83 kg'), findsOneWidget);
+    expect(find.text('Mandag 9. mars'), findsOneWidget);
+    expect(find.text('Januar'), findsOneWidget);
+    expect(find.textContaining('5. januar'), findsNothing);
+    expect(find.text('November'), findsNothing);
+    await t.tap(find.text('Januar'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('5. januar'), findsOneWidget);
+    await t.tap(find.text('2025'));
+    await t.pumpAndSettle();
+    expect(find.text('November'), findsOneWidget);
+    await t.tap(find.text('2026'));
+    await t.pumpAndSettle();
+    expect(find.text('Mars'), findsNothing);
   });
 }

@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'glass.dart';
 import 'data.dart';
 import 'exercise_info.dart';
 import 'program.dart';
@@ -158,7 +160,7 @@ class _ElapsedState extends State<_Elapsed> {
   @override
   Widget build(BuildContext context) => Text(
       mmss(DateTime.now().difference(widget.start).inSeconds),
-      style: const TextStyle(
+      style: TextStyle(
           fontSize: 14, color: muted, fontFeatures: tabular));
 }
 
@@ -237,7 +239,7 @@ class _ExCard extends StatelessWidget {
             : kg != null
                 ? 'Du klarte alle settene sist. Prøv ${kgFmt(kg)} kg.'
                 : null;
-    const head = TextStyle(color: muted, fontSize: 13);
+    final head = TextStyle(color: muted, fontSize: 13);
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
@@ -250,24 +252,17 @@ class _ExCard extends StatelessWidget {
                 child: Text(ex.name,
                     style: const TextStyle(
                         fontSize: 17, fontWeight: FontWeight.w600))),
-            PopupMenuButton<String>(
-              tooltip: 'Valg for ${ex.name}',
-              onSelected: (v) {
-                switch (v) {
-                  case 'del':
-                    w.exs.remove(e);
-                  case 'minus':
-                    e.sets.removeLast();
-                }
+            MenuButton(tooltip: 'Valg for ${ex.name}', items: [
+              if (e.sets.length > 1)
+                MenuChoice('Fjern siste sett', CupertinoIcons.minus_circle, () {
+                  e.sets.removeLast();
+                  store.saveActive();
+                }),
+              MenuChoice('Fjern øvelsen', CupertinoIcons.trash, () {
+                w.exs.remove(e);
                 store.saveActive();
-              },
-              itemBuilder: (_) => [
-                if (e.sets.length > 1)
-                  const PopupMenuItem(
-                      value: 'minus', child: Text('Fjern siste sett')),
-                const PopupMenuItem(value: 'del', child: Text('Fjern øvelsen')),
-              ],
-            ),
+              }, destructive: true),
+            ]),
           ]),
           Text('Mål: ${e.target} ${ex.unit}, hvile ${mmss(e.rest)}',
               style: mutedText),
@@ -275,14 +270,14 @@ class _ExCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(hint,
-                  style: const TextStyle(color: good, fontSize: 14)),
+                  style: TextStyle(color: good, fontSize: 14)),
             ),
           const SizedBox(height: 10),
           Row(children: [
-            const SizedBox(width: 24, child: Text('#', style: head)),
-            const Expanded(flex: 4, child: Text('Forrige', style: head)),
+            SizedBox(width: 24, child: Text('#', style: head)),
+            Expanded(flex: 4, child: Text('Forrige', style: head)),
             if (ex.kind == Kind.vekt)
-              const Expanded(
+              Expanded(
                   flex: 3,
                   child: Text('Kg', style: head, textAlign: TextAlign.center)),
             Expanded(

@@ -23,7 +23,7 @@ class ExerciseThumb extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
             color: surface2, borderRadius: BorderRadius.circular(10)),
-        child: const Icon(Icons.fitness_center, color: muted),
+        child: Icon(Icons.fitness_center, color: muted),
       );
     }
     return Semantics(
@@ -85,7 +85,7 @@ void showExercise(BuildContext context, Exercise ex) {
               if (m.everkinetic)
                 'Tegning: Everkinetic (CC BY-SA 4.0), beskåret.',
             ].join('\n'),
-            style: const TextStyle(color: muted, fontSize: 12)),
+            style: TextStyle(color: muted, fontSize: 12)),
       ]),
     ),
   );

@@ -1,9 +1,11 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'data.dart';
 import 'fasting.dart';
 import 'garmin.dart';
+import 'glass.dart';
 import 'progress.dart';
 import 'ui.dart';
 
@@ -38,10 +40,17 @@ enum Metric {
   String fmt(double v) => '${num1(v)} $unit'.trim();
 }
 
-const _periods = {30: '1 md.', 90: '3 md.', 365: '1 år', 0: 'Alt'};
+const _periods = {
+  30: '1 måned',
+  90: '3 måneder',
+  365: '1 år',
+  0: 'Alt'
+};
 
 class BodyPage extends StatefulWidget {
-  const BodyPage({super.key});
+  /// Viser målingene uten kobling til Garmin, for tester.
+  final bool preview;
+  const BodyPage({super.key, this.preview = false});
   @override
   State<BodyPage> createState() => _BodyPageState();
 }
@@ -49,6 +58,9 @@ class BodyPage extends StatefulWidget {
 class _BodyPageState extends State<BodyPage> {
   Metric metric = Metric.weight;
   int days = 90;
+
+  /// År og måneder brukeren har åpnet eller lukket selv.
+  final toggled = <(int, int)>{};
 
   @override
   void initState() {
@@ -65,7 +77,7 @@ class _BodyPageState extends State<BodyPage> {
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: garmin,
       builder: (context, _) =>
-          garmin.connected ? _data(context) : const _Connect());
+          garmin.connected || widget.preview ? _data(context) : const _Connect());
 
   Widget _data(BuildContext context) {
     final all = garmin.list, now = DateTime.now();
@@ -81,6 +93,7 @@ class _BodyPageState extends State<BodyPage> {
         if (days == 0 || !b.time.isBefore(from))
           if (m.of(b) case final v?) (b.time, v)
     ];
+    final rows = _rows(all);
     return RefreshIndicator(
       onRefresh: garmin.sync,
       child: CustomScrollView(
@@ -103,26 +116,22 @@ class _BodyPageState extends State<BodyPage> {
                           tooltip: 'Hent nye målinger',
                           icon: const Icon(Icons.sync),
                           onPressed: garmin.sync),
-                    PopupMenuButton<String>(
-                      tooltip: 'Valg for Garmin',
-                      onSelected: (v) => switch (v) {
-                        'all' => garmin.sync(all: true),
-                        'key' => _changeKey(context),
-                        _ => _disconnect(context),
-                      },
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(
-                            value: 'all', child: Text('Hent alt på nytt')),
-                        PopupMenuItem(value: 'key', child: Text('Bytt nøkkel')),
-                        PopupMenuItem(
-                            value: 'off', child: Text('Koble fra Garmin')),
-                      ],
-                    ),
+                    MenuButton(tooltip: 'Valg for Garmin', items: [
+                      MenuChoice(
+                          'Hent alt på nytt',
+                          CupertinoIcons.arrow_2_circlepath,
+                          () => garmin.sync(all: true)),
+                      MenuChoice('Bytt nøkkel', CupertinoIcons.lock,
+                          () => _changeKey(context)),
+                      MenuChoice('Koble fra Garmin', CupertinoIcons.xmark_circle,
+                          () => _disconnect(context),
+                          destructive: true),
+                    ]),
                   ])),
               if (garmin.error case final e?)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(e, style: const TextStyle(color: danger)),
+                  child: Text(e, style: TextStyle(color: danger)),
                 ),
               if (last == null)
                 Text(
@@ -150,14 +159,11 @@ class _BodyPageState extends State<BodyPage> {
                     ),
                   ),
                 Heading(m.label),
-                Wrap(spacing: 8, children: [
-                  for (final MapEntry(:key, :value) in _periods.entries)
-                    ChoiceChip(
-                        label: Text(value),
-                        showCheckmark: false,
-                        selected: days == key,
-                        onSelected: (_) => setState(() => days = key)),
-                ]),
+                WheelField(
+                    label: 'Periode',
+                    options: _periods,
+                    value: days,
+                    onChanged: (v) => setState(() => days = v)),
                 const SizedBox(height: 16),
                 if (points.length > 1) ...[
                   Text(_change(m, points), style: mutedText),
@@ -168,7 +174,7 @@ class _BodyPageState extends State<BodyPage> {
                       unit: m.unit,
                       minStep: m.step),
                 ] else
-                  const Text(
+                  Text(
                       'Grafen trenger minst to målinger i perioden. Velg en lengre periode.',
                       style: mutedText),
                 Heading('Alle målinger (${all.length})'),
@@ -176,30 +182,10 @@ class _BodyPageState extends State<BodyPage> {
             ]),
           ),
           SliverList.builder(
-            itemCount: all.length,
-            itemBuilder: (context, i) {
-              final b = all[all.length - 1 - i];
-              return ListTile(
-                title: Text(
-                    '${cap(dayFmt(b.time))}${b.time.year == now.year ? '' : ' ${b.time.year}'}'),
-                subtitle: Text(
-                    [
-                      for (final x in Metric.values.skip(1))
-                        if (x.of(b) case final v?)
-                          '${x == Metric.bmi ? x.label : x.label.toLowerCase()} ${x.fmt(v)}'
-                    ].join(', '),
-                    style: mutedText),
-                trailing: Text(Metric.weight.fmt(b.weight),
-                    style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        fontFeatures: tabular)),
-              );
-            },
-          ),
-          const SliverToBoxAdapter(
+              itemCount: rows.length, itemBuilder: (_, i) => rows[i]),
+          SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(16, 16, 16, 32),
+              padding: EdgeInsets.fromLTRB(16, 16, 16, 32 + bottomInset(context)),
               child: Text(
                   'Fra Garmin Connect. Fett, muskler, vann og bein er anslag som svinger med væske og tidspunkt. Se på utviklingen over tid, og vei deg til samme tid på dagen.',
                   style: TextStyle(color: muted, fontSize: 12)),
@@ -209,6 +195,72 @@ class _BodyPageState extends State<BodyPage> {
       ),
     );
   }
+
+  /// Målingene under år og måned, nyeste først. Siste år og måned er åpne.
+  List<Widget> _rows(List<Body> all) {
+    final years = <int, Map<int, List<Body>>>{};
+    for (final b in all.reversed) {
+      ((years[b.time.year] ??= {})[b.time.month] ??= []).add(b);
+    }
+    Widget group((int, int) key, bool first, String text, List<Body> list) {
+      final open = first != toggled.contains(key), year = key.$2 == 0;
+      final mean = list.fold(0.0, (a, b) => a + b.weight) / list.length;
+      return Semantics(
+        expanded: open,
+        child: ListTile(
+          contentPadding: EdgeInsets.only(left: year ? 16 : 28, right: 16),
+          title: Text(text,
+              style: TextStyle(
+                  fontSize: year ? 20 : 16,
+                  fontWeight: year ? FontWeight.w700 : FontWeight.w600)),
+          subtitle: Text(
+              '${list.length == 1 ? '1 måling' : '${list.length} målinger'}, snitt ${Metric.weight.fmt(mean)}',
+              style: mutedText),
+          trailing: AnimatedRotation(
+              turns: open ? .25 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: Icon(CupertinoIcons.chevron_forward,
+                  size: 18, color: muted)),
+          onTap: () => setState(() =>
+              toggled.contains(key) ? toggled.remove(key) : toggled.add(key)),
+        ),
+      );
+    }
+
+    bool isOpen((int, int) key, bool first) => first != toggled.contains(key);
+    return [
+      for (final (i, MapEntry(key: year, value: months))
+          in years.entries.indexed) ...[
+        group((year, 0), i == 0, '$year',
+            [for (final m in months.values) ...m]),
+        if (isOpen((year, 0), i == 0))
+          for (final (j, MapEntry(key: month, value: list))
+              in months.entries.indexed) ...[
+            group((year, month), i == 0 && j == 0,
+                cap(monthFmt(DateTime(year, month)).split(' ').first), list),
+            if (isOpen((year, month), i == 0 && j == 0))
+              for (final b in list) _measurement(b),
+          ],
+      ],
+    ];
+  }
+
+  Widget _measurement(Body b) => ListTile(
+        contentPadding: const EdgeInsets.only(left: 40, right: 16),
+        title: Text(cap(dayFmt(b.time))),
+        subtitle: Text(
+            [
+              for (final x in Metric.values.skip(1))
+                if (x.of(b) case final v?)
+                  '${x == Metric.bmi ? x.label : x.label.toLowerCase()} ${x.fmt(v)}'
+            ].join(', '),
+            style: mutedText),
+        trailing: Text(Metric.weight.fmt(b.weight),
+            style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                fontFeatures: tabular)),
+      );
 
   String _change(Metric m, List<(DateTime, double)> p) {
     final d = p.last.$2 - p.first.$2;
@@ -225,7 +277,7 @@ class _BodyPageState extends State<BodyPage> {
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
             side: x == selected
-                ? const BorderSide(color: accent, width: 2)
+                ? BorderSide(color: accent, width: 2)
                 : BorderSide.none),
         child: InkWell(
           onTap: () => setState(() => metric = x),
@@ -309,7 +361,7 @@ class _ConnectState extends State<_Connect> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
         children: [
           const Heading('Koble til Garmin-vekten'),
-          const Text(
+          Text(
               'Garmin Index S2 sender målingene til Garmin Connect. Appen henter dem derfra med en personlig nøkkel som du lager selv.',
               style: mutedText),
           const SizedBox(height: 16),
@@ -363,7 +415,7 @@ class _ConnectState extends State<_Connect> {
               onPressed: busy ? null : _go,
               child: Text(busy ? 'Kobler til …' : 'Koble til')),
           const SizedBox(height: 16),
-          const Text(
+          Text(
               'Nøkkelen gir lesetilgang til helsedataene dine i Garmin. Den lagres bare på denne telefonen, sendes bare til Garmin og er ikke med i sikkerhetskopien. Ikke del den med noen. Du kan slette den i Garmin Connect når som helst.',
               style: mutedText),
         ],

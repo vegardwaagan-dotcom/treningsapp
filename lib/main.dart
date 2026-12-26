@@ -1,3 +1,6 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoSlidingSegmentedControl;
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'body.dart';
@@ -7,6 +10,7 @@ import 'diary.dart';
 import 'fasting.dart';
 import 'food.dart';
 import 'garmin.dart';
+import 'glass.dart';
 import 'history.dart';
 import 'home.dart';
 import 'progress.dart';
@@ -17,22 +21,69 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await store.load();
   await garmin.load();
+  await loadGlass();
   if (const bool.fromEnvironment('DEMO')) seedDemo();
   runApp(const App());
   checkQuietly();
 }
 
-class App extends StatelessWidget {
+class App extends StatefulWidget {
   const App({super.key});
+  @override
+  State<App> createState() => _AppState();
+}
+
+class _AppState extends State<App> {
+  late var shown = AppTheme.current;
+  late var data = buildTheme(shown.palette);
+
+  @override
+  void initState() {
+    super.initState();
+    store.addListener(_check);
+  }
+
+  @override
+  void dispose() {
+    store.removeListener(_check);
+    super.dispose();
+  }
+
+  void _check() {
+    if (shown == AppTheme.current) return;
+    setState(() {
+      shown = AppTheme.current;
+      data = buildTheme(shown.palette);
+    });
+    // Fargene leses rett fra temaet, så alt som vises må bygges på nytt.
+    void rebuild(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(rebuild);
+    }
+
+    (context as Element).visitChildren(rebuild);
+  }
+
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'Treningsappen',
         debugShowCheckedModeBanner: false,
-        theme: theme,
-        builder: (_, child) => StoreScope(child: child!),
+        theme: data,
+        scrollBehavior: const AppScroll(),
+        builder: (_, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+            value: systemBars, child: StoreScope(child: child!)),
         home: const Shell(),
       );
 }
+
+const _tabs = [
+  (Icons.fitness_center, 'Trening'),
+  (Icons.show_chart, 'Framgang'),
+  (Icons.monitor_weight_outlined, 'Vekt'),
+  (Icons.restaurant, 'Kosthold'),
+  (Icons.donut_large, 'Dagbok'),
+  (Icons.hourglass_bottom, 'Faste'),
+];
 
 class Shell extends StatefulWidget {
   const Shell({super.key});
@@ -60,25 +111,21 @@ class _ShellState extends State<Shell> {
               _ => const FastingPage(),
             },
           ),
-          bottomNavigationBar: NavigationBar(
-            backgroundColor: surface,
-            selectedIndex: tab,
-            onDestinationSelected: (i) => setState(() => tab = i),
-            destinations: const [
-              NavigationDestination(
-                  icon: Icon(Icons.fitness_center), label: 'Trening'),
-              NavigationDestination(
-                  icon: Icon(Icons.show_chart), label: 'Framgang'),
-              NavigationDestination(
-                  icon: Icon(Icons.monitor_weight_outlined), label: 'Vekt'),
-              NavigationDestination(
-                  icon: Icon(Icons.restaurant), label: 'Kosthold'),
-              NavigationDestination(
-                  icon: Icon(Icons.donut_large), label: 'Dagbok'),
-              NavigationDestination(
-                  icon: Icon(Icons.hourglass_bottom), label: 'Faste'),
-            ],
-          ),
+          extendBody: palette.glass,
+          bottomNavigationBar: palette.glass
+              ? GlassTabBar(
+                  index: tab,
+                  onChanged: (i) => setState(() => tab = i),
+                  tabs: _tabs)
+              : NavigationBar(
+                  backgroundColor: surface,
+                  selectedIndex: tab,
+                  onDestinationSelected: (i) => setState(() => tab = i),
+                  destinations: [
+                    for (final (icon, label) in _tabs)
+                      NavigationDestination(icon: Icon(icon), label: label),
+                  ],
+                ),
         ),
       );
 }
@@ -98,14 +145,26 @@ class _ResultsPageState extends State<ResultsPage> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: SizedBox(
             width: double.infinity,
-            child: SegmentedButton<bool>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: false, label: Text('Grafer')),
-                ButtonSegment(value: true, label: Text('Historikk')),
-              ],
-              selected: {history},
-              onSelectionChanged: (v) => setState(() => history = v.first),
+            child: CupertinoSlidingSegmentedControl<bool>(
+              backgroundColor: surface2,
+              thumbColor: palette.brightness == Brightness.light
+                  ? surface
+                  : palette.outline,
+              children: {
+                for (final (value, text) in const [
+                  (false, 'Grafer'),
+                  (true, 'Historikk')
+                ])
+                  value: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(text,
+                          style: TextStyle(
+                              color: ink,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600))),
+              },
+              groupValue: history,
+              onValueChanged: (v) => setState(() => history = v!),
             ),
           ),
         ),

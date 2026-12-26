@@ -69,10 +69,12 @@ class _DiaryPageState extends State<DiaryPage> {
     final (salt, noSalt) = sums[Nutrient.salt]!;
     return Scaffold(
       bottomNavigationBar: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 8 + bottomInset(context)),
         child: Row(children: [
           Expanded(
             child: FilledButton.tonalIcon(
+                style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8)),
                 onPressed: () => scanFood(context, day: day),
                 icon: const Icon(Icons.qr_code_scanner),
                 label: const Text('Skann')),
@@ -80,6 +82,8 @@ class _DiaryPageState extends State<DiaryPage> {
           const SizedBox(width: 12),
           Expanded(
             child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8)),
                 onPressed: () => Navigator.push(context,
                     MaterialPageRoute(builder: (_) => AddFoodPage(day))),
                 icon: const Icon(Icons.add),
@@ -123,7 +127,7 @@ class _DiaryPageState extends State<DiaryPage> {
                   Text(thousands(kcal),
                       style: const TextStyle(
                           fontSize: 34, fontWeight: FontWeight.w700)),
-                  const Text('kcal', style: mutedText),
+                  Text('kcal', style: mutedText),
                 ]),
               ),
             ),
@@ -155,7 +159,7 @@ class _DiaryPageState extends State<DiaryPage> {
             ]),
           ),
         const SizedBox(height: 4),
-        const Text('Sirkelen viser fordelingen i gram.',
+        Text('Sirkelen viser fordelingen i gram.',
             style: TextStyle(color: muted, fontSize: 12)),
         const SizedBox(height: 16),
         Card(
@@ -196,7 +200,7 @@ class _DiaryPageState extends State<DiaryPage> {
           ),
         const Heading('Dette har du spist'),
         if (eaten.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
             child: Text('Ingenting er lagt inn denne dagen.', style: mutedText),
           ),
@@ -314,7 +318,7 @@ class _AddFoodPageState extends State<AddFoodPage> {
             itemBuilder: (context, i) {
               if (i == hits.length) {
                 return ListTile(
-                  leading: const Icon(Icons.add, color: accent),
+                  leading: Icon(Icons.add, color: accent),
                   title: Text(query.isEmpty
                       ? 'Lag en egen matvare'
                       : 'Lag «$query» som egen matvare'),

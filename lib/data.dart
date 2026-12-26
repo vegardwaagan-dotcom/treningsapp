@@ -652,6 +652,9 @@ class Store extends ChangeNotifier {
   List<Exercise> custom = [];
   List<Workout> history = []; // eldste først
   int weeklyGoal = 3;
+
+  /// Navnet på en AppTheme.
+  String theme = 'glass';
   Workout? active;
   Plan? plan;
   List<Food> foods = []; // skannede matvarer, etter navn
@@ -680,6 +683,7 @@ class Store extends ChangeNotifier {
     eaten = [];
     fasting = Fasting();
     weeklyGoal = 3;
+    theme = 'glass';
     final raw = _prefs.getString('data');
     if (raw != null) {
       try {
@@ -724,6 +728,7 @@ class Store extends ChangeNotifier {
     plan = pl;
     history = h..sort((a, b) => a.start.compareTo(b.start));
     weeklyGoal = g.clamp(1, 7);
+    if (j['theme'] case final String t) theme = t;
   }
 
   String export() => jsonEncode({
@@ -732,6 +737,7 @@ class Store extends ChangeNotifier {
         'custom': custom,
         'history': history,
         'goal': weeklyGoal,
+        'theme': theme,
         'plan': plan,
         'foods': foods,
         'eaten': eaten,

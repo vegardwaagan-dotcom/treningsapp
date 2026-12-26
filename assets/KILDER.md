@@ -408,3 +408,8 @@ Endret: et utvalg av næringsstoffene, samlet i hovedgrupper.
 
 Slås opp i Open Food Facts, https://world.openfoodfacts.org
 Lisens ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+
+## Skrift
+
+Inter, © The Inter Project Authors, https://github.com/rsms/inter
+Lisens SIL Open Font License 1.1: assets/font/OFL.txt

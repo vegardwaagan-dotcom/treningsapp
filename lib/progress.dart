@@ -104,8 +104,15 @@ class Chart extends StatefulWidget {
   final List<(DateTime, double)> points;
   final String unit;
   final bool bars;
+
+  /// Minste trinn på aksen.
+  final double minStep;
   const Chart(
-      {super.key, required this.points, required this.unit, this.bars = false});
+      {super.key,
+      required this.points,
+      required this.unit,
+      this.bars = false,
+      this.minStep = 1});
   @override
   State<Chart> createState() => _ChartState();
 }
@@ -114,7 +121,7 @@ class _ChartState extends State<Chart> {
   int? hit;
 
   void _touch(double x, double width) {
-    final g = _Geo(widget.points, widget.bars, Size(width, 200));
+    final g = _Geo(widget.points, widget.bars, Size(width, 200), widget.minStep);
     var b = 0;
     for (var i = 1; i < widget.points.length; i++) {
       if ((g.x(i) - x).abs() < (g.x(b) - x).abs()) b = i;
@@ -128,7 +135,7 @@ class _ChartState extends State<Chart> {
     final p = widget.points[i];
     final v = widget.unit == 'kg' && widget.bars ? thousands(p.$2) : num1(p.$2);
     final label =
-        '${widget.bars ? 'Uka fra ' : ''}${shortDate(p.$1)}: $v ${widget.unit}';
+        '${widget.bars ? 'Uka fra ' : ''}${_date(widget.points, p.$1)}: $v ${widget.unit}'.trim();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(label,
           style: const TextStyle(
@@ -143,13 +150,19 @@ class _ChartState extends State<Chart> {
             label: 'Graf. $label',
             child: CustomPaint(
                 size: Size(c.maxWidth, 200),
-                painter: _Painter(widget.points, widget.bars, i)),
+                painter: _Painter(widget.points, widget.bars, i, widget.minStep)),
           ),
         ),
       ),
     ]);
   }
 }
+
+/// Tar med årstallet når grafen går over lang tid.
+String _date(List<(DateTime, double)> p, DateTime d) =>
+    p.last.$1.difference(p.first.$1).inDays > 330
+        ? '${shortDate(d)} ${d.year}'
+        : shortDate(d);
 
 class _Geo {
   final List<(DateTime, double)> p;
@@ -158,15 +171,15 @@ class _Geo {
   late final double lo, hi, step;
   static const left = 48.0, bottom = 24.0, top = 8.0, right = 12.0;
 
-  _Geo(this.p, this.bars, this.size) {
+  _Geo(this.p, this.bars, this.size, double minStep) {
     final vs = p.map((e) => e.$2);
     final mx = vs.reduce(max), mn = bars ? 0.0 : vs.reduce(min);
-    final span = max(mx - mn, bars ? 1.0 : 4.0);
+    final span = max(mx - mn, bars ? 1.0 : 4.0 * minStep);
     // Runde aksetrinn: 1, 2 eller 5 ganger en tierpotens.
     final raw = span / 3;
     final mag = pow(10, (log(raw) / ln10).floor()).toDouble();
     final f = raw / mag;
-    step = max((f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * mag, 1);
+    step = max((f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * mag, minStep);
     lo = (mn / step).floor() * step;
     final h = (mx / step).ceil() * step;
     hi = h > lo ? h : lo + step;
@@ -188,11 +201,12 @@ class _Painter extends CustomPainter {
   final List<(DateTime, double)> p;
   final bool bars;
   final int hit;
-  _Painter(this.p, this.bars, this.hit);
+  final double minStep;
+  _Painter(this.p, this.bars, this.hit, this.minStep);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final g = _Geo(p, bars, size);
+    final g = _Geo(p, bars, size, minStep);
     void text(String s, Offset at, {double align = 0}) {
       final t = TextPainter(
           text: TextSpan(
@@ -208,7 +222,7 @@ class _Painter extends CustomPainter {
     for (var v = g.lo; v <= g.hi + g.step / 2; v += g.step) {
       canvas.drawLine(Offset(_Geo.left, g.y(v)),
           Offset(size.width - _Geo.right, g.y(v)), grid);
-      text(thousands(v), Offset(_Geo.left - 8, g.y(v) - 8), align: 1);
+      text(minStep < 1 ? num1(v) : thousands(v), Offset(_Geo.left - 8, g.y(v) - 8), align: 1);
     }
 
     final ty = size.height - _Geo.bottom + 7;
@@ -230,8 +244,8 @@ class _Painter extends CustomPainter {
       return;
     }
 
-    text(shortDate(p.first.$1), Offset(_Geo.left, ty));
-    text(shortDate(p.last.$1), Offset(size.width - _Geo.right, ty), align: 1);
+    text(_date(p, p.first.$1), Offset(_Geo.left, ty));
+    text(_date(p, p.last.$1), Offset(size.width - _Geo.right, ty), align: 1);
     final hx = g.x(hit);
     canvas.drawLine(Offset(hx, _Geo.top),
         Offset(hx, size.height - _Geo.bottom), Paint()..color = muted);

@@ -880,6 +880,9 @@ class Store extends ChangeNotifier {
   /// Målet fra kalkulatoren. Null når det ikke er i bruk.
   Needs? needs;
 
+  /// Retter brukeren har byttet på ukemenyen, etter dag og måltid.
+  Map<String, String> swaps = {};
+
   List<Eaten> eaten = []; // matdagboka, i den rekkefølgen den ble ført
 
   Fasting fasting = Fasting();
@@ -903,6 +906,7 @@ class Store extends ChangeNotifier {
     foods = [];
     eaten = [];
     needs = null;
+    swaps = {};
     fasting = Fasting();
     weeklyGoal = 3;
     weekReset = null;
@@ -967,6 +971,7 @@ class Store extends ChangeNotifier {
     trainDays = {for (final d in j['trainDays'] ?? const []) d as int};
     trainAt = j['trainAt'] ?? 17 * 60;
     reportReminder = j['reportReminder'] != false;
+    swaps = Map<String, String>.from(j['swaps'] ?? const {});
     needs = j['needs'] == null ? null : Needs.fromJson(j['needs']);
     programs = p;
     foods = f;
@@ -996,6 +1001,7 @@ class Store extends ChangeNotifier {
         'foods': foods,
         'eaten': eaten,
         'needs': ?needs,
+        if (swaps.isNotEmpty) 'swaps': swaps,
         'fasting': fasting,
         'notes': notes,
         'bars': bars,

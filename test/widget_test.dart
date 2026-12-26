@@ -10,6 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:treningsapp/body.dart';
 import 'package:treningsapp/ryp.dart';
 import 'package:treningsapp/interval.dart';
+import 'package:treningsapp/menu.dart';
+import 'package:treningsapp/menu_page.dart';
 import 'package:treningsapp/needs.dart';
 import 'package:treningsapp/next.dart';
 import 'package:treningsapp/plates.dart';
@@ -1844,6 +1846,101 @@ void main() {
       await t.pumpAndSettle();
       await store.load();
       expect(store.needs, isNull);
+    });
+  });
+
+  group('Ukemeny', () {
+    late Map<String, Food> foods;
+    setUpAll(() {
+      final t = FoodTable.parse(File('assets/mat.json').readAsStringSync());
+      foods = {for (final f in t.foods) f.name: f};
+    });
+
+    test('alle matvarer finnes og har tall', () {
+      for (final d in dishes) {
+        for (final p in d.parts) {
+          final f = foods[p.food];
+          expect(f, isNotNull, reason: p.food);
+          expect([f!.kcal, f.protein, f.carbs, f.fat], everyElement(isNotNull),
+              reason: p.food);
+        }
+      }
+      expect({for (final d in dishes) (d.slot, d.name)}.length, dishes.length);
+    });
+
+    test('treffer målet hele året', () {
+      for (final n in [
+        null,
+        const Needs(height: 180, ownWeight: 90),
+        const Needs(male: false, height: 165, ownWeight: 60),
+        const Needs(height: 180, ownWeight: 120, pace: 2000),
+        const Needs(height: 180, ownWeight: 80, aim: Aim.muscle),
+        const Needs(
+            height: 190, ownWeight: 90, aim: Aim.up, active: Active.very),
+      ]) {
+        for (var i = 0; i < 366; i++) {
+          final m = menuFor(DateTime(2027, 1, 1 + i), foods, n);
+          expect(m.map((m) => m.dish.slot), Slot.values);
+          expect(m.fold(0.0, (a, m) => a + m.kcal) / (n?.kcal ?? standardKcal),
+              closeTo(1, .12));
+          expect(
+              m.fold(0.0, (a, m) => a + m.protein) /
+                  (n?.protein ?? standardProtein),
+              greaterThan(.75));
+        }
+      }
+    });
+
+    test('neste uke har andre middager', () {
+      List<String> week(int from) => [
+            for (var i = 0; i < 7; i++)
+              dishFor(DateTime(2027, 3, from + i), Slot.dinner).name
+          ];
+      expect(week(1).toSet().length, 7);
+      expect(week(1).toSet().intersection(week(8).toSet()), isEmpty);
+    });
+
+    testWidgets('bla, bytt rett og legg i dagboka', (t) async {
+      t.view.physicalSize = const Size(360, 3000);
+      t.view.devicePixelRatio = 1;
+      t.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      await t.runAsync(loadFoods);
+      await t.pumpWidget(const App());
+      await go(t, 'Mat', 'Dagbok');
+      await t.tap(find.text('Ukemeny'));
+      await t.pumpAndSettle();
+      expect(find.text('Denne uka'), findsOneWidget);
+      final first = dishFor(today(), Slot.dinner).name;
+      await t.tap(find.text(first));
+      await t.pumpAndSettle();
+      final all = [for (final d in dishes) if (d.slot == Slot.dinner) d.name];
+      final to = (all.indexOf(first) + 5) % all.length;
+      await t.tap(find.text('Bytt rett'));
+      await t.pumpAndSettle();
+      await t.tap(find.text(all[to]));
+      await t.pumpAndSettle();
+      expect(find.text(all[to]), findsOneWidget);
+      await store.load();
+      expect(dishFor(today(), Slot.dinner).name, all[to]);
+      final meal = menuFor(today(), foods, null)[3];
+      await t.tap(find.text('Legg i dagboka'));
+      await t.pumpAndSettle();
+      expect(store.eaten.length, meal.servings.length);
+      expect(
+          store.eaten.fold<double>(
+              0, (a, e) => a + e.food.kcal! * e.grams / 100),
+          closeTo(meal.kcal, .01));
+      // Dager som kommer kan ikke legges i dagboka.
+      await t.tap(find.byTooltip('Neste uke'));
+      await t.pumpAndSettle();
+      expect(find.text('Neste uke'), findsOneWidget);
+      final next = today().add(Duration(days: 8 - today().weekday, hours: 2));
+      await t.tap(find.text(dishFor(next, Slot.lunch).name));
+      await t.pumpAndSettle();
+      expect(find.byType(MealPage), findsOneWidget);
+      expect(find.text('Legg i dagboka'), findsNothing);
     });
   });
 

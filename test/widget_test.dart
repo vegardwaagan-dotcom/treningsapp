@@ -189,6 +189,29 @@ void main() {
     expect(store.programs.first.items.first.exId, 'kneboy');
   });
 
+  test('øvelsene har unike id-er og navn, og kjente muskelgrupper', () {
+    expect({for (final e in builtIn) e.id}.length, builtIn.length);
+    expect({for (final e in builtIn) e.name}.length, builtIn.length);
+    expect({for (final e in builtIn) e.muscle}, muscles.toSet());
+    expect(media.keys.toSet(), {for (final e in builtIn) e.id});
+  });
+
+  testWidgets('filter på muskelgruppe', (t) async {
+    await t.pumpWidget(const App());
+    await t.tap(find.text('Nytt'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Legg til øvelse'));
+    await t.pumpAndSettle();
+    expect(find.text('Knebøy'), findsOneWidget);
+    await t.tap(find.widgetWithText(ChoiceChip, 'Rygg'));
+    await t.pumpAndSettle();
+    expect(find.text('Knebøy'), findsNothing);
+    expect(find.text('Markløft'), findsOneWidget);
+    await t.enterText(find.byType(TextField), 'shrugs');
+    await t.pumpAndSettle();
+    expect(find.textContaining('Shrugs'), findsNWidgets(3));
+  });
+
   test('alle innebygde øvelser har bilder som finnes', () {
     for (final e in builtIn) {
       final m = media[e.id];

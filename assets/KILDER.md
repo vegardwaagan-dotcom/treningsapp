@@ -5,73 +5,215 @@ https://creativecommons.org/licenses/by-sa/4.0/
 Bearbeidede versjoner i denne mappa deles med samme lisens.
 
 ## Video (assets/clip)
-Laget av Goulart, hentet fra https://wger.de. Klippet til 7 sekunder, forminsket og uten lyd.
-Stillbildene hipthrust_1 og facepull_1 er tatt fra de samme videoene.
+Laget av Goulart, hentet fra https://wger.de. Klippet til 6–7 sekunder, forminsket og uten lyd.
+Stillbilder for øvelser som ikke har tegning, er tatt fra de samme videoene.
 
+- abduktor: https://wger.de/media/exercise-video/1748/a98aa4e6-59be-44f0-83a6-f389e7395d8a.mp4
+- adduktor: https://wger.de/media/exercise-video/12/a79a9c84-d84f-4152-a8f1-8c524343f0c3.mp4
+- altcurl: https://wger.de/media/exercise-video/1192/83e33344-7543-4e0f-81b4-43990d38e7f3.mp4
 - beinpress: https://wger.de/media/exercise-video/371/ead7ed04-41e9-46f2-86c4-72694229ba72.mp4
 - benk: https://wger.de/media/exercise-video/73/636fc5a2-b156-4de7-9c1a-6f9ff8a74ccb.MP4
+- benk_manual: https://wger.de/media/exercise-video/75/9b11376f-ba10-4e74-b43d-fd22a077e960.mp4
 - bicepscurl: https://wger.de/media/exercise-video/92/4b2bd6aa-6104-48c1-a7db-4a333dc2aff0.mp4
+- bulgarsk: https://wger.de/media/exercise-video/1706/b49070e3-e460-4ad5-be17-fbcaa13ba6e9.mp4
 - dips: https://wger.de/media/exercise-video/194/7bd969ea-a602-420b-ab92-607388f2f91b.mp4
 - facepull: https://wger.de/media/exercise-video/222/8cce1853-e034-4953-8c41-0ba52b4442e7.mp4
 - flies: https://wger.de/media/exercise-video/238/8b5935a2-0cfb-4579-9e8f-40b6218d1d25.MP4
+- flies_bakmaskin: https://wger.de/media/exercise-video/1775/4e40061f-6f69-4ba0-9938-af7081180401.mp4
+- flies_omvendt: https://wger.de/media/exercise-video/82/9f73d70f-3a98-4217-8721-1497b033e224.mp4
 - fransk: https://wger.de/media/exercise-video/246/0f5dd0d2-6c1e-4482-bdd5-6d4532e2e64d.mp4
+- fransk_manual: https://wger.de/media/exercise-video/245/dc3e5939-7f95-44a1-8329-a62941d04a84.MP4
 - frontboy: https://wger.de/media/exercise-video/257/2a94a916-5508-41d7-8a6f-d98baf3f085e.mp4
+- fronthev: https://wger.de/media/exercise-video/256/c45375e3-e0a6-4d1b-ac0d-0364c97e399f.mp4
+- hacksquat: https://wger.de/media/exercise-video/1414/c2928ee4-f89a-458c-aa44-eadc36049a17.mp4
 - hammercurl: https://wger.de/media/exercise-video/272/90caa959-13da-4620-94cb-d99212158bb8.mp4
 - hipthrust: https://wger.de/media/exercise-video/294/c6cf78b8-25b8-4afe-854b-6d29af10fcc9.mp4
+- kabelcurl: https://wger.de/media/exercise-video/95/8294680f-3e56-4947-af14-9d66645dd8e2.MP4
 - kabelroing: https://wger.de/media/exercise-video/1117/164a6d0d-dacf-44f3-81f1-8e74a35b0300.mp4
 - kneboy: https://wger.de/media/exercise-video/615/4a49b327-60a9-4e14-838f-42146a0f8c47.mp4
 - legcurl: https://wger.de/media/exercise-video/366/b230ec0b-1c08-4578-9d27-7e7fd5ff6392.mp4
+- legcurl_ligg: https://wger.de/media/exercise-video/365/61c8c988-2a61-4254-b992-52f68b822eff.mp4
+- legcurl_staa: https://wger.de/media/exercise-video/367/514f8af8-876e-43c5-9b44-54c984d94f88.mp4
+- manualpress: https://wger.de/media/exercise-video/567/f8d771f9-492f-4743-a45d-747a3ef735ae.mp4
 - manualroing: https://wger.de/media/exercise-video/81/e77555c7-8165-44c9-904d-2007471d8232.mp4
+- manualroing_to: https://wger.de/media/exercise-video/2669/812acc12-bc73-4fed-b00f-732c43dcf369.mp4
 - markloft: https://wger.de/media/exercise-video/184/264851ae-0fa3-4ff8-9f55-4208c7fe1f2d.mp4
+- maskinpress: https://wger.de/media/exercise-video/543/73d2d156-0e3d-4a2b-8849-a3365863e83a.mp4
+- maskinroing: https://wger.de/media/exercise-video/1725/c0b21805-f0f8-4d42-8e09-595b6232c3e7.mp4
 - nedtrekk: https://wger.de/media/exercise-video/355/f4e760e3-bc34-4aa1-a1b4-650a07338377.mp4
+- opptrekk: https://wger.de/media/exercise-video/693/135c4611-8779-416e-9162-9f436b9dd094.mp4
+- pendlay: https://wger.de/media/exercise-video/448/00aeec11-15ff-4ce0-a880-b0f411632987.mp4
+- preacher: https://wger.de/media/exercise-video/465/be212721-5167-4a2f-9a16-70d8a8c5aec7.mp4
+- preacher_manual: https://wger.de/media/exercise-video/584/b9e771b9-0a63-4157-9aa2-6c3ccbeccfc3.mp4
+- pullover: https://wger.de/media/exercise-video/161/3d9b72f6-22da-49f1-93eb-3d09ba7070e4.mp4
 - pullups: https://wger.de/media/exercise-video/475/11ab2a25-ca6b-481f-9161-1043c17e2534.mp4
 - rdl: https://wger.de/media/exercise-video/507/b683ff23-5eb7-4631-bd82-12ca7cd61165.mp4
 - roing: https://wger.de/media/exercise-video/83/087194df-3359-4137-a902-9f8d20a79d1f.mp4
+- shrugs_manual: https://wger.de/media/exercise-video/572/06aa0297-4619-45d5-bc25-90cce4979d1a.mp4
 - sidehev: https://wger.de/media/exercise-video/348/db747ec0-6f38-4735-a0e4-5e5048a7536c.mp4
+- sidehev_kabel: https://wger.de/media/exercise-video/349/c4f0a4e3-fac5-427e-952e-32f68f759730.mp4
+- sidehev_maskin: https://wger.de/media/exercise-video/1744/252137db-e041-426c-8445-dc1278283e1d.mp4
 - skrabenk: https://wger.de/media/exercise-video/537/e8987644-a057-43e4-a404-b9794dfe23ad.mp4
+- skrabenk_stang: https://wger.de/media/exercise-video/538/1add5513-4c51-49d1-affe-e8ccfc6a4526.mp4
 - skulderpress: https://wger.de/media/exercise-video/566/7e0d9484-1226-486c-9c57-990fac0e258a.mp4
+- staapress: https://wger.de/media/exercise-video/687/736a5e12-013b-4fdc-a053-c855757f706d.mp4
+- stangcurl: https://wger.de/media/exercise-video/91/116bd377-03f1-4cbb-b766-0e7b71fedc77.mp4
+- strakpress: https://wger.de/media/exercise-video/1726/5225e2d2-7491-46d6-8fe4-935dadee9342.mp4
+- sumomark: https://wger.de/media/exercise-video/630/f5e3c55a-d660-446d-90ae-692b07cfaec0.mp4
 - tahev: https://wger.de/media/exercise-video/622/53776e4d-a2f3-4042-b3c1-b0f2be2d99af.mp4
+- tahev_sitt: https://wger.de/media/exercise-video/590/aced4d22-1d08-49a0-90e8-09b2c07b7f00.mp4
+- taucurl: https://wger.de/media/exercise-video/275/aa8b1e86-f7ab-45c1-8bc7-19275b47cacb.mp4
 - triceps: https://wger.de/media/exercise-video/660/be6eded8-0bbb-4590-8240-07fc3f1fee36.MP4
+- triceps_kabel: https://wger.de/media/exercise-video/1513/fd300c18-73e5-4441-a863-833e5bde49a2.MP4
+- triceps_kick: https://wger.de/media/exercise-video/655/ccc244f4-5963-40f0-9135-b215c3b173cb.mp4
+- triceps_over: https://wger.de/media/exercise-video/211/12fa59a1-5578-4b5c-bb23-f71bc98afa09.MP4
+- triceps_tau: https://wger.de/media/exercise-video/1900/007caf9d-6be0-4e9e-8b72-577a666d23e5.MP4
 - utfall: https://wger.de/media/exercise-video/205/93b5f6bd-bddc-4a47-9a7c-f1be45c52b1c.mp4
+- utfall_gaa: https://wger.de/media/exercise-video/206/bbf28534-6771-4bb3-934a-e8a7cb7961b8.mp4
+- utfall_stang: https://wger.de/media/exercise-video/46/2c48bf6f-e1ba-406c-9a5e-48707abcf4c5.mp4
 
 ## Tegninger (assets/ex)
 Laget av Everkinetic (Greg Priday), https://github.com/everkinetic/data. Beskåret og satt på felles lerret.
 
+- abduktor: 0156
+- adduktor: 0157
+- altcurl: 0223
+- ballinntrekk: 0296
+- beinhev_ligg: 0021
 - beinpress: 0127
+- beinpress_smal: 0143
 - benk: 0042
+- benk_bred: 0082
+- benk_manual: 0055
+- benk_smith: 0078
+- benkdips: 0162
 - bicepscurl: 0224
+- boksboy: 0133
+- bredboy: 0160
+- brystpress: 0066
+- chins: 0090
+- crunch_ball: 0295
+- crunch_decline: 0292
+- crunch_kabel: 0288
+- crunch_omvendt: 0287
+- crunch_skra: 0289
+- crunches: 0291
+- curl_omvendt: 0257
+- decline: 0051
+- decline_manual: 0052
 - dips: 0054
+- dragcurl: 0222
+- ettarmspress: 0038
+- ezcurl: 0226
 - flies: 0056
+- flies_bakkabel: 0017
+- flies_kabel: 0057
+- flies_omvendt: 0032
+- flies_skra: 0062
+- flutter: 0116
 - fransk: 0183
+- fransk_manual: 0184
 - frontboy: 0138
+- fronthev: 0033
+- goodmorning: 0101
+- hacksquat: 0123
+- hammerbenk: 0059
 - hammercurl: 0227
+- invertert: 0086
+- kabelcurl: 0212
+- kabelkryss: 0048
 - kabelroing: 0025
 - kneboy: 0122
+- konsentrasjon: 0220
 - legcurl: 0119
+- legcurl_ligg: 0117
+- legcurl_staa: 0120
 - legext: 0142
+- manualboy: 0130
+- manualmark: 0107
 - manualroing: 0024
 - markloft: 0099
 - nedtrekk: 0093
+- nedtrekk_under: 0095
+- nedtrekk_v: 0096
+- opptrekk: 0014
+- opptrekk_kabel: 0015
+- opptrekk_manual: 0016
+- overheadboy: 0151
+- preacher: 0239
+- preacher_manual: 0237
+- preacher_maskin: 0236
+- pullover: 0079
 - pullups: 0087
+- pullups_bred: 0091
 - pushups: 0077
+- pushups_ball: 0076
+- pushups_hoy: 0075
+- pushups_smal: 0188
 - rdl: 0118
 - roing: 0028
+- roing_under: 0026
+- rollout: 0286
 - rygghev: 0103
+- rygghev_ball: 0104
+- setekick: 0112
 - seteloft: 0109
+- shrugs_kabel: 0009
+- shrugs_manual: 0005
+- shrugs_stang: 0030
+- sideboy: 0294
 - sidehev: 0018
 - sideplanke: 0113
+- sissy: 0158
+- sittcurl: 0243
 - skrabenk: 0061
+- skrabenk_stang: 0043
+- skracurl: 0214
 - skulderpress: 0004
+- smalbenk: 0049
+- smithboy: 0124
+- smithmark: 0100
+- spidercurl: 0245
+- splittboy: 0132
+- stangcurl: 0211
+- stepup: 0137
+- stepup_stang: 0134
+- strakpress: 0092
+- sumoboy: 0152
+- superman: 0105
+- sykkelcrunch: 0284
 - tahev: 0282
+- tahev_ett: 0276
+- tahev_press: 0273
+- tahev_sitt: 0279
+- tahev_stang: 0281
+- tatepress: 0203
+- taucurl: 0216
+- tbar: 0029
 - triceps: 0205
+- triceps_kick: 0204
+- triceps_maskin: 0210
+- triceps_over: 0198
+- triceps_tau: 0206
+- triceps_under: 0189
 - utfall: 0115
+- utfall_bak: 0129
+- utfall_gaa: 0121
+- utfall_side: 0131
+- utfall_stang: 0114
+- zercher: 0161
+- zottman: 0251
 
 ## Laget til appen (tool/figures.py)
 
 - beinhev
 - burpees
+- fuglhund
+- hoyekne
 - kneboy_kropp
+- kneboyhopp
 - mountain
 - planke
 - situps
 - utfall_kropp
+- veggsitt

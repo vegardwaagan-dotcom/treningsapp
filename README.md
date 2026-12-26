@@ -5,7 +5,7 @@ Styrketreningslogg for Android på norsk. Virker uten nett og uten konto.
 - Ferdige programmer og egne programmer, blant annet helkropp tre dager i uka
 - 8-ukersprogram: starttest på 10 reps, og arbeidsvekt for 3 × 12 regnes ut (minus 15 %)
 - Hviletimer som varsler når skjermen er låst
-- Video og tegninger av øvelsene
+- Rundt 150 øvelser med video eller tegning
 - Historikk, rekorder og grafer
 
 ## Installere

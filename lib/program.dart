@@ -217,6 +217,7 @@ class PickerPage extends StatefulWidget {
 
 class _PickerPageState extends State<PickerPage> {
   String q = '';
+  String? muscle; // null viser alle
 
   Future<void> _new() async {
     final e = await showDialog<Exercise>(
@@ -230,6 +231,7 @@ class _PickerPageState extends State<PickerPage> {
   @override
   Widget build(BuildContext context) {
     final hits = store.exercises
+        .where((e) => muscle == null || e.muscle == muscle)
         .where((e) =>
             e.name.toLowerCase().contains(q.trim().toLowerCase()) ||
             e.muscle.toLowerCase().contains(q.trim().toLowerCase()))
@@ -242,8 +244,34 @@ class _PickerPageState extends State<PickerPage> {
               hintText: 'Søk etter øvelse eller muskel',
               border: InputBorder.none),
         ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(56),
+          child: SizedBox(
+            height: 56,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: [
+                for (final m in <String?>[null, ...muscles])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Center(
+                      child: ChoiceChip(
+                        label: Text(m ?? 'Alle'),
+                        showCheckmark: false,
+                        selected: muscle == m,
+                        onSelected: (_) => setState(() => muscle = m),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
       ),
       body: ListView(
+        // Ny nøkkel gir ny liste, så den starter øverst når filteret endres.
+        key: ValueKey(muscle),
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           ListTile(

@@ -3,6 +3,7 @@ import subprocess, sys, os
 INK = '#333'
 STAND = dict(head=(150,38), sh=(150,70), hip=(150,122), arm=[(149,97),(154,123)], leg=[(152,160),(149,195),(166,198)])
 HIGH = dict(head=(239,124), sh=(210,140), hip=(160,154), arm=[(211,168),(213,196)], leg=[(124,170),(90,186),(90,199)])
+DOG = dict(head=(221,137), sh=(192,148), hip=(140,152), arm=[(192,172),(192,196)], leg=[(140,190),(104,194),(94,200)])
 F = {
  'kneboy_kropp': [STAND, dict(head=(171,83), sh=(157,112), hip=(133,158), arm=[(184,117),(210,113)], leg=[(170,165),(150,196),(167,198)])],
  'utfall_kropp': [STAND, dict(head=(150,74), sh=(150,106), hip=(150,158), arm=[(149,133),(154,158)],
@@ -18,7 +19,12 @@ F = {
       dict(head=(208,116), sh=(180,136), hip=(138,162), arm=[(188,166),(196,196)], leg=[(174,170),(150,196),(167,198)]),
       HIGH,
       dict(head=(150,22), sh=(150,54), hip=(150,106), arm=[(160,28),(162,0)], leg=[(151,144),(147,178),(154,192)])],
+ 'veggsitt': [dict(head=(134,74), sh=(134,106), hip=(134,158), arm=[(142,132),(162,150)], leg=[(172,158),(172,196),(189,198)], wall=1)],
+ 'hoyekne': [dict(STAND, arm=[(141,96),(164,86)], leg=[(186,114),(184,150),(198,157)], far=STAND['leg']),
+             dict(STAND, arm=[(158,96),(182,88)], far=[(186,114),(184,150),(198,157)])],
+ 'fuglhund': [dict(DOG), dict(DOG, arm=[(219,143),(247,137)], leg=[(102,150),(66,148),(63,160)], far=DOG['leg'], fararm=DOG['arm'])],
 }
+F['knebøyhopp'.replace('ø','o')] = [F['kneboy_kropp'][1], F['burpees'][3]]
 def limb(pts, w):
     d = 'M' + 'L'.join(f'{x},{y}' for x, y in pts)
     a = 'fill="none" stroke-linecap="round" stroke-linejoin="round"'
@@ -28,7 +34,9 @@ def draw(p):
     far = p.get('far', p['leg'])
     s = f'<path d="M50,206H270" stroke="#bbb" stroke-width="2"/>'
     if p.get('bar'): s = f'<path d="M110,10H200" stroke="{INK}" stroke-width="5" stroke-linecap="round"/>'
+    if p.get('wall'): s += f'<path d="M118,40V206" stroke="{INK}" stroke-width="4"/>'
     s += leg(p, far)
+    if p.get('fararm'): s += limb([p['sh'], *p['fararm']], 9)
     s += limb([p['sh'], *p['arm']], 9) if p.get('bar') else ''
     s += limb([p['sh'], p['hip']], 24)
     s += leg(p, p['leg'])

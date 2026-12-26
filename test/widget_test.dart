@@ -9,9 +9,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:treningsapp/body.dart';
 import 'package:treningsapp/ryp.dart';
 import 'package:treningsapp/interval.dart';
+import 'package:treningsapp/next.dart';
 import 'package:treningsapp/plates.dart';
 import 'package:treningsapp/report.dart';
 import 'package:treningsapp/round.dart';
+import 'package:treningsapp/backup.dart';
 import 'package:treningsapp/data.dart';
 import 'package:treningsapp/diary.dart';
 import 'package:treningsapp/fasting.dart';
@@ -1606,6 +1608,128 @@ void main() {
       await t.pumpAndSettle();
       await store.load();
       expect(store.reportReminder, isFalse);
+    });
+  });
+
+  group('Telefonen', () {
+    final now = DateTime(2026, 12, 28, 12); // mandag
+
+    test('påminnelser på treningsdagene', () {
+      expect(trainReminders(now), isEmpty);
+      store.setTraining(days: {1, 4}, at: 16 * 60 + 30);
+      var r = trainReminders(now);
+      expect(r.length, 16);
+      expect(r.first.at, DateTime(2026, 12, 28, 16, 30));
+      expect(r[1].at, DateTime(2026, 12, 31, 16, 30));
+      expect(r.first.text, 'Klar for en økt?');
+      // Har man trent i dag, kommer den neste først torsdag.
+      store.addWorkout(Workout('Økt', DateTime(2026, 12, 28, 8), [],
+          end: DateTime(2026, 12, 28, 9)));
+      r = trainReminders(now);
+      expect(r.first.at, DateTime(2026, 12, 31, 16, 30));
+      // Stille i hvileuka.
+      store.createRyp(Ryp.grunn);
+      expect(trainReminders(now).first.text,
+          'Neste økt er RYP Grunnprogrammet, uke 1.');
+      store.plan!
+        ..done = 18
+        ..ended = DateTime(2026, 12, 28, 9);
+      expect(trainReminders(now).first.at, DateTime(2027, 1, 4, 16, 30));
+    });
+
+    test('valgte dager lagres', () async {
+      store.setTraining(days: {2, 6}, at: 400);
+      await store.load();
+      expect((store.trainDays, store.trainAt).toString(), '({2, 6}, 400)');
+    });
+
+    test('teksten på widgeten', () {
+      expect(widgetText(now)['button'], 'Åpne');
+      store.createRyp(Ryp.grunn);
+      store.plan!.done = 7;
+      expect(widgetText(now), {
+        'title': 'RYP Grunnprogrammet',
+        'text': 'Uke 3, økt 2 av 3',
+        'button': 'Start'
+      });
+      store.startPlanWorkout();
+      expect(widgetText(now)['button'], 'Fortsett');
+      store.discardWorkout();
+      store.plan!
+        ..done = 18
+        ..ended = DateTime(2026, 12, 27);
+      expect(widgetText(now)['text'], 'Til 3. jan');
+      expect(widgetText(DateTime(2027, 1, 5))['text'], 'Velg en økt');
+    });
+
+    testWidgets('kopien lagres når den skal, og feil vises', (t) async {
+      t.view.physicalSize = const Size(360, 3600);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      const channel = MethodChannel('treningsapp/native');
+      final written = <Map>[];
+      var fail = false;
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel,
+          (call) async {
+        switch (call.method) {
+          case 'pickFolder':
+            return {'uri': 'content://mappe', 'name': 'Kopier'};
+          case 'writeBackup':
+            if (fail) throw PlatformException(code: 'fil');
+            written.add(call.arguments as Map);
+        }
+        return null;
+      });
+      addTearDown(() => t.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null));
+      await backup.load();
+      await backup.runIfDue();
+      expect(written, isEmpty);
+
+      await t.pumpWidget(const App());
+      await t.tap(find.byTooltip('Innstillinger'));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text('Velg mappe'));
+      await t.tap(find.text('Velg mappe'));
+      await t.pumpAndSettle();
+      expect(find.text('Mappe: Kopier'), findsOneWidget);
+      expect(find.textContaining('Sist lagret i dag'), findsOneWidget);
+      expect(written.single['name'],
+          matches(r'^Treningsappen-\d{4}-\d{2}-\d{2}\.json$'));
+      expect(store.import(written.single['text']), isTrue);
+
+      // Ikke på nytt før det er gått en uke.
+      await backup.runIfDue();
+      expect(written.length, 1);
+      final last = backup.last!;
+      expect(backup.due(last.add(const Duration(days: 6))), isFalse);
+      expect(backup.due(last.add(const Duration(days: 7))), isTrue);
+
+      fail = true;
+      await t.ensureVisible(find.text('Lagre en kopi nå'));
+      await t.tap(find.text('Lagre en kopi nå'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Velg mappen på nytt'), findsOneWidget);
+      expect(backup.last, last);
+
+      // Uleselige data skal aldri bli en kopi.
+      fail = false;
+      store.unreadable = true;
+      await backup.run();
+      expect(written.length, 1);
+      store.unreadable = false;
+
+      await t.ensureVisible(find.text('Torsdag'));
+      await t.tap(find.text('Torsdag'));
+      await t.pumpAndSettle();
+      expect(store.trainDays, {4});
+      expect(find.text('17:00'), findsOneWidget);
+      await t.ensureVisible(find.text('Slå av'));
+      await t.tap(find.text('Slå av'));
+      await t.pumpAndSettle();
+      await backup.load();
+      expect(backup.on, isFalse);
+      await t.pumpWidget(const SizedBox());
     });
   });
 

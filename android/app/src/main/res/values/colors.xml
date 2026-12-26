@@ -1,4 +1,9 @@
 <resources>
     <color name="ic_bg">#FF7A45</color>
     <color name="launch_bg">#121211</color>
+    <color name="widget_back">#FFFFFF</color>
+    <color name="widget_ink">#000000</color>
+    <color name="widget_muted">#4A4A50</color>
+    <color name="widget_accent">#0062CC</color>
+    <color name="widget_on_accent">#FFFFFF</color>
 </resources>

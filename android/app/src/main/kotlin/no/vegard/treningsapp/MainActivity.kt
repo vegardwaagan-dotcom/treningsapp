@@ -29,6 +29,8 @@ class MainActivity : FlutterActivity() {
         @Volatile var visible = false
 
         private const val ASK_INSTALL = 7
+        private const val PICK_FOLDER = 8
+        private const val PICK_FILE = 9
 
         var current: WeakReference<MainActivity>? = null
     }
@@ -80,6 +82,40 @@ class MainActivity : FlutterActivity() {
         if (requestCode == ASK_INSTALL) {
             permissionReply?.success(canInstall())
             permissionReply = null
+        }
+        if (requestCode == PICK_FOLDER || requestCode == PICK_FILE) {
+            val reply = pickReply ?: return
+            pickReply = null
+            val uri = data?.data
+            if (resultCode != RESULT_OK || uri == null) return reply.success(null)
+            background(reply) {
+                if (requestCode == PICK_FOLDER) Backup.keep(applicationContext, uri)
+                else Backup.read(applicationContext, uri)
+            }
+        }
+    }
+
+    private var pickReply: MethodChannel.Result? = null
+
+    /** Filer kan ligge i skyen, så de leses og skrives utenfor hovedtråden. */
+    private fun background(reply: MethodChannel.Result, work: () -> Any?) {
+        thread {
+            val r = runCatching(work)
+            runOnUiThread {
+                r.fold({ reply.success(it) }, { reply.error("fil", it.message, null) })
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun pick(reply: MethodChannel.Result, code: Int, intent: Intent) {
+        pickReply?.success(null)
+        pickReply = reply
+        try {
+            startActivityForResult(intent, code)
+        } catch (e: android.content.ActivityNotFoundException) {
+            pickReply = null
+            reply.error("fil", e.message, null)
         }
     }
 
@@ -152,6 +188,27 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "opened" -> result.success(opened())
+                    "widget" -> {
+                        NextWidget.set(applicationContext, call.arguments as String)
+                        result.success(null)
+                    }
+                    "pinWidget" -> result.success(NextWidget.pin(applicationContext))
+                    "pickFolder" -> pick(result, PICK_FOLDER,
+                        // Den øverste mappen kan ikke velges, så start i Dokumenter.
+                        Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).putExtra(
+                            "android.provider.extra.INITIAL_URI",
+                            android.provider.DocumentsContract.buildDocumentUri(
+                                "com.android.externalstorage.documents", "primary:Documents")))
+                    "pickFile" -> pick(result, PICK_FILE,
+                        Intent(Intent.ACTION_OPEN_DOCUMENT)
+                            .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"))
+                    "writeBackup" -> background(result) {
+                        Backup.write(applicationContext,
+                            Uri.parse(call.argument<String>("uri")),
+                            call.argument<String>("name")!!, call.argument<String>("text")!!,
+                            call.argument<Int>("keep")!!)
+                        null
+                    }
                     "restDone" -> {
                         if (visible) signal()
                         result.success(null)

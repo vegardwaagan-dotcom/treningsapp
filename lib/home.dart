@@ -36,6 +36,16 @@ Future<void> _start(BuildContext context, VoidCallback start) async {
   if (context.mounted) openWorkout(context);
 }
 
+/// Fra widgeten: fortsetter økta som er i gang, eller starter neste i
+/// programmet. Uten program blir man på forsiden.
+void openNext(BuildContext context) {
+  final p = store.plan;
+  if (store.active == null && p != null && !p.finished) {
+    store.startPlanWorkout();
+  }
+  if (store.active != null) openWorkout(context);
+}
+
 class _ActiveCard extends StatelessWidget {
   const _ActiveCard();
   @override

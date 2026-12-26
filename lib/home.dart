@@ -1,9 +1,11 @@
-import 'package:flutter/services.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import 'data.dart';
+import 'glass.dart';
 import 'plan.dart';
 import 'program.dart';
+import 'settings.dart';
 import 'ui.dart';
 import 'update.dart';
 import 'workout.dart';
@@ -31,31 +33,18 @@ class HomePage extends StatelessWidget {
     StoreScope.watch(context);
     final active = store.active;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + bottomInset(context)),
       children: [
         Row(children: [
           Expanded(
               child: Text(cap(dayFmt(DateTime.now())),
                   style: const TextStyle(
                       fontSize: 24, fontWeight: FontWeight.w700))),
-          PopupMenuButton<String>(
-            tooltip: 'Meny',
-            onSelected: (v) => switch (v) {
-              'goal' => _goal(context),
-              'export' => _export(context),
-              'update' => checkFromMenu(context),
-              _ => _import(context),
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'goal', child: Text('Endre ukesmål')),
-              PopupMenuItem(
-                  value: 'export', child: Text('Kopier sikkerhetskopi')),
-              PopupMenuItem(
-                  value: 'import', child: Text('Hent inn sikkerhetskopi')),
-              PopupMenuItem(
-                  value: 'update', child: Text('Se etter oppdatering')),
-            ],
-          ),
+          GlassButton(
+              icon: CupertinoIcons.gear_alt,
+              tooltip: 'Innstillinger',
+              onPressed: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const SettingsPage()))),
         ]),
         const SizedBox(height: 8),
         const UpdateCard(),
@@ -130,57 +119,6 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  void _goal(BuildContext context) => showDialog(
-        context: context,
-        builder: (_) => SimpleDialog(
-          title: const Text('Økter per uke'),
-          children: [
-            for (var n = 1; n <= 7; n++)
-              ListTile(
-                title: Text(n == 1 ? '1 økt' : '$n økter'),
-                trailing: n == store.weeklyGoal
-                    ? const Icon(Icons.check, color: accent)
-                    : null,
-                onTap: () {
-                  store.weeklyGoal = n;
-                  store.save();
-                  Navigator.pop(context);
-                },
-              ),
-          ],
-        ),
-      );
-
-  Future<void> _export(BuildContext context) async {
-    await Clipboard.setData(ClipboardData(text: store.export()));
-    if (context.mounted) {
-      toast(context, 'Kopiert. Lim den inn i et notat eller en e-post.');
-    }
-  }
-
-  Future<void> _import(BuildContext context) async {
-    final raw = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
-    if (!context.mounted) return;
-    if (raw == null || !raw.trimLeft().startsWith('{')) {
-      return toast(context,
-          'Fant ingen sikkerhetskopi. Kopier teksten først, og prøv igjen.');
-    }
-    if (await confirm(
-        context,
-        'Erstatte alt i appen?',
-        'Programmer og historikk byttes ut med sikkerhetskopien på utklippstavlen.',
-        'Erstatt',
-        destructive: true)) {
-      final ok = store.import(raw);
-      if (context.mounted) {
-        toast(
-            context,
-            ok
-                ? 'Sikkerhetskopien er hentet inn.'
-                : 'Teksten er ikke en gyldig sikkerhetskopi. Ingenting er endret.');
-      }
-    }
-  }
 }
 
 class _Week extends StatelessWidget {
@@ -222,7 +160,7 @@ class _Week extends StatelessWidget {
                           : null,
                     ),
                     child: days.contains(d)
-                        ? const Icon(Icons.check, size: 20, color: onAccent)
+                        ? Icon(Icons.check, size: 20, color: onAccent)
                         : null,
                   ),
                   const SizedBox(height: 6),

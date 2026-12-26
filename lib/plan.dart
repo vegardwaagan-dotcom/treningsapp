@@ -1,6 +1,8 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'glass.dart';
 import 'data.dart';
 import 'exercise_info.dart';
 import 'program.dart';
@@ -28,22 +30,9 @@ class PlanCard extends StatelessWidget {
   }
 
   Future<void> _edit(BuildContext context, Plan p) async {
-    final day = await showDialog<Program>(
-      context: context,
-      builder: (c) => SimpleDialog(
-        title: const Text('Hvilken dag vil du endre?'),
-        children: [
-          for (final d in p.days)
-            ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-              title: Text(d.name),
-              subtitle: Text(d.items.map((i) => store.ex(i.exId).name).join(', '),
-                  style: mutedText),
-              onTap: () => Navigator.pop(c, d),
-            ),
-        ],
-      ),
-    );
+    final picked = await pickWheel(context, 'Hvilken dag vil du endre?',
+        {for (final d in p.days) d: d.name}, p.days.first);
+    final day = picked?.first;
     if (day != null && context.mounted) {
       editProgram(context, day, inPlan: true);
     }
@@ -82,19 +71,15 @@ class PlanCard extends StatelessWidget {
           Row(children: [
             Expanded(
                 child: Text('Uke ${p.week} av ${Plan.weeks}', style: titleText)),
-            PopupMenuButton<String>(
-              tooltip: 'Valg for 8-ukersprogrammet',
-              onSelected: (v) => switch (v) {
-                'test' => openTest(context),
-                'edit' => _edit(context, p),
-                _ => _end(context),
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'edit', child: Text('Rediger øvelsene')),
-                PopupMenuItem(value: 'test', child: Text('Åpne starttesten')),
-                PopupMenuItem(value: 'end', child: Text('Avslutt programmet')),
-              ],
-            ),
+            MenuButton(tooltip: 'Valg for 8-ukersprogrammet', items: [
+              MenuChoice('Rediger øvelsene', CupertinoIcons.pencil,
+                  () => _edit(context, p)),
+              MenuChoice('Åpne starttesten', CupertinoIcons.timer,
+                  () => openTest(context)),
+              MenuChoice('Avslutt programmet', CupertinoIcons.xmark_circle,
+                  () => _end(context),
+                  destructive: true),
+            ]),
           ]),
           Padding(
             padding: const EdgeInsets.only(right: 10),
@@ -188,14 +173,11 @@ class _PlanSetupPageState extends State<PlanSetupPage> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
           children: [
             const Heading('Økter per uke'),
-            SegmentedButton<int>(
-              segments: [
-                for (var n = 2; n <= 5; n++)
-                  ButtonSegment(value: n, label: Text('$n'))
-              ],
-              selected: {perWeek},
-              onSelectionChanged: (v) => setState(() => perWeek = v.first),
-            ),
+            WheelField(
+                label: 'Antall',
+                options: {for (var n = 2; n <= 5; n++) n: '$n økter'},
+                value: perWeek,
+                onChanged: (v) => setState(() => perWeek = v)),
             const SizedBox(height: 8),
             Text('${perWeek * Plan.weeks} økter til sammen. Ukesmålet ditt settes til $perWeek.',
                 style: mutedText),
@@ -212,7 +194,7 @@ class _PlanSetupPageState extends State<PlanSetupPage> {
                     () => v! ? chosen.add(p.id) : chosen.remove(p.id)),
               ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
                 'Øvelser med vekter blir 3 × 12. Øvelser uten vekter beholder målet fra programmet. Du kan endre øvelsene når som helst.',
                 style: mutedText),
           ],
@@ -232,17 +214,17 @@ class TestPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
-          const Text(
+          Text(
               'Varm opp, og øk vekten til du finner den du klarer maks 10 ganger med god teknikk. '
               'Hvil 2–3 minutter mellom forsøkene. Skriv inn vekten, så trekker appen fra 15 %.',
               style: mutedText),
           const SizedBox(height: 8),
-          const Text(
+          Text(
               'Vekten legges inn på øvelsen i programmene dine. Når du klarer alle settene, øker den med omtrent 2,5 % neste uke, eller med én rep når økningen er for liten til å lastes på. '
               'Målet i uke 8 er å løfte omtrent 10-repsvekten din 12 ganger.',
               style: mutedText),
           const SizedBox(height: 8),
-          const Text('Alt lagres underveis, så du kan ta testen over flere dager.',
+          Text('Alt lagres underveis, så du kan ta testen over flere dager.',
               style: mutedText),
           const SizedBox(height: 16),
           for (final e in p.weightExercises)

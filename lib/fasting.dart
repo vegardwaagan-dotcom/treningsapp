@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'glass.dart';
 import 'data.dart';
 import 'diary.dart';
 import 'food.dart';
@@ -205,18 +206,7 @@ class _FastingPageState extends State<FastingPage> {
   }
 
   Future<void> _changeStart(DateTime start) async {
-    final t = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(start),
-      helpText: 'Når begynte du?',
-      cancelText: 'Avbryt',
-      confirmText: 'Lagre',
-      hourLabelText: 'Time',
-      minuteLabelText: 'Minutt',
-      builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-          child: child!),
-    );
+    final t = await pickTime(context, 'Når begynte du?', start);
     if (t == null) return;
     final now = DateTime.now();
     var s = DateTime(now.year, now.month, now.day, t.hour, t.minute);
@@ -235,7 +225,7 @@ class _FastingPageState extends State<FastingPage> {
     final (salt, _) = sumOf(
         store.eaten.where((e) => e.day == today()), Nutrient.salt.of);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 32 + bottomInset(context)),
       children: [
         const Heading('Faste'),
         ..._clock(f, now),
@@ -258,14 +248,15 @@ class _FastingPageState extends State<FastingPage> {
                         : () => store.changeFasting((f) => f.drink(ml))),
             ]),
             const SizedBox(height: 8),
-            const Text(
+            Text(
                 'Vann, kullsyrevann, svart kaffe og te uten sukker passer under faste. '
                 'Voksne trenger omtrent 2 liter (kvinner) eller 2,5 liter (menn) i døgnet. '
                 'Noe kommer vanligvis fra maten. Drikk mer når du trener eller det er varmt.',
                 style: mutedText),
             const SizedBox(height: 8),
-            _Choices(
-                label: 'Mål',
+            WheelField(
+                label: 'Mål for dagen',
+                      inCard: true,
                 options: const {2000: '2 liter', 2500: '2,5 liter'},
                 value: f.goal,
                 onChanged: (v) => store.changeFasting((f) => f.goal = v)),
@@ -295,8 +286,9 @@ class _FastingPageState extends State<FastingPage> {
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _Choices(
+                  WheelField(
                       label: 'Drikke',
+                      inCard: true,
                       options: const {
                         0: 'Av',
                         1: 'Hver time',
@@ -307,8 +299,9 @@ class _FastingPageState extends State<FastingPage> {
                       onChanged: (v) =>
                           store.changeFasting((f) => f.drinkEvery = v)),
                   const SizedBox(height: 8),
-                  _Choices(
+                  WheelField(
                       label: 'Salt',
+                      inCard: true,
                       options: {
                         false: 'Av',
                         true: long ? 'Hver dag' : 'Halvveis i fasten'
@@ -317,21 +310,21 @@ class _FastingPageState extends State<FastingPage> {
                       onChanged: (v) =>
                           store.changeFasting((f) => f.saltReminder = v)),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                       'Du varsles mens fasten pågår, men ikke mellom kl. 22 og 07. Når fasten er ferdig, får du alltid beskjed.',
                       style: mutedText),
                 ]),
           ),
         ),
         const Heading('Når du ikke bør faste'),
-        const Text(
+        Text(
             'Ikke fast hvis du er gravid, ammer, er under 18 år, er undervektig, eller har eller har hatt en spiseforstyrrelse. '
             'Snakk med legen først hvis du har diabetes, hjerte- eller nyresykdom, høyt blodtrykk eller bruker faste medisiner. '
             'Faster over et døgn bør avklares med lege, og fra tre døgn bør legen følge deg opp. '
             'Avslutt fasten hvis du føler deg dårlig. Ring 113 ved besvimelse, brystsmerter, forvirring eller hjertebank som ikke gir seg.',
             style: mutedText),
         const SizedBox(height: 12),
-        const Text(
+        Text(
             'Drikke: EFSA. Salt: Helsedirektoratet. Mat etter lang faste: NICE. Rådene er generelle og erstatter ikke lege.',
             style: TextStyle(color: muted, fontSize: 12)),
       ],
@@ -342,8 +335,8 @@ class _FastingPageState extends State<FastingPage> {
     final start = f.start;
     if (start == null) {
       return [
-        _Choices(
-            label: 'Hvor lenge vil du faste?',
+        WheelField(
+            label: 'Lengde',
             options: {for (final h in fastLengths) h: lengthFmt(h)},
             value: f.hours,
             onChanged: (v) => store.changeFasting((f) => f.hours = v)),
@@ -440,30 +433,4 @@ class _Box extends StatelessWidget {
           ]),
         ),
       );
-}
-
-class _Choices<T> extends StatelessWidget {
-  final String label;
-  final Map<T, String> options;
-  final T value;
-  final ValueChanged<T> onChanged;
-  const _Choices(
-      {required this.label,
-      required this.options,
-      required this.value,
-      required this.onChanged});
-  @override
-  Widget build(BuildContext context) =>
-      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 4),
-        Wrap(spacing: 8, runSpacing: 4, children: [
-          for (final MapEntry(:key, value: text) in options.entries)
-            ChoiceChip(
-                label: Text(text),
-                showCheckmark: false,
-                selected: key == value,
-                onSelected: (_) => onChanged(key)),
-        ]),
-      ]);
 }

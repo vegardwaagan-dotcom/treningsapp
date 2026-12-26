@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'glass.dart';
 import 'data.dart';
 import 'exercise_info.dart';
 import 'ui.dart';
@@ -139,10 +140,10 @@ class _ProgramPageState extends State<ProgramPage> {
                               tooltip: 'Fjern øvelse',
                               onPressed: () =>
                                   _change(() => p.items.removeAt(n)),
-                              icon: const Icon(Icons.close, color: muted)),
+                              icon: Icon(Icons.close, color: muted)),
                           ReorderableDragStartListener(
                               index: n,
-                              child: const Padding(
+                              child: Padding(
                                   padding: EdgeInsets.all(12),
                                   child:
                                       Icon(Icons.drag_handle, color: muted))),
@@ -185,7 +186,7 @@ class _Stepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Expanded(
         child: Column(children: [
-          Text(label, style: const TextStyle(color: muted, fontSize: 13)),
+          Text(label, style: TextStyle(color: muted, fontSize: 13)),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(children: [
@@ -246,26 +247,13 @@ class _PickerPageState extends State<PickerPage> {
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(56),
-          child: SizedBox(
-            height: 56,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                for (final m in <String?>[null, ...muscles])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Center(
-                      child: ChoiceChip(
-                        label: Text(m ?? 'Alle'),
-                        showCheckmark: false,
-                        selected: muscle == m,
-                        onSelected: (_) => setState(() => muscle = m),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+            child: WheelField<String?>(
+                label: 'Muskelgruppe',
+                options: {null: 'Alle', for (final m in muscles) m: m},
+                value: muscle,
+                onChanged: (m) => setState(() => muscle = m)),
           ),
         ),
       ),
@@ -275,7 +263,7 @@ class _PickerPageState extends State<PickerPage> {
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           ListTile(
-              leading: const Icon(Icons.add, color: accent),
+              leading: Icon(Icons.add, color: accent),
               title: const Text('Lag en ny øvelse'),
               onTap: _new),
           for (final m in muscles)
@@ -283,7 +271,7 @@ class _PickerPageState extends State<PickerPage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                 child: Text(m,
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: muted, fontWeight: FontWeight.w600)),
               ),
               for (final e in hits.where((e) => e.muscle == m))
@@ -326,26 +314,23 @@ class _NewExerciseState extends State<_NewExercise> {
               textCapitalization: TextCapitalization.sentences,
               onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(labelText: 'Navn')),
-          const SizedBox(height: 16),
-          DropdownButtonFormField<String>(
-            initialValue: muscle,
-            decoration: const InputDecoration(labelText: 'Muskelgruppe'),
-            items: [
-              for (final m in muscles) DropdownMenuItem(value: m, child: Text(m))
-            ],
-            onChanged: (v) => muscle = v!,
-          ),
-          const SizedBox(height: 16),
-          DropdownButtonFormField<Kind>(
-            initialValue: kind,
-            decoration: const InputDecoration(labelText: 'Måles i'),
-            items: const [
-              DropdownMenuItem(value: Kind.vekt, child: Text('Kilo og reps')),
-              DropdownMenuItem(value: Kind.kropp, child: Text('Bare reps')),
-              DropdownMenuItem(value: Kind.tid, child: Text('Sekunder')),
-            ],
-            onChanged: (v) => kind = v!,
-          ),
+          const SizedBox(height: 8),
+          WheelField(
+              label: 'Muskelgruppe',
+              inCard: true,
+              options: {for (final m in muscles) m: m},
+              value: muscle,
+              onChanged: (v) => setState(() => muscle = v)),
+          WheelField(
+              label: 'Måles i',
+              inCard: true,
+              options: const {
+                Kind.vekt: 'Kilo og reps',
+                Kind.kropp: 'Bare reps',
+                Kind.tid: 'Sekunder',
+              },
+              value: kind,
+              onChanged: (v) => setState(() => kind = v)),
         ]),
         actions: [
           TextButton(

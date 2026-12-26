@@ -11,6 +11,7 @@ Styrketreningslogg for Android på norsk. Virker uten konto, og alt unntatt opps
 - Matdagbok: før det du spiser, og se protein, karbohydrat, fett, fiber og salt i en sirkel
 - Faste fra 12 timer til en uke, med råd om drikke og salt og påminnelser underveis
 - Vekt, fettprosent, muskler, vann og bein fra Garmin-vekt (Index S2) via Garmin Connect, med din egen personlige nøkkel
+- Temaer under Innstillinger: Liquid Glass (mørk og lys) etter iOS 27, og det opprinnelige
 - Skann strekkode eller QR-kode på matvarer. Oppslaget trenger nett; lagrede varer virker uten
 
 ## Installere

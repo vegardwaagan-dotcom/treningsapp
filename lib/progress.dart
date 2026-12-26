@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import 'data.dart';
+import 'glass.dart';
 import 'ui.dart';
 
 class ProgressPage extends StatefulWidget {
@@ -24,7 +25,7 @@ class _ProgressPageState extends State<ProgressPage> {
       }
     }
     if (count.isEmpty) {
-      return const Center(
+      return Center(
           child: Padding(
               padding: EdgeInsets.all(32),
               child: Text('Fullfør en økt, så ser du framgangen din her.',
@@ -49,20 +50,13 @@ class _ProgressPageState extends State<ProgressPage> {
     ];
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 24 + bottomInset(context)),
       children: [
-        DropdownMenu<String>(
-          key: ValueKey(ids.length),
-          initialSelection: id,
-          expandedInsets: EdgeInsets.zero,
-          requestFocusOnTap: false,
-          label: const Text('Øvelse'),
-          onSelected: (v) => setState(() => sel = v),
-          dropdownMenuEntries: [
-            for (final i in ids)
-              DropdownMenuEntry(value: i, label: store.ex(i).name)
-          ],
-        ),
+        WheelField(
+            label: 'Øvelse',
+            options: {for (final i in ids) i: store.ex(i).name},
+            value: id,
+            onChanged: (v) => setState(() => sel = v)),
         const SizedBox(height: 20),
         Text(
             switch (ex.kind) {
@@ -81,10 +75,10 @@ class _ProgressPageState extends State<ProgressPage> {
         if (pts.length > 1)
           Chart(points: pts, unit: unit, key: ValueKey(id))
         else
-          const Text('Grafen kommer når du har gjort øvelsen to ganger.',
+          Text('Grafen kommer når du har gjort øvelsen to ganger.',
               style: mutedText),
         if (ex.kind == Kind.vekt)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 8),
             child: Text(
                 '1RM er det meste du trolig klarer én gang, regnet ut fra kg og reps.',
@@ -210,14 +204,14 @@ class _Painter extends CustomPainter {
     void text(String s, Offset at, {double align = 0}) {
       final t = TextPainter(
           text: TextSpan(
-              text: s, style: const TextStyle(color: muted, fontSize: 12)),
+              text: s, style: TextStyle(color: muted, fontSize: 12)),
           textDirection: TextDirection.ltr)
         ..layout();
       t.paint(canvas, at - Offset(t.width * align, 0));
     }
 
     final grid = Paint()
-      ..color = const Color(0xFF38352F)
+      ..color = palette.line
       ..strokeWidth = 1;
     for (var v = g.lo; v <= g.hi + g.step / 2; v += g.step) {
       canvas.drawLine(Offset(_Geo.left, g.y(v)),
@@ -239,7 +233,7 @@ class _Painter extends CustomPainter {
                     g.y(0)),
                 topLeft: const Radius.circular(4),
                 topRight: const Radius.circular(4)),
-            Paint()..color = i == hit ? accent : const Color(0xFFA65434));
+            Paint()..color = i == hit ? accent : palette.bar);
       }
       return;
     }

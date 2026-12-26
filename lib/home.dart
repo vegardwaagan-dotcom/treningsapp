@@ -316,26 +316,58 @@ class ProgramsPage extends StatelessWidget {
 class _Week extends StatelessWidget {
   final VoidCallback onPick;
   const _Week({required this.onPick});
+
+  Future<void> _reset(BuildContext context) async {
+    if (await confirm(
+        context,
+        'Nullstille uka?',
+        'Telleren går tilbake til 0 økter denne uka. Øktene blir liggende i historikken.',
+        'Nullstill',
+        destructive: true)) {
+      store.resetWeek();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     StoreScope.watch(context);
     final now = DateTime.now();
     final monday = weekStart(now);
-    final week = store.inWeek(monday);
+    final week = store.counted(monday);
+    final hidden = store.inWeek(monday).length > week.length;
     final days = {for (final w in week) w.start.weekday};
     final streak = store.streak;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${week.length} av ${store.weeklyGoal} økter denne uka',
-              style: titleText),
-          const SizedBox(height: 4),
-          Text(
-              streak > 0
-                  ? 'Ukesmålet nådd $streak ${streak == 1 ? 'uke' : 'uker'} på rad'
-                  : 'Nå ukesmålet for å starte en rekke',
-              style: mutedText),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child:
+                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${week.length} av ${store.weeklyGoal} økter denne uka',
+                    style: titleText),
+                const SizedBox(height: 4),
+                Text(
+                    streak > 0
+                        ? 'Ukesmålet nådd $streak ${streak == 1 ? 'uke' : 'uker'} på rad'
+                        : 'Nå ukesmålet for å starte en rekke',
+                    style: mutedText),
+              ]),
+            ),
+            if (week.isNotEmpty || hidden)
+              MenuButton(tooltip: 'Valg for uka', items: [
+                if (week.isNotEmpty)
+                  MenuChoice(
+                      'Nullstill uka',
+                      CupertinoIcons.arrow_counterclockwise,
+                      () => _reset(context),
+                      destructive: true),
+                if (hidden)
+                  MenuChoice('Angre nullstilling', CupertinoIcons.arrow_uturn_left,
+                      () => store.resetWeek(undo: true)),
+              ]),
+          ]),
           const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

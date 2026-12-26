@@ -111,7 +111,7 @@ class _WorkoutPageState extends State<WorkoutPage> {
                 for (final e in w.exs)
                   Padding(
                       key: ObjectKey(e),
-                      padding: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.only(bottom: 18),
                       child: _ExCard(w, e)),
                 OutlinedButton.icon(
                   style:
@@ -161,7 +161,7 @@ class _ElapsedState extends State<_Elapsed> {
   Widget build(BuildContext context) => Text(
       mmss(DateTime.now().difference(widget.start).inSeconds),
       style: TextStyle(
-          fontSize: 14, color: muted, fontFeatures: tabular));
+          fontSize: 16, color: muted, fontFeatures: tabular));
 }
 
 class _RestBar extends StatelessWidget {
@@ -180,38 +180,36 @@ class _RestBar extends StatelessWidget {
               minHeight: 4,
               backgroundColor: surface),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-            child: Row(children: [
-              Expanded(
-                flex: 2,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text('Hvile ${mmss(left)}',
-                      style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          fontFeatures: tabular)),
-                ),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            child: Column(children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('Hvile ${mmss(left)}',
+                    style: const TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: tabular)),
               ),
-              Expanded(
-                flex: 3,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Row(children: [
-                    TextButton(
-                        onPressed: () => store.adjustRest(-15),
-                        child: const Text('−15')),
-                    TextButton(
-                        onPressed: () => store.adjustRest(15),
-                        child: const Text('+15')),
-                    TextButton(
-                        onPressed: store.stopRest,
-                        child: const Text('Hopp over')),
-                  ]),
-                ),
-              ),
+              const SizedBox(height: 8),
+              Row(children: [
+                for (final (n, (label, onTap)) in [
+                  ('−15 s', () => store.adjustRest(-15)),
+                  ('+15 s', () => store.adjustRest(15)),
+                  ('Hopp over', store.stopRest),
+                ].indexed) ...[
+                  if (n > 0) const SizedBox(width: 8),
+                  Expanded(
+                    flex: n == 2 ? 4 : 3,
+                    child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 50),
+                            padding: const EdgeInsets.symmetric(horizontal: 8)),
+                        onPressed: onTap,
+                        child: FittedBox(
+                            fit: BoxFit.scaleDown, child: Text(label))),
+                  ),
+                ],
+              ]),
             ]),
           ),
         ]),
@@ -241,6 +239,16 @@ class _ExCard extends StatelessWidget {
     if (picked != null) store.lower(e, picked.first);
   }
 
+  /// Settet som står for tur: det neste i øvelser som er begynt på, ellers det
+  /// aller første i økta.
+  SetLog? get _current {
+    SetLog? next(WorkoutEx x) => x.sets.where((s) => !s.done).firstOrNull;
+    bool begun(WorkoutEx x) => x.sets.any((s) => s.done) && next(x) != null;
+    if (w.exs.any(begun)) return begun(e) ? next(e) : null;
+    final first = w.exs.where((x) => next(x) != null).firstOrNull;
+    return identical(first, e) ? next(e) : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final ex = store.ex(e.exId);
@@ -254,7 +262,7 @@ class _ExCard extends StatelessWidget {
     final hint = t != null && lowered != null
         ? 'Satt ned fra ${kgFmt(t.$1)} til ${kgFmt(lowered)} kg. Programmet fortsetter derfra.'
         : ryp != null
-        ? 'Uke ${p!.week}: ${kgFmt(t!.$1)} kg × ${e.target}. Det er ${(ryp.factor(p.done) * 100).round()} % av ${ryp.testReps}-repsvekten.'
+        ? 'Uke ${p!.week}: ${(ryp.factor(p.done) * 100).round()} % av ${ryp.testReps}-repsvekten.'
         : t != null && w.plan
         ? 'Uke ${p!.week}: ${kgFmt(t.$1)} kg × ${e.target}. ${p.level(e.exId) == 0 ? 'Dette er startvekten.' : 'Du startet på ${kgFmt(p.weights[e.exId]!)} kg.'}'
         : t != null
@@ -262,10 +270,11 @@ class _ExCard extends StatelessWidget {
             : kg != null
                 ? 'Du klarte alle settene sist. Prøv ${kgFmt(kg)} kg.'
                 : null;
-    final head = TextStyle(color: muted, fontSize: 13);
+    final current = _current;
+    final head = TextStyle(color: muted, fontSize: 15);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+        padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Padding(
@@ -274,7 +283,7 @@ class _ExCard extends StatelessWidget {
             Expanded(
                 child: Text(ex.name,
                     style: const TextStyle(
-                        fontSize: 17, fontWeight: FontWeight.w600))),
+                        fontSize: 20, fontWeight: FontWeight.w700))),
             MenuButton(tooltip: 'Valg for ${ex.name}', items: [
               if (e.sets.length > 1)
                 MenuChoice('Fjern siste sett', CupertinoIcons.minus_circle, () {
@@ -293,7 +302,7 @@ class _ExCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(hint,
-                  style: TextStyle(color: good, fontSize: 14)),
+                  style: TextStyle(color: good, fontSize: 16)),
             ),
           if (warmup.isNotEmpty)
             Padding(
@@ -311,14 +320,14 @@ class _ExCard extends StatelessWidget {
             ),
           const SizedBox(height: 10),
           Row(children: [
-            SizedBox(width: 24, child: Text('#', style: head)),
-            Expanded(flex: 4, child: Text('Forrige', style: head)),
+            const SizedBox(width: 38),
+            Expanded(flex: 6, child: Text('Sist', style: head)),
             if (ex.kind == Kind.vekt)
               Expanded(
-                  flex: 3,
+                  flex: 8,
                   child: Text('Kg', style: head, textAlign: TextAlign.center)),
             Expanded(
-                flex: 3,
+                flex: 6,
                 child: Text(cap(ex.unit),
                     style: head, textAlign: TextAlign.center)),
             const SizedBox(width: 52),
@@ -327,6 +336,7 @@ class _ExCard extends StatelessWidget {
             _SetRow(
                 key: ObjectKey(s),
                 n: n,
+                current: identical(s, current),
                 e: e,
                 s: s,
                 ex: ex,
@@ -364,13 +374,17 @@ class _SetRow extends StatefulWidget {
   final SetLog s;
   final Exercise ex;
   final SetLog? prev;
+
+  /// Settet som står for tur, får farget bakgrunn.
+  final bool current;
   const _SetRow(
       {super.key,
       required this.n,
       required this.e,
       required this.s,
       required this.ex,
-      this.prev});
+      this.prev,
+      this.current = false});
   @override
   State<_SetRow> createState() => _SetRowState();
 }
@@ -431,10 +445,13 @@ class _SetRowState extends State<_SetRow> {
   Widget _field(TextEditingController c, String label, bool decimal,
           void Function(String) onChanged) =>
       Expanded(
-        flex: 3,
+        flex: decimal ? 8 : 6,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: TextField(
+          // Større enn dette får ikke «102,5» plass.
+          child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.15,
+              child: TextField(
             controller: c,
             onChanged: (v) {
               onChanged(v);
@@ -449,8 +466,8 @@ class _SetRowState extends State<_SetRow> {
                   RegExp(decimal ? r'^\d{0,4}([.,]\d{0,2})?' : r'^\d{0,4}')),
             ],
             style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
                 fontFeatures: tabular),
             decoration: InputDecoration(
               isDense: true,
@@ -458,29 +475,43 @@ class _SetRowState extends State<_SetRow> {
               semanticCounterText: label,
               filled: true,
               fillColor: surface2,
-              contentPadding: const EdgeInsets.symmetric(vertical: 11),
+              contentPadding:
+                  const EdgeInsets.symmetric(vertical: 11, horizontal: 2),
               border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
                   borderSide: BorderSide.none),
             ),
-          ),
+          )),
         ),
       );
 
   @override
   Widget build(BuildContext context) {
     final s = widget.s, p = widget.prev;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.fromLTRB(6, 5, 0, 5),
+      decoration: BoxDecoration(
+          color: widget.current ? palette.selected : null,
+          borderRadius: BorderRadius.circular(16)),
       child: Row(children: [
         SizedBox(
-            width: 24,
+            width: 32,
             child: Text(s.drop ? 'D' : '${widget.n + 1}',
-                style: const TextStyle(fontWeight: FontWeight.w600))),
+                style: const TextStyle(
+                    fontSize: 20, fontWeight: FontWeight.w700))),
         Expanded(
-            flex: 4,
-            child: Text(p == null ? '–' : setFmt(widget.ex, p),
-                style: mutedText.copyWith(fontFeatures: tabular))),
+            flex: 6,
+            child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                    p == null
+                        ? '–'
+                        : widget.ex.kind == Kind.vekt
+                            ? '${kgFmt(p.kg ?? 0)} × ${p.reps}'
+                            : setFmt(widget.ex, p),
+                    style: mutedText.copyWith(fontFeatures: tabular)))),
         if (widget.ex.kind == Kind.vekt)
           _field(kg, 'Kilo', true, (v) => s.kg = _parse(v)),
         _field(reps, widget.ex.unit, false, (v) => s.reps = int.tryParse(v)),
@@ -488,7 +519,7 @@ class _SetRowState extends State<_SetRow> {
           width: 52,
           child: IconButton(
             tooltip: s.done ? 'Angre sett ${widget.n + 1}' : 'Fullfør sett ${widget.n + 1}',
-            iconSize: 32,
+            iconSize: 36,
             onPressed: _toggle,
             icon: Icon(
                 s.done ? Icons.check_circle : Icons.radio_button_unchecked,

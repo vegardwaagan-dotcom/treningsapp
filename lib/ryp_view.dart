@@ -65,32 +65,45 @@ class RypView extends StatelessWidget {
     onChanged();
   }
 
-  Widget _phase(String weeks, int from, int to) => Expanded(
+  Widget _phase(String weeks, int from, int to) => _box(surface, [
+        (weeks, mutedText),
+        (
+          '${ryp.reps(from)} reps',
+          const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)
+        ),
+        (
+          '${ryp.percent[from]}–${ryp.percent[to]} %',
+          TextStyle(color: accent, fontSize: 16, fontWeight: FontWeight.w600)
+        ),
+      ]);
+
+  Widget _cell(String weeks, String sets, {bool drop = false}) =>
+      _box(surface2, [
+        (weeks, mutedText),
+        (sets, const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+        if (drop)
+          (
+            '+ droppsett',
+            const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)
+          ),
+      ]);
+
+  /// Linjene har fast høyde og krympes i bredden, så boksene blir like høye.
+  Widget _box(Color color, List<(String, TextStyle)> lines) => Expanded(
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
           decoration: BoxDecoration(
-              color: surface, borderRadius: BorderRadius.circular(18)),
+              color: color, borderRadius: BorderRadius.circular(16)),
           child: Column(children: [
-            Text(weeks, textAlign: TextAlign.center, style: mutedText),
-            const SizedBox(height: 2),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text('${ryp.reps(from)} reps',
-                  style: const TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: tabular)),
-            ),
-            const SizedBox(height: 2),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text('${ryp.percent[from]}–${ryp.percent[to]} %',
-                  style: TextStyle(
-                      color: accent,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: tabular)),
-            ),
+            for (final (text, style) in lines)
+              Builder(
+                builder: (context) => SizedBox(
+                  height: MediaQuery.textScalerOf(context)
+                      .scale(style.fontSize! * 1.35),
+                  child: FittedBox(
+                      fit: BoxFit.scaleDown, child: Text(text, style: style)),
+                ),
+              ),
           ]),
         ),
       );
@@ -105,60 +118,63 @@ class RypView extends StatelessWidget {
           e.muscle,
       ].join(', ');
 
-  Widget _exercise(BuildContext context, ProgramItem i, double cell) {
+  Widget _exercise(BuildContext context, ProgramItem i) {
     final e = store.ex(i.exId);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 2, 8),
-      child: Row(children: [
-        SizedBox(width: 42, child: FittedBox(child: ExerciseThumb(e))),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(e.name,
-                style:
-                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-            Text(_detail(i, e), style: TextStyle(color: muted, fontSize: 13)),
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 8, 14),
+        child: Column(children: [
+          Row(children: [
+            ExerciseThumb(e),
+            const SizedBox(width: 14),
+            Expanded(
+              child:
+                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(e.name,
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.w600)),
+                Text(_detail(i, e), style: mutedText),
+              ]),
+            ),
+            MenuButton(tooltip: 'Valg for ${e.name}', items: [
+              MenuChoice('Bytt øvelse', CupertinoIcons.arrow_2_squarepath,
+                  () => _swap(context, i)),
+              if (i.slot == '' || e.kind != Kind.vekt)
+                MenuChoice('Antall sett', CupertinoIcons.number,
+                    () => _sets(context, i)),
+              if (items.length > 1)
+                MenuChoice('Fjern øvelsen', CupertinoIcons.trash, () {
+                  items.remove(i);
+                  onChanged();
+                }, destructive: true),
+            ]),
           ]),
-        ),
-        for (final s in _phases)
-          SizedBox(
-            width: cell,
-            child: Text.rich(
-              TextSpan(
-                  text: '${i.rypSets(ryp, s)}',
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: IntrinsicHeight(
+              child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (i.rypDrop(ryp, s))
-                      TextSpan(
-                          text: '+D',
-                          style: TextStyle(color: accent, fontSize: 13)),
+                    if (ryp.sport || i.slot == '' || e.kind != Kind.vekt)
+                      _cell('Alle ukene', '${i.rypSets(ryp, 0)} sett')
+                    else
+                      for (final (n, s) in _phases.indexed) ...[
+                        if (n > 0) const SizedBox(width: 8),
+                        _cell(const ['Uke 1', 'Uke 2–3', 'Uke 4–6'][n],
+                            '${i.rypSets(ryp, s)} sett',
+                            drop: i.rypDrop(ryp, s)),
+                      ],
                   ]),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: tabular),
             ),
           ),
-        MenuButton(tooltip: 'Valg for ${e.name}', items: [
-          MenuChoice('Bytt øvelse', CupertinoIcons.arrow_2_squarepath,
-              () => _swap(context, i)),
-          if (i.slot == '' || e.kind != Kind.vekt)
-            MenuChoice('Antall sett', CupertinoIcons.number,
-                () => _sets(context, i)),
-          if (items.length > 1)
-            MenuChoice('Fjern øvelsen', CupertinoIcons.trash, () {
-              items.remove(i);
-              onChanged();
-            }, destructive: true),
         ]),
-      ]),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final cell = MediaQuery.textScalerOf(context).scale(ryp.sport ? 44 : 37);
-    final head = TextStyle(color: muted, fontSize: 13);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -188,27 +204,10 @@ class RypView extends StatelessWidget {
                   },
                   child: const Text('Tilbakestill'))
               : null),
-      Card(
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 2, 2),
-            child: Row(children: [
-              Expanded(child: Text('Sett i uke', style: head)),
-              for (final w in ryp.sport ? ['1–6'] : ['1', '2–3', '4–6'])
-                SizedBox(
-                    width: cell,
-                    child: Text(w, textAlign: TextAlign.center, style: head)),
-              const SizedBox(width: 48),
-            ]),
-          ),
-          for (final (n, i) in items.indexed) ...[
-            if (n > 0) Divider(height: 1, indent: 64, color: surface2),
-            _exercise(context, i, cell),
-          ],
-          const SizedBox(height: 4),
-        ]),
-      ),
-      const SizedBox(height: 10),
+      for (final i in items)
+        Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _exercise(context, i)),
       OutlinedButton.icon(
           style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
           onPressed: () => _add(context),
@@ -217,7 +216,7 @@ class RypView extends StatelessWidget {
       if (items.any((i) => i.rypDrop(ryp, 9))) ...[
         const SizedBox(height: 12),
         Text(
-            '+D er droppsett: ta av omtrent 40 % rett etter siste sett, og løft til tempoet faller.',
+            'Droppsett: ta av omtrent 40 % rett etter siste sett, og løft til tempoet faller.',
             style: mutedText),
       ],
     ]);

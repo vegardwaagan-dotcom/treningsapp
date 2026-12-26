@@ -78,7 +78,16 @@ class _AppState extends State<App> {
         theme: data,
         scrollBehavior: const AppScroll(),
         builder: (_, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-            value: systemBars, child: StoreScope(child: child!)),
+            value: systemBars,
+            child: StoreScope(
+                child: ListenableBuilder(
+                    listenable: store,
+                    child: child,
+                    builder: (context, child) => MediaQuery(
+                        data: MediaQuery.of(context).copyWith(
+                            textScaler: TextSize.current
+                                .apply(MediaQuery.textScalerOf(context))),
+                        child: child!)))),
         home: const Shell(),
       );
 }
@@ -185,12 +194,15 @@ class _Section extends StatelessWidget {
               children: {
                 for (final (i, (text, _)) in pages.indexed)
                   i: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Text(text,
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 8, horizontal: 4),
+                      child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(text,
                           style: TextStyle(
                               color: ink,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600))),
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600)))),
               },
               groupValue: index,
               onValueChanged: (i) => onChanged(i!),

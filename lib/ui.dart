@@ -40,15 +40,15 @@ enum AppTheme {
           bg: Color(0xFF000000),
           surface: Color(0xFF1C1C1E),
           surface2: Color(0xFF2C2C2E),
-          accent: Color(0xFF0091FF),
-          onAccent: Color(0xFFFFFFFF),
+          accent: Color(0xFF2A9DFF),
+          onAccent: Color(0xFF00101F),
           ink: Color(0xFFFFFFFF),
-          muted: Color(0xFF98989F),
+          muted: Color(0xFFBCBCC4),
           good: Color(0xFF30D158),
           danger: Color(0xFFFF4245),
           selected: Color(0xFF0A3A66),
           outline: Color(0xFF545458),
-          line: Color(0xFF38383A),
+          line: Color(0xFF4A4A4E),
           bar: Color(0xFF0B5C9E))),
   glassLight(
       'Liquid Glass, lys',
@@ -58,15 +58,15 @@ enum AppTheme {
           bg: Color(0xFFF2F2F7),
           surface: Color(0xFFFFFFFF),
           surface2: Color(0xFFE5E5EA),
-          accent: Color(0xFF0088FF),
+          accent: Color(0xFF006FE0),
           onAccent: Color(0xFFFFFFFF),
           ink: Color(0xFF000000),
-          muted: Color(0xFF6C6C70),
+          muted: Color(0xFF4A4A4F),
           good: Color(0xFF248A3D),
           danger: Color(0xFFD70015),
           selected: Color(0xFFCCE7FF),
           outline: Color(0xFFC6C6C8),
-          line: Color(0xFFD1D1D6),
+          line: Color(0xFFBDBDC4),
           bar: Color(0xFF8CC8FF))),
   original(
       'Varm mørk',
@@ -77,7 +77,7 @@ enum AppTheme {
           accent: Color(0xFFFF7A45),
           onAccent: Color(0xFF1A0D06),
           ink: Color(0xFFF4F1EC),
-          muted: Color(0xFFA8A39A),
+          muted: Color(0xFFC8C3B9),
           good: Color(0xFF63CB90),
           danger: Color(0xFFFF8A80),
           selected: Color(0xFF4A2A1B),
@@ -103,6 +103,27 @@ Color get ink => palette.ink;
 Color get muted => palette.muted;
 Color get good => palette.good;
 Color get danger => palette.danger;
+
+/// Tekststørrelsen i appen, i tillegg til den som er valgt på telefonen.
+enum TextSize {
+  normal('Vanlig', 1),
+  large('Stor', 1.15),
+  huge('Ekstra stor', 1.3);
+
+  final String label;
+  final double factor;
+  const TextSize(this.label, this.factor);
+
+  static TextSize get current =>
+      values.asNameMap()[store.textSize] ?? TextSize.normal;
+
+  /// Til sammen stopper det på 1,6, så knapper og tall får plass.
+  TextScaler apply(TextScaler system) {
+    if (this == normal) return system;
+    final s = system.scale(16) / 16;
+    return TextScaler.linear(s >= 1.6 ? s : (s * factor).clamp(1, 1.6));
+  }
+}
 
 /// Ikonene i statuslinja må synes mot bakgrunnen.
 SystemUiOverlayStyle get systemBars =>
@@ -139,6 +160,13 @@ ThemeData buildTheme(Palette p) {
       error: p.danger,
       onError: p.onAccent,
     ),
+    textTheme: const TextTheme(
+        bodyLarge: TextStyle(fontSize: 17),
+        bodyMedium: TextStyle(fontSize: 16),
+        labelLarge: TextStyle(fontSize: 16)),
+    listTileTheme: ListTileThemeData(
+        titleTextStyle: TextStyle(
+            fontFamily: p.glass ? 'Inter' : null, fontSize: 17, color: p.ink)),
     scaffoldBackgroundColor: p.bg,
     splashFactory: p.glass ? NoSplash.splashFactory : null,
     pageTransitionsTheme: p.glass
@@ -231,8 +259,9 @@ double bottomInset(BuildContext context) =>
     MediaQuery.paddingOf(context).bottom;
 
 const tabular = [FontFeature.tabularFigures()];
-TextStyle get mutedText => TextStyle(color: muted, fontSize: 14);
-const titleText = TextStyle(fontSize: 18, fontWeight: FontWeight.w600);
+TextStyle get mutedText =>
+    TextStyle(color: muted, fontSize: 16, height: 1.35);
+const titleText = TextStyle(fontSize: 20, fontWeight: FontWeight.w600);
 
 class Heading extends StatelessWidget {
   final String text;
@@ -245,7 +274,7 @@ class Heading extends StatelessWidget {
           Expanded(
               child: Text(text,
                   style: const TextStyle(
-                      fontSize: 20,
+                      fontSize: 22,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -.3))),
           ?trailing,
@@ -324,6 +353,10 @@ class Group extends StatelessWidget {
       );
 }
 
+/// Strek under en rad i en lang liste, så blikket holder seg på rett linje.
+ShapeBorder get rowLine =>
+    Border(bottom: BorderSide(color: palette.line, width: 1));
+
 /// Vises der det ikke er noe innhold ennå.
 class Empty extends StatelessWidget {
   final IconData icon;
@@ -381,7 +414,7 @@ class StoreScope extends InheritedNotifier<Store> {
       context.dependOnInheritedWidgetOfExactType<StoreScope>();
 }
 
-const _tileLabel = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
+const _tileLabel = TextStyle(fontSize: 17, fontWeight: FontWeight.w600);
 
 /// Ett tall fra en del av appen.
 class StatTile extends StatelessWidget {
@@ -442,7 +475,7 @@ class StatTile extends StatelessWidget {
                 Text(detail,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: muted, fontSize: 13)),
+                    style: TextStyle(color: muted, fontSize: 15)),
                 if (progress case final p?) ...[
                   const SizedBox(height: 10),
                   LinearProgressIndicator(

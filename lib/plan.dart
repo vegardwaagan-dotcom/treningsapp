@@ -129,89 +129,128 @@ class PlanCard extends StatelessWidget {
       );
     }
     final missing = p.weightExercises.where((e) => p.tests[e.id] == null).length;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 10, 10, 18),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(
+                  child: Text('Uke ${p.week} av ${p.weeks}',
+                      style: const TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -.6))),
+              MenuButton(tooltip: 'Valg for ${p.title}', items: [
+                MenuChoice('Rediger øvelsene', CupertinoIcons.pencil,
+                    () => _edit(context, p)),
+                MenuChoice('Åpne starttesten', CupertinoIcons.timer,
+                    () => openTest(context)),
+                MenuChoice('Avslutt programmet', CupertinoIcons.xmark_circle,
+                    () => _end(context),
+                    destructive: true),
+              ]),
+            ]),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                        '${p.next.name}${p.round > 1 ? ', runde ${p.round}' : ''}',
+                        style: const TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 4),
+                    Text('Økt ${p.done % p.perWeek + 1} av ${p.perWeek} denne uka',
+                        style: mutedText),
+                    const SizedBox(height: 14),
+                    LinearProgressIndicator(
+                        value: p.done / p.total,
+                        minHeight: 10,
+                        borderRadius: BorderRadius.circular(5),
+                        backgroundColor: surface2),
+                    const SizedBox(height: 18),
+                    FilledButton(
+                        onPressed: () => onStart(p),
+                        child: const Text('Start neste økt')),
+                    if (missing > 0) ...[
+                      const SizedBox(height: 16),
+                      Text(
+                          missing == 1
+                              ? '1 øvelse mangler starttest.'
+                              : '$missing øvelser mangler starttest.',
+                          style: mutedText),
+                      const SizedBox(height: 8),
+                      OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 50)),
+                          onPressed: () => openTest(context),
+                          child: const Text('Ta starttesten')),
+                    ],
+                  ]),
+            ),
+          ]),
+        ),
+      ),
+      const Heading('Øvelser i neste økt'),
+      for (final i in p.next.items)
+        Padding(
+            padding: const EdgeInsets.only(bottom: 10), child: _NextTile(p, i)),
+      if (p.ryp case final r?)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(children: [
+              const IconTile(CupertinoIcons.heart_fill, Area.weight),
+              const SizedBox(width: 14),
+              Expanded(child: Text(r.cardio, style: mutedText)),
+            ]),
+          ),
+        ),
+      const SizedBox(height: 6),
+      TextButton.icon(
+          style: TextButton.styleFrom(minimumSize: const Size(0, 50)),
+          onPressed: () => _reset(context),
+          icon: const Icon(CupertinoIcons.arrow_counterclockwise, size: 20),
+          label: const Text('Nullstill programmet')),
+    ]);
+  }
+}
+
+/// Én øvelse i neste økt. Vekten står rett under navnet, så blikket slipper å
+/// følge en linje på tvers.
+class _NextTile extends StatelessWidget {
+  final Plan p;
+  final ProgramItem i;
+  const _NextTile(this.p, this.i);
+  @override
+  Widget build(BuildContext context) {
+    final e = store.ex(i.exId);
+    final t = store.planTarget(i.exId, inPlan: true);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 6, 6, 16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(
-                child: Text('Uke ${p.week} av ${p.weeks}', style: titleText)),
-            MenuButton(tooltip: 'Valg for ${p.title}', items: [
-              MenuChoice('Rediger øvelsene', CupertinoIcons.pencil,
-                  () => _edit(context, p)),
-              MenuChoice('Åpne starttesten', CupertinoIcons.timer,
-                  () => openTest(context)),
-              MenuChoice('Avslutt programmet', CupertinoIcons.xmark_circle,
-                  () => _end(context),
-                  destructive: true),
-            ]),
-          ]),
-          Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(
-                  'Økt ${p.done % p.perWeek + 1} av ${p.perWeek} denne programuka: ${p.next.name}${p.round > 1 ? ', runde ${p.round}' : ''}',
-                  style: mutedText),
-              const SizedBox(height: 8),
-              for (final i in p.next.items)
-                if (store.planTarget(i.exId, inPlan: true)
-                    case (final kg, final extra)?)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Row(children: [
-                      Expanded(child: Text(store.ex(i.exId).name)),
-                      const SizedBox(width: 8),
-                      Expanded(
-                          flex: p.ryp == null ? 0 : 1,
-                          child: Text(
-                          p.ryp == null
-                              ? '${kgFmt(kg)} kg × ${i.reps + extra}'
-                              : '${i.sets} × ${i.reps}${p.drops(store.ex(i.exId)) ? ' + D' : ''}  ${kgFmt(kg)} kg',
-                          textAlign: TextAlign.end,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontFeatures: tabular))),
-                    ]),
-                  ),
-              if (p.ryp case final r?) ...[
-                if (p.next.items.any((i) => p.drops(store.ex(i.exId)))) ...[
-                  const SizedBox(height: 6),
-                  Text('D betyr droppsett til slutt.', style: mutedText),
-                ],
-                const SizedBox(height: 6),
-                Text(r.cardio, style: mutedText),
-              ],
-              const SizedBox(height: 12),
-              LinearProgressIndicator(
-                  value: p.done / p.total,
-                  minHeight: 6,
-                  borderRadius: BorderRadius.circular(3),
-                  backgroundColor: surface2),
-              const SizedBox(height: 14),
-              if (missing > 0) ...[
-                Text(
-                    missing == 1
-                        ? '1 øvelse mangler starttest.'
-                        : '$missing øvelser mangler starttest.',
-                    style: mutedText),
-                const SizedBox(height: 8),
-                OutlinedButton(
-                    style:
-                        OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
-                    onPressed: () => openTest(context),
-                    child: const Text('Ta starttesten')),
-                const SizedBox(height: 8),
-              ],
-              FilledButton(
-                  onPressed: () => onStart(p),
-                  child: const Text('Start neste økt')),
+        padding: const EdgeInsets.all(14),
+        child: Row(children: [
+          ExerciseThumb(e),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(e.name,
+                  style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
-              TextButton.icon(
-                  onPressed: () => _reset(context),
-                  icon: const Icon(CupertinoIcons.arrow_counterclockwise,
-                      size: 18),
-                  label: const Text('Nullstill programmet')),
+              if (t != null)
+                Text('${kgFmt(t.$1)} kg',
+                    style: TextStyle(
+                        color: accent,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: tabular))
+              else if (e.kind == Kind.vekt)
+                Text('Mangler starttest', style: mutedText),
+              Text('${i.sets} sett × ${i.reps + (t?.$2 ?? 0)} ${e.unit}',
+                  style: const TextStyle(fontSize: 17, fontFeatures: tabular)),
+              if (p.drops(e)) Text('+ droppsett til slutt', style: mutedText),
             ]),
           ),
         ]),
@@ -399,16 +438,20 @@ class _TestRowState extends State<_TestRow> {
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-        child: Row(children: [
-          ExerciseThumb(widget.ex),
-          const SizedBox(width: 12),
+        child: Column(children: [
+          Row(children: [
+            ExerciseThumb(widget.ex),
+            const SizedBox(width: 14),
+            Expanded(
+                child: Text(widget.ex.name,
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.w600))),
+          ]),
+          const SizedBox(height: 12),
+          Row(children: [
           Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(widget.ex.name,
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 4),
               Text(
                   t == null
                       ? 'Ikke testet ennå'
@@ -416,7 +459,7 @@ class _TestRowState extends State<_TestRow> {
                       ? 'Først: ${at(0)}'
                       : 'Start på 3 × 12 med ${kgFmt(workingWeight(t))} kg',
                   style: TextStyle(
-                      fontSize: 14, color: t == null ? muted : good)),
+                      fontSize: 16, color: t == null ? muted : good)),
               if (t != null)
                 Text(
                     r != null ? 'Sist: ${at(17)}' : switch (raised(workingWeight(t), widget.plan.weeks - 1)) {
@@ -428,7 +471,7 @@ class _TestRowState extends State<_TestRow> {
           ),
           const SizedBox(width: 12),
           SizedBox(
-            width: 112,
+            width: 128,
             child: TextField(
               controller: c,
               textAlign: TextAlign.center,
@@ -452,6 +495,7 @@ class _TestRowState extends State<_TestRow> {
                   border: const OutlineInputBorder()),
             ),
           ),
+          ]),
         ]),
       ),
     );

@@ -104,7 +104,7 @@ class _ProgressPageState extends State<ProgressPage> {
         if (pts.length > 1)
           Text(
               '${diff >= 0 ? '+' : '−'}${num1(diff.abs())} $unit siden ${shortDate(pts.first.$1)}',
-              style: TextStyle(color: diff > 0 ? good : muted, fontSize: 14)),
+              style: TextStyle(color: diff > 0 ? good : muted, fontSize: 16)),
         const SizedBox(height: 16),
         if (pts.length > 1)
           Chart(points: pts, unit: unit, key: ValueKey(id))
@@ -116,7 +116,7 @@ class _ProgressPageState extends State<ProgressPage> {
             padding: EdgeInsets.only(top: 8),
             child: Text(
                 '1RM er det meste du trolig klarer én gang, regnet ut fra kg og reps.',
-                style: TextStyle(color: muted, fontSize: 13)),
+                style: TextStyle(color: muted, fontSize: 15)),
           ),
                 ]),
           ),
@@ -260,7 +260,7 @@ class _Painter extends CustomPainter {
     void text(String s, Offset at, {double align = 0}) {
       final t = TextPainter(
           text: TextSpan(
-              text: s, style: TextStyle(color: muted, fontSize: 12)),
+              text: s, style: TextStyle(color: muted, fontSize: 14)),
           textDirection: TextDirection.ltr)
         ..layout();
       t.paint(canvas, at - Offset(t.width * align, 0));

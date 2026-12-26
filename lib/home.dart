@@ -226,41 +226,38 @@ class ProgramsPage extends StatelessWidget {
             )),
         for (final p in store.programs)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: 14),
             child: Card(
               child: InkWell(
                 onTap: () => editProgram(context, p),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-                  child: Row(children: [
-                    Expanded(
-                      child: Column(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(p.name,
                               style: const TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.w600)),
-                          const SizedBox(height: 4),
+                                  fontSize: 20, fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 6),
                           Text(
                               p.items
                                   .map((i) => store.ex(i.exId).name)
                                   .join(', '),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                               style: mutedText),
-                        ],
-                      ),
-                    ),
+                          const SizedBox(height: 14),
+                          Row(children: [
                     IconButton(
                         tooltip: 'Rediger ${p.name}',
                         icon: Icon(CupertinoIcons.pencil, color: muted),
                         onPressed: () => editProgram(context, p)),
-                    const SizedBox(width: 4),
-                    FilledButton.tonal(
+                    const SizedBox(width: 8),
+                    Expanded(child: FilledButton.tonal(
                         onPressed: () => _start(
                             context, () => store.startWorkout(p.name, p.items)),
-                        child: const Text('Start')),
-                  ]),
+                        child: const Text('Start'))),
+                          ]),
+                        ],
+                  ),
                 ),
               ),
             ),
@@ -355,7 +352,7 @@ class _Week extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(const ['ma', 'ti', 'on', 'to', 'fr', 'lø', 'sø'][d - 1],
                       style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 15,
                           color: d == now.weekday ? ink : muted)),
                 ]),
             ],

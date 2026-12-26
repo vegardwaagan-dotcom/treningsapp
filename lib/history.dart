@@ -64,9 +64,10 @@ class HistoryPage extends StatelessWidget {
           Card(
             child: ListTile(
               contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
               title: Text(w.name,
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
+                  style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.w600)),
               subtitle: Text(
                   '${cap(dayFmt(w.start))}\n${_summary(w)}',
                   style: mutedText),
@@ -117,16 +118,27 @@ class WorkoutDetail extends StatelessWidget {
                 style: mutedText),
             for (final e in w.exs) ...[
               Heading(store.ex(e.exId).name),
-              for (final (n, s) in e.sets.indexed)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(children: [
-                    SizedBox(width: 28, child: Text('${n + 1}', style: mutedText)),
-                    Text(setFmt(store.ex(e.exId), s),
-                        style: const TextStyle(
-                            fontSize: 16, fontFeatures: tabular)),
-                  ]),
-                ),
+              Group(children: [
+                for (final (n, s) in e.sets.indexed)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 18, vertical: 13),
+                    child: Row(children: [
+                      SizedBox(
+                        width: MediaQuery.textScalerOf(context).scale(72),
+                        child: Text(s.drop ? 'Dropp' : 'Sett ${n + 1}',
+                            style: mutedText),
+                      ),
+                      Expanded(
+                        child: Text(setFmt(store.ex(e.exId), s),
+                            style: const TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: tabular)),
+                      ),
+                    ]),
+                  ),
+              ]),
             ],
           ],
         ),

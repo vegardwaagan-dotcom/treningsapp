@@ -657,11 +657,11 @@ class _HealthDetailPageState extends State<HealthDetailPage> {
   Widget _line(String title, String? detail, String value,
           [VoidCallback? onTap]) =>
       ListTile(
-        title: Text(title, style: const TextStyle(fontSize: 15)),
+        title: Text(title, style: const TextStyle(fontSize: 17)),
         subtitle: detail == null ? null : Text(detail, style: mutedText),
         trailing: Text(value,
             style: const TextStyle(
-                fontSize: 15,
+                fontSize: 17,
                 fontWeight: FontWeight.w600,
                 fontFeatures: tabular)),
         onTap: onTap,

@@ -29,6 +29,15 @@ class SettingsPage extends StatelessWidget {
                 store.theme = t.name;
                 store.save();
               }),
+          const SizedBox(height: 10),
+          WheelField(
+              label: 'Tekststørrelse',
+              options: {for (final t in TextSize.values) t: t.label},
+              value: TextSize.current,
+              onChanged: (t) {
+                store.textSize = t.name;
+                store.save();
+              }),
           const Heading('Trening'),
           WheelField(
               label: 'Økter per uke',

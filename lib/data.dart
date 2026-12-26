@@ -796,6 +796,7 @@ class Store extends ChangeNotifier {
 
   /// Navnet på en AppTheme.
   String theme = 'glass';
+  String textSize = 'normal';
   Workout? active;
   Plan? plan;
 
@@ -830,6 +831,7 @@ class Store extends ChangeNotifier {
     weekReset = null;
     progressReset = null;
     theme = 'glass';
+    textSize = 'normal';
     unreadable = false;
     final raw = _prefs.getString('data');
     if (raw != null) {
@@ -879,6 +881,7 @@ class Store extends ChangeNotifier {
     weekReset = DateTime.tryParse('${j['weekReset']}');
     progressReset = DateTime.tryParse('${j['progressReset']}');
     if (j['theme'] case final String t) theme = t;
+    if (j['textSize'] case final String t) textSize = t;
   }
 
   String export() => jsonEncode({
@@ -888,6 +891,7 @@ class Store extends ChangeNotifier {
         'history': history,
         'goal': weeklyGoal,
         'theme': theme,
+        'textSize': textSize,
         'weekReset': ?weekReset?.toIso8601String(),
         'progressReset': ?progressReset?.toIso8601String(),
         'plan': plan,

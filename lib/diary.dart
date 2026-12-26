@@ -87,7 +87,8 @@ class _DiaryPageState extends State<DiaryPage> {
                 onPressed: () => Navigator.push(context,
                     MaterialPageRoute(builder: (_) => AddFoodPage(day))),
                 icon: const Icon(Icons.add),
-                label: const Text('Legg til mat')),
+                label: const FittedBox(
+                    fit: BoxFit.scaleDown, child: Text('Legg til mat'))),
           ),
         ]),
       ),
@@ -146,7 +147,7 @@ class _DiaryPageState extends State<DiaryPage> {
                       child: Row(children: [
                         Container(
                             width: 6,
-                            height: 30,
+                            height: 38,
                             decoration: BoxDecoration(
                                 color: n.color,
                                 borderRadius: BorderRadius.circular(3))),
@@ -155,17 +156,28 @@ class _DiaryPageState extends State<DiaryPage> {
                           child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(n.label,
-                                    style:
-                                        TextStyle(color: muted, fontSize: 13)),
-                                Text(formatNum(sums[n]!.$1, 'g'),
-                                    style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w600,
-                                        fontFeatures: tabular)),
+                                FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(n.label,
+                                        style: TextStyle(
+                                            color: muted, fontSize: 15))),
+                                // Prosenten står inntil grammene, ikke ute til
+                                // høyre.
+                                Wrap(
+                                    spacing: 10,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      Text(formatNum(sums[n]!.$1, 'g'),
+                                          style: const TextStyle(
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.w700,
+                                              fontFeatures: tabular)),
+                                      Text(_percent(sums[n]!.$1, total),
+                                          style: mutedText),
+                                    ]),
                               ]),
                         ),
-                        Text(_percent(sums[n]!.$1, total), style: mutedText),
                       ]),
                     ),
                 ]),
@@ -193,7 +205,7 @@ class _DiaryPageState extends State<DiaryPage> {
                         ? null
                         : e.food.kcal! * e.grams / 100),
                     style:
-                        const TextStyle(fontSize: 14, fontFeatures: tabular)),
+                        const TextStyle(fontSize: 16, fontFeatures: tabular)),
                 onTap: () => showFood(context, e.food, entry: e),
               ),
           ]),
@@ -350,11 +362,12 @@ class _AddFoodPageState extends State<AddFoodPage> {
               }
               final f = hits[i];
               return ListTile(
+                shape: rowLine,
                 title: Text(f.name),
                 subtitle: Text(f.group, style: mutedText),
                 trailing: Text(formatKcal(f.kcal),
                     style:
-                        const TextStyle(fontSize: 14, fontFeatures: tabular)),
+                        const TextStyle(fontSize: 16, fontFeatures: tabular)),
                 onTap: () => _then(showFood(context, f, day: widget.day)),
               );
             },

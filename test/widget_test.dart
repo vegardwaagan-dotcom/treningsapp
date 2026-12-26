@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -1743,6 +1744,14 @@ void main() {
       expect(man.burned, closeTo(2516.25, .01));
       expect(man.kcal, 1970); // 550 under
       expect(man.weekly, closeTo(-.5, .01));
+      // 2 kg i uka er 2200 kcal om dagen, men aldri under 1500.
+      expect(man.copy(pace: 1000).kcal, 1500);
+      expect(man.copy(pace: 2000).limited, isTrue);
+      final big = man.copy(ownWeight: () => 160, active: Active.very, pace: 2000);
+      expect(big.kcal, 2160);
+      expect(big.weekly, closeTo(-2, .01));
+      expect(big.limited, isFalse);
+      expect(man.copy(aim: Aim.up, pace: 2000).weekly, closeTo(2, .01));
       expect(man.copy(male: false).resting, 1664);
       expect(man.copy(aim: Aim.muscle).kcal, 2770);
       expect(man.copy(aim: Aim.up, pace: 250).kcal, 2790);
@@ -1764,12 +1773,15 @@ void main() {
                       ownWeight: w,
                       aim: aim,
                       active: a,
-                      pace: aim == Aim.down ? 750 : 500);
+                      pace: 2000);
                   expect(n.carbs, greaterThan(0));
                   expect(n.protein * 4 + n.carbs * 4 + n.fat * 9,
                       closeTo(n.kcal, 5));
                   if (aim == Aim.down) {
-                    expect(n.kcal, greaterThanOrEqualTo(n.burned * .75 - 6));
+                    expect(
+                        n.kcal,
+                        greaterThanOrEqualTo(
+                            min(n.burned - 6, male ? 1500 : 1200)));
                     if (n.tooLight) expect(n.kcal, closeTo(n.burned, 6));
                   } else {
                     expect(n.kcal, greaterThan(n.burned));
@@ -1808,6 +1820,12 @@ void main() {
       await spin(t, 'Mål', 1);
       expect(find.text('Tempo'), findsNothing);
       await spin(t, 'Vekt', 90 - 35);
+      await spin(t, 'Mål', 0);
+      await spin(t, 'Tempo', 5);
+      expect(find.text('2 kg i uka'), findsOneWidget);
+      expect(find.textContaining('går ikke under 1500 kcal'), findsOneWidget);
+      expect(find.textContaining('snakk med legen først'), findsOneWidget);
+      await spin(t, 'Mål', 1);
       await t.tap(find.text('Bruk som mål i matdagboka'));
       await t.pumpAndSettle();
       expect(store.needs!.aim, Aim.muscle);

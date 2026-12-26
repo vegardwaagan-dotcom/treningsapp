@@ -3,13 +3,13 @@
 Styrketreningslogg for Android på norsk. Virker uten konto, og alt unntatt oppslag av nye strekkoder og oppdateringer virker uten nett.
 
 - Ferdige programmer og egne programmer, blant annet helkropp tre dager i uka
-- 8-ukersprogram: starttest på 10 reps, og arbeidsvekt for 3 × 12 regnes ut (minus 15 %)
+- 8-ukersprogram: starttest på 10 reps, og arbeidsvekt for 3 × 12 regnes ut (minus 15 %) og øker med omtrent 2,5 % i uka
 - Hviletimer som varsler når skjermen er låst
 - Over 300 øvelser med video eller tegning
 - Historikk, rekorder og grafer
 - Kosthold: over 2000 matvarer med filtre for kalorier, karbohydrat og protein som kan kombineres
 - Matdagbok: før det du spiser, og se protein, karbohydrat, fett, fiber og salt i en sirkel
-- Faste på 12 til 24 timer, med råd om drikke og salt og påminnelser underveis
+- Faste fra 12 timer til en uke, med råd om drikke og salt og påminnelser underveis
 - Skann strekkode eller QR-kode på matvarer. Oppslaget trenger nett; lagrede varer virker uten
 
 ## Installere

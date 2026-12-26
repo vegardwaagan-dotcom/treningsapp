@@ -17,7 +17,7 @@ import org.json.JSONArray
  */
 object Reminders {
     private const val FIRST = 100
-    private const val MAX = 40
+    private const val MAX = 150 // en uke med påminnelse hver time gir 113
 
     private fun prefs(context: Context) =
         context.getSharedPreferences("paaminnelser", Context.MODE_PRIVATE)

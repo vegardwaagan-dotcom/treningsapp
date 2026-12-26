@@ -103,6 +103,20 @@ class PlanCard extends StatelessWidget {
               Text(
                   'Økt ${p.done % p.perWeek + 1} av ${p.perWeek} denne programuka: ${p.next.name}',
                   style: mutedText),
+              const SizedBox(height: 8),
+              for (final i in p.next.items)
+                if (p.target(i.exId) case (final kg, final extra)?)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(children: [
+                      Expanded(child: Text(store.ex(i.exId).name)),
+                      const SizedBox(width: 8),
+                      Text('${kgFmt(kg)} kg × ${i.reps + extra}',
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: tabular)),
+                    ]),
+                  ),
               const SizedBox(height: 12),
               LinearProgressIndicator(
                   value: p.done / p.total,
@@ -223,6 +237,11 @@ class TestPage extends StatelessWidget {
               'Hvil 2–3 minutter mellom forsøkene. Skriv inn vekten, så trekker appen fra 15 %.',
               style: mutedText),
           const SizedBox(height: 8),
+          const Text(
+              'Vekten legges inn på øvelsen i programmene dine. Når du klarer alle settene, øker den med omtrent 2,5 % neste uke, eller med én rep når økningen er for liten til å lastes på. '
+              'Målet i uke 8 er å løfte omtrent 10-repsvekten din 12 ganger.',
+              style: mutedText),
+          const SizedBox(height: 8),
           const Text('Alt lagres underveis, så du kan ta testen over flere dager.',
               style: mutedText),
           const SizedBox(height: 16),
@@ -285,6 +304,13 @@ class _TestRowState extends State<_TestRow> {
                       : 'Start på 3 × 12 med ${kgFmt(workingWeight(t))} kg',
                   style: TextStyle(
                       fontSize: 14, color: t == null ? muted : good)),
+              if (t != null)
+                Text(
+                    switch (raised(workingWeight(t), Plan.weeks - 1)) {
+                      (final kg, final extra) =>
+                        'Mål i uke 8: ${kgFmt(kg)} kg × ${12 + extra}'
+                    },
+                    style: mutedText),
             ]),
           ),
           const SizedBox(width: 12),

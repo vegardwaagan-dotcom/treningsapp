@@ -127,6 +127,68 @@ void main() {
     expect(store.plan!.done, 24);
   });
 
+  test('vekten øker målbart hver uke mot 10-repsvekten', () {
+    expect(raised(85, 0), (85, 0));
+    expect(raised(85, 1), (87.5, 0));
+    expect(raised(85, 4), (92.5, 1)); // for lite til 2,5 kg: én rep mer
+    expect(raised(85, 7), (100, 0));
+    for (final base in [3.0, 9.0, 19.0, 20.0, 42.5, 62.0, 200.0]) {
+      for (var l = 1; l < 8; l++) {
+        final (a, ra) = raised(base, l - 1);
+        final (b, rb) = raised(base, l);
+        expect(b > a || b == a && rb == ra + 1, isTrue, reason: '$base $l');
+      }
+    }
+  });
+
+  test('planen øker når settene klares, og holder vekten ellers', () async {
+    store.createPlan([
+      Program('a', 'A', [ProgramItem('benk', 3, 12, 60)])
+    ], 2);
+    store.setTest('benk', 100);
+    List<(double?, int?)> run({int reps = 0, double? kg}) {
+      store.startPlanWorkout();
+      final e = store.active!.exs.single;
+      final planned = [for (final s in e.sets) (s.kg, s.reps)];
+      for (final s in e.sets) {
+        s
+          ..done = true
+          ..kg = kg ?? s.kg
+          ..reps = s.reps! + reps;
+      }
+      store.finishWorkout();
+      return planned;
+    }
+
+    expect(run().first, (85, 12)); // uke 1
+    expect(run().first, (85, 12)); // samme uke, samme vekt
+    await store.load();
+    expect(run().first, (87.5, 12)); // uke 2
+    expect(run(reps: -2).first, (87.5, 12)); // klarte ikke alt
+    expect(run().first, (87.5, 12)); // uke 3, vekten holdes
+    expect(run(kg: 95).first, (87.5, 12)); // brukeren går tyngre
+    expect(run().first, (97.5, 12)); // uke 4 bygger på det
+
+    // Et vanlig program får samme vekt, men beholder egne reps.
+    store.startWorkout('Vanlig', [ProgramItem('benk', 5, 5, 60)]);
+    expect(store.active!.exs.single.sets.map((s) => (s.kg, s.reps)),
+        everyElement((97.5, 5)));
+    store.discardWorkout();
+  });
+
+  test('plan fra før 1.11 fortsetter på vekten den hadde', () {
+    store.createPlan(store.programs.take(1).toList(), 3);
+    store.setTest('benk', 100);
+    final old = jsonDecode(store.export()) as Map;
+    (old['plan'] as Map)
+      ..remove('levels')
+      ..remove('cleared')
+      ..['done'] = 9;
+    expect(store.import(jsonEncode(old)), isTrue);
+    expect(store.plan!.week, 4);
+    expect(store.plan!.target('benk'), (85, 0));
+  });
+
   test('sikkerhetskopi fra versjon 1.0 kan hentes inn', () {
     expect(
         store.import('{"programs":[],"custom":[],"goal":3,"history":[{"name":"A",'
@@ -156,6 +218,7 @@ void main() {
     await t.enterText(find.byType(TextField).first, '80');
     await t.pump();
     expect(find.text('Start på 3 × 12 med 67,5 kg'), findsOneWidget);
+    expect(find.text('Mål i uke 8: 80 kg × 12'), findsOneWidget);
     await scrollTo(t, find.text('Ferdig'));
     await t.tap(find.text('Ferdig'));
     await t.pumpAndSettle();
@@ -495,6 +558,7 @@ void main() {
     await t.tap(find.text('Dagbok'));
     await t.pumpAndSettle();
     expect(find.text('I dag'), findsOneWidget);
+    expect(find.text('Skann'), findsOneWidget);
     await t.tap(find.text('Legg til mat'));
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField), 'banan, rå');
@@ -543,11 +607,13 @@ void main() {
     expect(times(start), [(12, 11, 12)]);
     f.start = null;
     expect(times(start), isEmpty);
-    // Mange påminnelser må få plass i lista på Android-siden.
-    expect(
-        remindersFor(Fasting(start: start, hours: 24, drinkEvery: 1), start)
-            .length,
-        lessThan(40));
+    // En uke må få plass i lista på Android-siden.
+    final week = remindersFor(
+        Fasting(start: start, hours: 168, drinkEvery: 1), start);
+    expect(week.length, lessThan(150));
+    expect(week.where((r) => r.id == 11).length, 7);
+    expect(week.last.at, DateTime(2026, 1, 17, 20));
+    expect(week.last.text, contains('1 uke'));
   });
 
   test('faste og drikke overlever omstart, og drikke nullstilles hver dag',
@@ -590,6 +656,17 @@ void main() {
     await t.tap(find.text('Avslutt fasten'));
     await t.pumpAndSettle();
     await t.tap(find.text('Avslutt'));
+    await t.pumpAndSettle();
+    expect(store.fasting.start, isNull);
+
+    await t.tap(find.text('1 uke'));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Start fasten'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Start fasten'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('i samråd med lege'), findsOneWidget);
+    await t.tap(find.text('Avbryt'));
     await t.pumpAndSettle();
     expect(store.fasting.start, isNull);
   });

@@ -24,6 +24,24 @@ F = {
              dict(STAND, arm=[(158,96),(182,88)], far=[(186,114),(184,150),(198,157)])],
  'fuglhund': [dict(DOG), dict(DOG, arm=[(219,143),(247,137)], leg=[(102,150),(66,148),(63,160)], far=DOG['leg'], fararm=DOG['arm'])],
 }
+DOWN = F['kneboy_kropp'][1]
+F.update({
+ 'goblet': [dict(STAND, arm=[(152,97),(168,80)], w=(176,78)), dict(DOWN, arm=[(168,138),(188,120)], w=(196,118))],
+ 'kbswing': [dict(head=(194,78), sh=(170,98), hip=(128,128), arm=[(160,124),(146,148)], leg=[(158,150),(150,196),(167,198)], w=(141,158)),
+             dict(STAND, arm=[(177,74),(204,76)], w=(214,78))],
+ 'thruster': [dict(DOWN, arm=[(174,134),(184,110)], w=(186,102)), dict(STAND, arm=[(162,44),(166,16)], w=(166,7))],
+ 'vups': [dict(head=(66,188), sh=(96,190), hip=(148,190), arm=[(72,176),(50,172)], leg=[(188,188),(224,188),(230,176)]),
+          dict(head=(104,122), sh=(116,152), hip=(150,192), arm=[(142,142),(168,132)], leg=[(176,162),(200,134),(210,126)])],
+ 'hollow': [dict(head=(74,160), sh=(100,178), hip=(150,192), arm=[(78,154),(56,138)], leg=[(188,180),(224,170),(232,160)])],
+ 'utfallshopp': [F['utfall_kropp'][1], F['burpees'][3]],
+ 'inchworm': [dict(head=(160,186), sh=(170,160), hip=(138,120), arm=[(190,178),(188,197)], leg=[(142,158),(138,196),(155,198)]), HIGH],
+ 'tahev_kropp': [STAND, dict(head=(150,28), sh=(150,60), hip=(150,112), arm=[(149,87),(154,113)], leg=[(152,150),(149,184),(162,198)])],
+ 'pikepush': [dict(head=(202,164), sh=(190,136), hip=(150,102), arm=[(206,162),(210,196)], leg=[(128,144),(106,184),(116,198)]),
+              dict(head=(208,182), sh=(188,154), hip=(150,118), arm=[(182,180),(206,197)], leg=[(126,156),(104,186),(114,199)])],
+ 'bjorn': [dict(DOG, sh=(192,144), hip=(142,148), arm=[(192,170),(192,196)], leg=[(148,184),(110,184),(108,199)])],
+ 'hoppetau': [dict(STAND, arm=[(142,98),(164,112)], rope='M164,112C240,-40 60,-40 138,112'),
+              dict(head=(150,26), sh=(150,58), hip=(150,110), arm=[(142,86),(164,100)], leg=[(153,148),(147,181),(158,192)], rope='M164,100C225,245 75,245 138,100')],
+})
 F['knebøyhopp'.replace('ø','o')] = [F['kneboy_kropp'][1], F['burpees'][3]]
 def limb(pts, w):
     d = 'M' + 'L'.join(f'{x},{y}' for x, y in pts)
@@ -44,6 +62,8 @@ def draw(p):
     s += limb([p['sh'], p['head']], 8)
     s += f'<ellipse cx="{hx}" cy="{hy}" rx="13" ry="15" fill="#fff" stroke="{INK}" stroke-width="2.2"/>'
     s += limb([p['sh'], *p['arm']], 9)
+    if p.get('w'): s += f'<circle cx="{p["w"][0]}" cy="{p["w"][1]}" r="10" fill="{INK}"/>'
+    if p.get('rope'): s += f'<path d="{p["rope"]}" fill="none" stroke="{INK}" stroke-width="2.5"/>'
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 -16 240 232"><rect x="40" y="-16" width="240" height="232" fill="#fff"/>{s}</svg>'
 for k, poses in F.items():
     for n, p in enumerate(poses, 1):

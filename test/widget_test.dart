@@ -209,7 +209,7 @@ void main() {
     expect(find.text('Markløft'), findsOneWidget);
     await t.enterText(find.byType(TextField), 'shrugs');
     await t.pumpAndSettle();
-    expect(find.textContaining('Shrugs'), findsNWidgets(3));
+    expect(find.textContaining('Shrugs'), findsNWidgets(4));
   });
 
   test('alle innebygde øvelser har bilder som finnes', () {

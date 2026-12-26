@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data.dart';
 import 'health.dart';
+import 'interval.dart';
 import 'ui.dart';
 
 class HistoryPage extends StatelessWidget {
@@ -86,7 +87,8 @@ class HistoryPage extends StatelessWidget {
 
 String _summary(Workout w) => [
       '${w.duration.inMinutes} min',
-      '${w.doneSets.length} sett',
+      if (w.intervals case (final n, final s)) '$n drag på ${secondsFmt(s)}',
+      if (w.exs.isNotEmpty) '${w.doneSets.length} sett',
       if (w.volume > 0) '${thousands(w.volume)} kg',
     ].join(', ');
 

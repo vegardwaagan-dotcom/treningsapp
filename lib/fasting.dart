@@ -86,13 +86,19 @@ class Reminder {
   final DateTime at;
   final int id; // samme id erstatter forrige varsel av samme slag
   final String title, text;
-  const Reminder(this.at, this.id, this.title, this.text);
+
+  /// Navnet på varselkanalen, og siden som åpnes. Uten er det faste.
+  final String? channel, open;
+  const Reminder(this.at, this.id, this.title, this.text,
+      {this.channel, this.open});
 
   Map<String, dynamic> toJson() => {
         'at': at.millisecondsSinceEpoch,
         'id': id,
         'title': title,
         'text': text,
+        'channel': ?channel,
+        'open': ?open,
       };
 }
 

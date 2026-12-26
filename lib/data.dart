@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fasting.dart';
 import 'food.dart';
 import 'plates.dart';
+import 'report.dart';
 import 'round.dart';
 import 'ryp.dart';
 
@@ -138,20 +139,29 @@ class Workout {
 
   /// Hører til programmet man følger (planen).
   final bool plan;
-  Workout(this.name, this.start, this.exs, {this.end, this.plan = false});
+
+  /// Antall drag og sekunder per drag, for økter med intervallklokka.
+  final (int, int)? intervals;
+  Workout(this.name, this.start, this.exs,
+      {this.end, this.plan = false, this.intervals});
   Map<String, dynamic> toJson() => {
         'name': name,
         'start': start.toIso8601String(),
         'end': end?.toIso8601String(),
         'exs': exs,
         'plan': plan,
+        if (intervals case (final n, final s)) 'intervals': [n, s],
       };
   factory Workout.fromJson(Map<String, dynamic> j) => Workout(
       j['name'],
       DateTime.parse(j['start']),
       [for (final e in j['exs']) WorkoutEx.fromJson(e)],
       end: j['end'] == null ? null : DateTime.parse(j['end']),
-      plan: j['plan'] ?? false);
+      plan: j['plan'] ?? false,
+      intervals: switch (j['intervals']) {
+        [final int n, final int s] => (n, s),
+        _ => null,
+      });
 
   Iterable<SetLog> get doneSets =>
       exs.expand((e) => e.sets).where((s) => s.done);
@@ -796,6 +806,15 @@ List<Program> defaultPrograms() => [
     ];
 
 const _native = MethodChannel('treningsapp/native');
+/// Siden et varsel ber om å få åpnet, eller null.
+Future<String?> opened() async {
+  try {
+    return await _native.invokeMethod<String>('opened');
+  } on MissingPluginException {
+    return null; // Finnes ikke i tester.
+  }
+}
+
 Future<void> native(String method, [Object? arg]) async {
   try {
     await _native.invokeMethod(method, arg);
@@ -841,6 +860,9 @@ class Store extends ChangeNotifier {
   /// Fullførte runder med RYP, eldste først.
   List<Round> rounds = [];
 
+  /// Varsel om ukesrapporten på søndager.
+  bool reportReminder = true;
+
   /// De lagrede dataene kunne ikke leses, så appen startet uten dem.
   bool unreadable = false;
   List<Food> foods = []; // skannede matvarer, etter navn
@@ -877,6 +899,7 @@ class Store extends ChangeNotifier {
     bars = {};
     plates = {...allPlates}..remove(0.5);
     rounds = [];
+    reportReminder = true;
     unreadable = false;
     final raw = _prefs.getString('data');
     if (raw != null) {
@@ -896,7 +919,7 @@ class Store extends ChangeNotifier {
         await _prefs.remove('active');
       }
     }
-    if (fasting.start != null) _remind();
+    _remind();
     notifyListeners();
   }
 
@@ -925,6 +948,7 @@ class Store extends ChangeNotifier {
     bars = b;
     if (pt.isNotEmpty) plates = pt;
     rounds = ro;
+    reportReminder = j['reportReminder'] != false;
     programs = p;
     foods = f;
     eaten = e;
@@ -957,6 +981,7 @@ class Store extends ChangeNotifier {
         'bars': bars,
         'plates': plates.toList(),
         'rounds': rounds,
+        'reportReminder': reportReminder,
       });
 
   bool import(String raw) {
@@ -994,8 +1019,27 @@ class Store extends ChangeNotifier {
     _remind();
   }
 
-  void _remind() => native('setReminders',
-      jsonEncode(remindersFor(fasting, DateTime.now())));
+  void _remind() {
+    final now = DateTime.now();
+    native(
+        'setReminders',
+        jsonEncode([
+          ...remindersFor(fasting, now),
+          if (reportReminder) ...reportReminders(now),
+        ]));
+  }
+
+  void setReportReminder(bool on) {
+    reportReminder = on;
+    save();
+    _remind();
+  }
+
+  /// Legger til en økt som er ført utenom treningssiden.
+  void addWorkout(Workout w) {
+    history = [...history, w]..sort((a, b) => a.start.compareTo(b.start));
+    save();
+  }
 
   void addEaten(Eaten e) {
     eaten = [...eaten, e];

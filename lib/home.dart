@@ -11,6 +11,8 @@ import 'garmin.dart';
 import 'glass.dart';
 import 'health.dart';
 import 'health_page.dart';
+import 'interval_page.dart';
+import 'report.dart';
 import 'plan.dart';
 import 'program.dart';
 import 'settings.dart';
@@ -107,7 +109,13 @@ class _HomePageState extends State<HomePage> {
                     MaterialPageRoute(builder: (_) => const SettingsPage())))),
         const UpdateCard(),
         const _ActiveCard(),
+        const IntervalCard(),
         _Week(onPick: () => widget.go(1, 0)),
+        // På søndager er rapporten det første man ser etter ukesmålet.
+        if (now.weekday == DateTime.sunday) ...[
+          const SizedBox(height: 12),
+          const _ReportCard(),
+        ],
         const SizedBox(height: 12),
         _pair(
           StatTile(
@@ -170,6 +178,10 @@ class _HomePageState extends State<HomePage> {
             );
           },
         ),
+        if (now.weekday != DateTime.sunday) ...[
+          const SizedBox(height: 12),
+          const _ReportCard(),
+        ],
       ],
     );
   }
@@ -206,6 +218,25 @@ class _HomePageState extends State<HomePage> {
       );
 }
 
+class _ReportCard extends StatelessWidget {
+  const _ReportCard();
+  @override
+  Widget build(BuildContext context) => Card(
+        child: ListTile(
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          leading: const IconTile(CupertinoIcons.chart_bar_fill, Area.other),
+          title: const Text('Ukesrapport',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+          subtitle: Text('Uke ${weekNumber(reportWeek(DateTime.now()))}',
+              style: mutedText),
+          trailing:
+              Icon(CupertinoIcons.chevron_forward, size: 18, color: muted),
+          onTap: () => openReport(context),
+        ),
+      );
+}
+
 /// Programmet man følger, og egne programmer.
 class ProgramsPage extends StatelessWidget {
   const ProgramsPage({super.key});
@@ -217,7 +248,23 @@ class ProgramsPage extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + bottomInset(context)),
       children: [
         const _ActiveCard(),
+        const IntervalCard(),
         PlanCard(onStart: (_) => _start(context, store.startPlanWorkout)),
+        const Heading('Kondisjon'),
+        Card(
+          child: ListTile(
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            leading: const IconTile(CupertinoIcons.timer, Area.training),
+            title: const Text('Intervaller',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            subtitle: Text('Klokke med lyd for 4 × 4, 45/15 og Tabata',
+                style: mutedText),
+            trailing:
+                Icon(CupertinoIcons.chevron_forward, size: 18, color: muted),
+            onTap: () => openIntervals(context),
+          ),
+        ),
         Heading('Programmer',
             trailing: TextButton.icon(
               onPressed: () => editProgram(context, null),

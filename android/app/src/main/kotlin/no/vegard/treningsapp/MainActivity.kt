@@ -37,7 +37,22 @@ class MainActivity : FlutterActivity() {
         super.onResume()
         visible = true
         current = WeakReference(this)
-        getSystemService(NotificationManager::class.java).cancel(RestReceiver.ID)
+        getSystemService(NotificationManager::class.java).apply {
+            cancel(RestReceiver.ID)
+            cancel(Intervals.ID)
+        }
+    }
+
+    /** Det et varsel ber appen om å åpne. Leses én gang. */
+    private fun opened(): String? {
+        val i = intent ?: return null
+        if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+        return i.getStringExtra("open").also { i.removeExtra("open") }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
     }
 
     override fun onDestroy() {
@@ -128,6 +143,15 @@ class MainActivity : FlutterActivity() {
                         Reminders.set(applicationContext, call.arguments as String)
                         result.success(null)
                     }
+                    "setIntervals" -> {
+                        Intervals.set(applicationContext, call.arguments as String)
+                        result.success(null)
+                    }
+                    "sound" -> {
+                        if (visible) Intervals.play(applicationContext, call.arguments as String)
+                        result.success(null)
+                    }
+                    "opened" -> result.success(opened())
                     "restDone" -> {
                         if (visible) signal()
                         result.success(null)

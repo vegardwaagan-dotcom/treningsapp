@@ -15,7 +15,10 @@ import 'health.dart';
 import 'health_page.dart';
 import 'history.dart';
 import 'home.dart';
+import 'interval.dart';
+import 'interval_page.dart';
 import 'progress.dart';
+import 'report.dart';
 import 'ui.dart';
 import 'update.dart';
 
@@ -24,11 +27,14 @@ Future<void> main() async {
   await store.load();
   await garmin.load();
   await health.load();
+  await intervals.load();
   await loadGlass();
   if (const bool.fromEnvironment('DEMO')) seedDemo();
   runApp(const App());
   checkQuietly();
 }
+
+final navigator = GlobalKey<NavigatorState>();
 
 class App extends StatefulWidget {
   const App({super.key});
@@ -46,7 +52,31 @@ class _AppState extends State<App> {
     super.initState();
     store.addListener(_check);
     // Nye helsedata når appen hentes fram igjen.
-    life = AppLifecycleListener(onResume: health.refresh);
+    life = AppLifecycleListener(onResume: () {
+      health.refresh();
+      _open();
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _open());
+  }
+
+  /// Går til siden varselet som ble trykket på, gjelder.
+  Future<void> _open() async {
+    final page = await opened();
+    final nav = navigator.currentState;
+    if (page == null || nav == null) return;
+    // Er siden alt framme, åpnes den ikke en gang til.
+    var there = false;
+    nav.popUntil((r) {
+      there = r.settings.name == page;
+      return true;
+    });
+    if (there || !nav.mounted) return;
+    switch (page) {
+      case 'rapport':
+        openReport(nav.context);
+      case 'intervall' when intervals.running || intervals.saved != null:
+        openIntervals(nav.context);
+    }
   }
 
   @override
@@ -74,6 +104,7 @@ class _AppState extends State<App> {
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'Treningsappen',
+        navigatorKey: navigator,
         debugShowCheckedModeBanner: false,
         theme: data,
         scrollBehavior: const AppScroll(),

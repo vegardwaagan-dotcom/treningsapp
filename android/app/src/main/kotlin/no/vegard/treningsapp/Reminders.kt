@@ -12,12 +12,12 @@ import android.os.Build
 import org.json.JSONArray
 
 /**
- * Påminnelser under faste. Lista lagres, fordi Android glemmer alarmer når
+ * Påminnelser fram i tid. Lista lagres, fordi Android glemmer alarmer når
  * telefonen starter på nytt.
  */
 object Reminders {
     private const val FIRST = 100
-    private const val MAX = 150 // en uke med påminnelse hver time gir 113
+    private const val MAX = 200 // en uke faste med påminnelse hver time gir 113
 
     private fun prefs(context: Context) =
         context.getSharedPreferences("paaminnelser", Context.MODE_PRIVATE)
@@ -27,7 +27,8 @@ object Reminders {
             context, code, Intent(context, ReminderReceiver::class.java).apply(fill),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-    /** Erstatter alle påminnelser. [json] er en liste med at, id, title og text. */
+    /** Erstatter alle påminnelser. [json] er en liste med at, id, title, text,
+     *  og eventuelt channel (kanalens navn) og open (siden som skal åpnes). */
     fun set(context: Context, json: String) {
         prefs(context).edit().putString("liste", json).apply()
         schedule(context)
@@ -46,6 +47,7 @@ object Reminders {
                 putExtra("id", r.getInt("id"))
                 putExtra("title", r.getString("title"))
                 putExtra("text", r.getString("text"))
+                for (k in listOf("channel", "open")) if (r.has(k)) putExtra(k, r.getString(k))
             }
             if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms())
                 alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
@@ -59,18 +61,21 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val title = intent.getStringExtra("title") ?: return
         val text = intent.getStringExtra("text")
+        val id = intent.getIntExtra("id", 10)
         val nm = context.getSystemService(NotificationManager::class.java)
         val builder = if (Build.VERSION.SDK_INT >= 26) {
+            val name = intent.getStringExtra("channel") ?: "Faste"
             nm.createNotificationChannel(NotificationChannel(
-                "faste", "Faste", NotificationManager.IMPORTANCE_HIGH))
-            Notification.Builder(context, "faste")
+                name.lowercase(), name, NotificationManager.IMPORTANCE_HIGH))
+            Notification.Builder(context, name.lowercase())
         } else Notification.Builder(context).setDefaults(Notification.DEFAULT_ALL)
             .setPriority(Notification.PRIORITY_HIGH)
         val open = PendingIntent.getActivity(
-            context, 0,
-            context.packageManager.getLaunchIntentForPackage(context.packageName),
-            PendingIntent.FLAG_IMMUTABLE)
-        nm.notify(intent.getIntExtra("id", 10), builder
+            context, id,
+            context.packageManager.getLaunchIntentForPackage(context.packageName)!!
+                .putExtra("open", intent.getStringExtra("open")),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        nm.notify(id, builder
             .setSmallIcon(R.drawable.ic_stat)
             .setContentTitle(title)
             .setContentText(text)

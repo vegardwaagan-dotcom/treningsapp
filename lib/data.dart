@@ -894,6 +894,14 @@ class Store extends ChangeNotifier {
     save();
   }
 
+  /// Tar programmet tilbake til uke 1 uten starttest. Dagene og historikken
+  /// beholdes, men en programøkt som er i gang, hører til det gamle løpet.
+  void resetPlan() {
+    if (active?.plan ?? false) discardWorkout();
+    plan = Plan(plan!.perWeek, plan!.days, {}, {});
+    save();
+  }
+
   void setTest(String exId, double? tenRep) {
     final p = plan!;
     if (tenRep == null || tenRep <= 0) {

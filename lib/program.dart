@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'glass.dart';
 import 'data.dart';
+import 'ryp.dart';
 import 'exercise_info.dart';
+import 'ryp_view.dart';
 import 'ui.dart';
 
 void editProgram(BuildContext context, Program? p, {bool inPlan = false}) =>
@@ -33,9 +35,9 @@ class _ProgramPageState extends State<ProgramPage> {
   }
 
   /// RYP bestemmer sett og reps selv for øvelser med vekter.
+  Ryp? get ryp => widget.inPlan ? store.plan?.ryp : null;
   bool _fixed(ProgramItem i) =>
-      widget.inPlan &&
-      store.plan?.ryp != null &&
+      ryp != null &&
       store.ex(i.exId).kind == Kind.vekt;
 
   void _change(VoidCallback f) => setState(() {
@@ -112,8 +114,14 @@ class _ProgramPageState extends State<ProgramPage> {
             footer: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
               onPressed: () async {
-                final e = await pickExercise(context);
+                final r = ryp;
+                final e = r == null
+                    ? await pickExercise(context)
+                    : await pickNew(context, p.items);
                 if (e == null) return;
+                if (r != null) {
+                  return _change(() => p.items.add(rypExtra(e, r)));
+                }
                 _change(() => p.items.add(ProgramItem(
                     e.id,
                     3,
@@ -155,21 +163,29 @@ class _ProgramPageState extends State<ProgramPage> {
                                       Icon(Icons.drag_handle, color: muted))),
                         ]),
                         Row(children: [
-                          if (!_fixed(i)) ...[
+                          if (!_fixed(i) || i.slot == '')
                           _Stepper('Sett', '${i.sets}',
                               (d) => _change(() => i.sets = (i.sets + d).clamp(1, 12))),
+                          if (!_fixed(i))
                           _Stepper(cap(store.ex(i.exId).unit), '${i.reps}', (d) {
                             final step =
                                 store.ex(i.exId).kind == Kind.tid ? 5 : 1;
                             _change(() =>
                                 i.reps = (i.reps + d * step).clamp(1, 600));
                           }),
-                          ],
                           _Stepper(
                               'Hvile',
                               mmss(i.rest),
                               (d) => _change(
                                   () => i.rest = (i.rest + d * 15).clamp(0, 600))),
+                          if (ryp case final r?)
+                            TextButton(
+                                onPressed: () async {
+                                  final e = await pickNew(context, p.items,
+                                      muscle: store.ex(i.exId).muscle);
+                                  if (e != null) _change(() => i.swap(e, r));
+                                },
+                                child: const Text('Bytt')),
                         ]),
                       ]),
                     ),
@@ -215,18 +231,21 @@ class _Stepper extends StatelessWidget {
       );
 }
 
-Future<Exercise?> pickExercise(BuildContext context) => Navigator.push(
-    context, MaterialPageRoute(builder: (_) => const PickerPage()));
+Future<Exercise?> pickExercise(BuildContext context, {String? muscle}) =>
+    Navigator.push(context,
+        MaterialPageRoute(builder: (_) => PickerPage(muscle: muscle)));
 
 class PickerPage extends StatefulWidget {
-  const PickerPage({super.key});
+  /// Muskelgruppa lista åpnes på.
+  final String? muscle;
+  const PickerPage({super.key, this.muscle});
   @override
   State<PickerPage> createState() => _PickerPageState();
 }
 
 class _PickerPageState extends State<PickerPage> {
   String q = '';
-  String? muscle; // null viser alle
+  late String? muscle = widget.muscle; // null viser alle
 
   Future<void> _new() async {
     final e = await showDialog<Exercise>(

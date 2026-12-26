@@ -210,7 +210,7 @@ class _Stepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Expanded(
         child: Column(children: [
-          Text(label, style: TextStyle(color: muted, fontSize: 13)),
+          Text(label, style: TextStyle(color: muted, fontSize: 15)),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(children: [

@@ -220,7 +220,7 @@ class UpdateRow extends StatelessWidget {
                 ? null
                 : Text('${(p * 100).round()} %',
                     style: const TextStyle(
-                        fontSize: 15, fontFeatures: tabular)),
+                        fontSize: 17, fontFeatures: tabular)),
             onTap: updater.busy ? null : () => checkFromMenu(context),
           );
         },

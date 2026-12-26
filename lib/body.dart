@@ -174,7 +174,7 @@ class _BodyPageState extends State<BodyPage> {
               padding: EdgeInsets.fromLTRB(16, 16, 16, 32 + bottomInset(context)),
               child: Text(
                   'Fra Garmin Connect. Fett, muskler, vann og bein er anslag som svinger med væske og tidspunkt. Se på utviklingen over tid, og vei deg til samme tid på dagen.',
-                  style: TextStyle(color: muted, fontSize: 12)),
+                  style: TextStyle(color: muted, fontSize: 14)),
             ),
           ),
         ],
@@ -262,8 +262,9 @@ class _BodyPageState extends State<BodyPage> {
 
   /// Vekt, fett og muskler i lista. Trykk viser resten.
   Widget _measurement(Body b) => ListTile(
+        shape: rowLine,
         contentPadding: const EdgeInsets.only(left: 28, right: 16),
-        title: Text(cap(dayFmt(b.time)), style: const TextStyle(fontSize: 15)),
+        title: Text(cap(dayFmt(b.time)), style: const TextStyle(fontSize: 17)),
         subtitle: b.fat == null && b.muscle == null
             ? null
             : Text(
@@ -381,7 +382,7 @@ class _BodyPageState extends State<BodyPage> {
                   softWrap: false,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      color: muted, fontSize: 12, letterSpacing: -.1)),
+                      color: muted, fontSize: 14, letterSpacing: -.1)),
               const SizedBox(height: 4),
               FittedBox(
                 fit: BoxFit.scaleDown,

@@ -362,7 +362,7 @@ void main() {
     expect(find.text('82,5'), findsNWidgets(3));
 
     // Linjen må tegnes på nytt når hvilen endres.
-    await t.tap(find.text('−15'));
+    await t.tap(find.text('−15 s'));
     await t.pump();
     expect(find.text('Hvile 1:45'), findsOneWidget);
 
@@ -520,6 +520,7 @@ void main() {
     await t.tap(find.text('Prøv igjen'));
     await t.pumpAndSettle();
 
+    await scrollTo(t, find.text('Lagre'));
     await t.tap(find.text('Lagre'));
     await t.pumpAndSettle();
     expect(find.text('Skriv et navn'), findsOneWidget);
@@ -533,6 +534,8 @@ void main() {
     expect(find.textContaining('Tallene har du lagt inn selv'), findsOneWidget);
     expect(store.foods.map((f) => (f.code, f.protein)),
         [('22', 8.5), ('11', 11)]);
+    await t.ensureVisible(find.text('Slett'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Slett'));
     await t.pumpAndSettle();
     await t.tap(find.text('Slett').last);
@@ -983,7 +986,7 @@ void main() {
     await t.pumpWidget(const App());
     await t.tap(find.byTooltip('Innstillinger'));
     await t.pumpAndSettle();
-    await t.ensureVisible(find.text('Se etter oppdatering'));
+    await scrollTo(t, find.text('Se etter oppdatering'));
     await t.pumpAndSettle();
     await t.tap(find.text('Se etter oppdatering'));
     await settle();
@@ -1130,6 +1133,7 @@ void main() {
     await t.tap(find.text('Nullstill'));
     await t.pumpAndSettle();
     expect(find.text('Starttest'), findsOneWidget);
+    await scrollTo(t, find.text('Ikke testet ennå'));
     expect(find.text('Ikke testet ennå'), findsOneWidget);
     await store.load();
     final p = store.plan!;
@@ -1254,6 +1258,51 @@ void main() {
     expect(find.text('Angre'), findsNothing);
     await store.load();
     expect((store.history.length, store.best('benk')), (0, 0));
+  });
+
+  testWidgets('tekststørrelsen velges i innstillingene og huskes', (t) async {
+    await t.pumpWidget(const App());
+    double size() =>
+        MediaQuery.textScalerOf(t.element(find.text('Trening').last)).scale(10);
+    expect(size(), 10);
+    await t.tap(find.byTooltip('Innstillinger'));
+    await t.pumpAndSettle();
+    await spin(t, 'Tekststørrelse', 2);
+    expect(size(), 13);
+    await store.load();
+    expect(store.textSize, 'huge');
+    // Allerede stor skrift på telefonen: samlet stopper det på 1,6.
+    expect(TextSize.huge.apply(const TextScaler.linear(1.5)).scale(10), 16);
+    expect(TextSize.huge.apply(const TextScaler.linear(2)).scale(10), 20);
+  });
+
+  testWidgets('settet som står for tur er merket', (t) async {
+    t.view.physicalSize = const Size(400, 1600);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    store.startWorkout('A', [
+      ProgramItem('benk', 2, 5, 0),
+      ProgramItem('kneboy', 2, 5, 0),
+    ]);
+    for (final s in store.active!.exs.expand((e) => e.sets)) {
+      s.kg = 50;
+    }
+    await t.pumpWidget(const App());
+    await t.tap(find.text('Økt i gang. Trykk for å fortsette.'));
+    await t.pumpAndSettle();
+    final marked = find.byWidgetPredicate((w) =>
+        w is Container &&
+        w.decoration is BoxDecoration &&
+        (w.decoration as BoxDecoration).color == palette.selected);
+    Finder inMarked(String tip) =>
+        find.descendant(of: marked, matching: find.byTooltip(tip));
+    expect(marked, findsOneWidget);
+    expect(inMarked('Fullfør sett 1'), findsOneWidget);
+    await t.tap(find.byTooltip('Fullfør sett 1').first);
+    await t.pump();
+    expect(marked, findsOneWidget);
+    expect(inMarked('Fullfør sett 2'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
   });
 
   group('RYP', () {
@@ -1397,6 +1446,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Tilbakestill'), findsNothing);
       Future<void> menu(String ex, String choice) async {
+        await scrollTo(t, find.byTooltip('Valg for $ex'));
         await t.tap(find.byTooltip('Valg for $ex'));
         await t.pumpAndSettle();
         await t.tap(find.text(choice));
@@ -1483,11 +1533,13 @@ void main() {
       await t.tap(find.text('Ferdig'));
       await t.pumpAndSettle();
       expect(find.text('Uke 1 av 6'), findsOneWidget);
-      expect(find.text('2 × 15  65 kg'), findsOneWidget);
+      expect(find.text('65 kg'), findsOneWidget);
+      expect(find.text('2 sett × 15 reps'), findsWidgets);
       store.plan!.done = 17;
       store.save();
       await t.pumpAndSettle();
-      expect(find.text('2 × 5 + D  140 kg'), findsOneWidget);
+      expect(find.text('140 kg'), findsOneWidget);
+      expect(find.text('+ droppsett til slutt'), findsWidgets);
       await t.tap(find.text('Start neste økt'));
       await t.pumpAndSettle();
       expect(find.textContaining('140 % av 10-repsvekten'), findsOneWidget);

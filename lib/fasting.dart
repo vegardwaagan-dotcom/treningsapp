@@ -332,7 +332,7 @@ class _FastingPageState extends State<FastingPage> {
         const SizedBox(height: 12),
         Text(
             'Drikke: EFSA. Salt: Helsedirektoratet. Mat etter lang faste: NICE. Rådene er generelle og erstatter ikke lege.',
-            style: TextStyle(color: muted, fontSize: 12)),
+            style: TextStyle(color: muted, fontSize: 14)),
       ],
     );
   }

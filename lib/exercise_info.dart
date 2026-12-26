@@ -85,7 +85,7 @@ void showExercise(BuildContext context, Exercise ex) {
               if (m.everkinetic)
                 'Tegning: Everkinetic (CC BY-SA 4.0), beskåret.',
             ].join('\n'),
-            style: TextStyle(color: muted, fontSize: 12)),
+            style: TextStyle(color: muted, fontSize: 14)),
       ]),
     ),
   );

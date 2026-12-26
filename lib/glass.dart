@@ -288,7 +288,7 @@ class GlassTabBar extends StatelessWidget {
                                     fit: BoxFit.scaleDown,
                                     child: Text(label,
                                         style: TextStyle(
-                                            fontSize: 10,
+                                            fontSize: 12,
                                             fontWeight: FontWeight.w600,
                                             color: i == index ? accent : ink)),
                                   ),
@@ -350,7 +350,7 @@ class GlassAlert extends StatelessWidget {
                                     fontSize: 17,
                                     fontWeight: FontWeight.w600)),
                             const SizedBox(height: 8),
-                            Text(body, style: const TextStyle(fontSize: 15)),
+                            Text(body, style: const TextStyle(fontSize: 17)),
                           ]),
                     ),
                     Row(children: [

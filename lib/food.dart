@@ -320,12 +320,17 @@ class _FoodPageState extends State<FoodPage> {
           itemBuilder: (context, i) {
             final f = hits[i];
             final tile = ListTile(
-              title: Text(f.name),
+              shape: rowLine,
+              title: Text(f.name,
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text(
                   'Protein ${formatNum(f.protein, 'g')}, karbo ${formatNum(f.carbs, 'g')}',
                   style: mutedText),
               trailing: Text(formatKcal(f.kcal),
-                  style: const TextStyle(fontSize: 14, fontFeatures: tabular)),
+                  style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: tabular)),
               onTap: () => showFood(context, f),
             );
             if (i > 0 && hits[i - 1].group == f.group) return tile;
@@ -347,7 +352,7 @@ class _FoodPageState extends State<FoodPage> {
             padding: EdgeInsets.fromLTRB(16, 16, 16, 32 + bottomInset(context)),
             child: Text(
                 'Kilde: Matvaretabellen 2026. Mattilsynet, www.matvaretabellen.no (CC BY 4.0). Utvalg av næringsstoffer.',
-                style: TextStyle(color: muted, fontSize: 12)),
+                style: TextStyle(color: muted, fontSize: 14)),
           ),
         ),
       ],
@@ -464,14 +469,15 @@ class _FoodSheetState extends State<_FoodSheet> {
           ('Kostfiber', formatNum(scaled(f.fiber), 'g')),
           ('Salt', formatNum(scaled(f.salt), 'g')),
         ])
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 11),
+            decoration: ShapeDecoration(shape: rowLine),
             child: Row(children: [
               Expanded(
-                  child: Text(label, style: const TextStyle(fontSize: 16))),
+                  child: Text(label, style: const TextStyle(fontSize: 17))),
               Text(value,
                   style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: 18,
                       fontWeight: FontWeight.w600,
                       fontFeatures: tabular)),
             ]),
@@ -493,7 +499,7 @@ class _FoodSheetState extends State<_FoodSheet> {
           Text(
               '${f.source == null ? 'Tallene har du lagt inn selv.' : 'Kilde: ${f.source} (ODbL). Tallene er lagt inn av brukere, så sjekk dem mot pakken. For drikke gjelder de 100 ml.'}'
               '${own ? '' : ' Strekkode ${f.code}.'}',
-              style: TextStyle(color: muted, fontSize: 12)),
+              style: TextStyle(color: muted, fontSize: 14)),
           const SizedBox(height: 8),
           Wrap(spacing: 8, children: [
             TextButton(

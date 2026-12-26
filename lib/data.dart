@@ -677,6 +677,9 @@ class Store extends ChangeNotifier {
   /// Når uketelleren sist ble nullstilt.
   DateTime? weekReset;
 
+  /// Når framgangen sist ble nullstilt.
+  DateTime? progressReset;
+
   /// Navnet på en AppTheme.
   String theme = 'glass';
   Workout? active;
@@ -708,6 +711,7 @@ class Store extends ChangeNotifier {
     fasting = Fasting();
     weeklyGoal = 3;
     weekReset = null;
+    progressReset = null;
     theme = 'glass';
     final raw = _prefs.getString('data');
     if (raw != null) {
@@ -754,6 +758,7 @@ class Store extends ChangeNotifier {
     history = h..sort((a, b) => a.start.compareTo(b.start));
     weeklyGoal = g.clamp(1, 7);
     weekReset = DateTime.tryParse('${j['weekReset']}');
+    progressReset = DateTime.tryParse('${j['progressReset']}');
     if (j['theme'] case final String t) theme = t;
   }
 
@@ -765,6 +770,7 @@ class Store extends ChangeNotifier {
         'goal': weeklyGoal,
         'theme': theme,
         'weekReset': ?weekReset?.toIso8601String(),
+        'progressReset': ?progressReset?.toIso8601String(),
         'plan': plan,
         'foods': foods,
         'eaten': eaten,
@@ -988,6 +994,32 @@ class Store extends ChangeNotifier {
 
   // ---- Statistikk ----
 
+  /// Øktene grafer og rekorder bygger på: de som er fullført etter at
+  /// framgangen sist ble nullstilt.
+  List<Workout> get tracked => switch (progressReset) {
+        final r? => history.where((w) => (w.end ?? w.start).isAfter(r)).toList(),
+        _ => history,
+      };
+
+  /// Starter grafer og rekorder på nytt uten å slette økter, eller angrer det.
+  void resetProgress({bool undo = false}) {
+    progressReset = undo ? null : DateTime.now();
+    save();
+  }
+
+  /// Sletter alle fullførte økter, og gir dem tilbake så det kan angres.
+  List<Workout> clearHistory() {
+    final old = history;
+    history = [];
+    save();
+    return old;
+  }
+
+  void restoreHistory(List<Workout> old) {
+    history = [...old, ...history]..sort((a, b) => a.start.compareTo(b.start));
+    save();
+  }
+
   double _bestOf(String exId, Iterable<SetLog> sets) {
     final k = ex(exId).kind;
     return sets.where((s) => s.done).fold(0.0, (a, s) {
@@ -1002,7 +1034,7 @@ class Store extends ChangeNotifier {
   /// Beste resultat per økt: estimert 1RM, reps eller sekunder.
   List<(DateTime, double)> series(String exId) {
     final out = <(DateTime, double)>[];
-    for (final w in history) {
+    for (final w in tracked) {
       final v = _bestOf(
           exId, w.exs.where((e) => e.exId == exId).expand((e) => e.sets));
       if (v > 0) out.add((w.start, v));

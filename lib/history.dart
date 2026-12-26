@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import 'data.dart';
@@ -5,6 +6,30 @@ import 'ui.dart';
 
 class HistoryPage extends StatelessWidget {
   const HistoryPage({super.key});
+
+  Future<void> _clear(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final n = store.history.length;
+    if (!await confirm(
+        context,
+        'Slette all historikk?',
+        '${n == 1 ? 'Den ene økta' : 'Alle $n øktene'} slettes. Framgang, rekorder, ukemål og uker på rad starter også på nytt. '
+            '8-ukersprogrammet beholdes.',
+        'Slett alt',
+        destructive: true)) {
+      return;
+    }
+    final old = store.clearHistory();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+          content: const Text('Historikken er slettet.'),
+          duration: const Duration(seconds: 10),
+          persist: false,
+          action: SnackBarAction(
+              label: 'Angre', onPressed: () => store.restoreHistory(old))));
+  }
+
   @override
   Widget build(BuildContext context) {
     StoreScope.watch(context);
@@ -15,9 +40,21 @@ class HistoryPage extends StatelessWidget {
     }
     return ListView.builder(
       padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + bottomInset(context)),
-      itemCount: all.length,
-      itemBuilder: (context, i) {
-        final w = all[i];
+      itemCount: all.length + 1,
+      itemBuilder: (context, n) {
+        if (n == 0) {
+          return Row(children: [
+            Expanded(
+                child: Text(all.length == 1 ? '1 økt' : '${all.length} økter',
+                    style: mutedText)),
+            TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: danger),
+                onPressed: () => _clear(context),
+                icon: const Icon(CupertinoIcons.trash, size: 18),
+                label: const Text('Slett alt')),
+          ]);
+        }
+        final i = n - 1, w = all[i];
         final first =
             i == 0 || monthFmt(all[i - 1].start) != monthFmt(w.start);
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -1182,4 +1182,72 @@ void main() {
     expect(find.text('35 av 3 økter denne uka'), findsOneWidget);
     expect(find.text('Angre nullstilling'), findsNothing);
   });
+
+  testWidgets('nullstill framgangen uten å miste økter', (t) async {
+    log(100, 5);
+    store.finishWorkout();
+    await t.pumpWidget(const App());
+    await go(t, 'Trening', 'Framgang');
+    final before = store.best('benk');
+    await t.drag(find.byType(ListView), const Offset(0, -1500));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Nullstill framgangen'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Nullstill'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Fullfør en økt'), findsOneWidget);
+    expect((store.history.length, store.best('benk')), (1, 0));
+
+    // En lettere økt starter en ny kurve, også etter omstart.
+    await store.load();
+    log(60, 5);
+    store.finishWorkout();
+    await t.pumpAndSettle();
+    expect(store.series('benk').length, 1);
+    expect(store.best('benk'), lessThan(before));
+    await t.drag(find.byType(ListView), const Offset(0, -1500));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Angre nullstilling'));
+    await t.pumpAndSettle();
+    expect((store.series('benk').length, store.best('benk')), (2, before));
+    expect(find.text('Angre nullstilling'), findsNothing);
+  });
+
+  testWidgets('slett all historikk, og angre', (t) async {
+    store.createPlan(store.programs.take(1).toList(), 2);
+    for (var i = 0; i < 3; i++) {
+      log(60, 5);
+      store.finishWorkout();
+    }
+    await t.pumpWidget(const App());
+    await go(t, 'Trening', 'Historikk');
+    expect(find.text('3 økter'), findsOneWidget);
+    Future<void> clear() async {
+      await t.tap(find.text('Slett alt'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Slett alt').last);
+      await t.pumpAndSettle();
+    }
+
+    await t.tap(find.text('Slett alt'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Avbryt'));
+    await t.pumpAndSettle();
+    expect(store.history.length, 3);
+
+    await clear();
+    expect(store.history, isEmpty);
+    expect(store.plan, isNotNull);
+    expect(find.textContaining('Øktene dine havner her'), findsOneWidget);
+    await t.tap(find.text('Angre'));
+    await t.pumpAndSettle();
+    expect(store.history.length, 3);
+
+    await clear();
+    await t.pump(const Duration(seconds: 11));
+    await t.pumpAndSettle();
+    expect(find.text('Angre'), findsNothing);
+    await store.load();
+    expect((store.history.length, store.best('benk')), (0, 0));
+  });
 }

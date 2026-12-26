@@ -684,6 +684,9 @@ class Store extends ChangeNotifier {
   String theme = 'glass';
   Workout? active;
   Plan? plan;
+
+  /// De lagrede dataene kunne ikke leses, så appen startet uten dem.
+  bool unreadable = false;
   List<Food> foods = []; // skannede matvarer, etter navn
 
   List<Eaten> eaten = []; // matdagboka, i den rekkefølgen den ble ført
@@ -713,11 +716,13 @@ class Store extends ChangeNotifier {
     weekReset = null;
     progressReset = null;
     theme = 'glass';
+    unreadable = false;
     final raw = _prefs.getString('data');
     if (raw != null) {
       try {
         _apply(raw);
       } catch (e) {
+        unreadable = true;
         // Aldri overskriv uleselige data uten å ta vare på dem.
         await _prefs.setString('data_uleselig', raw);
       }

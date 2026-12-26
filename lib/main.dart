@@ -11,6 +11,8 @@ import 'fasting.dart';
 import 'food.dart';
 import 'garmin.dart';
 import 'glass.dart';
+import 'health.dart';
+import 'health_page.dart';
 import 'history.dart';
 import 'home.dart';
 import 'progress.dart';
@@ -21,6 +23,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await store.load();
   await garmin.load();
+  await health.load();
   await loadGlass();
   if (const bool.fromEnvironment('DEMO')) seedDemo();
   runApp(const App());
@@ -36,15 +39,19 @@ class App extends StatefulWidget {
 class _AppState extends State<App> {
   late var shown = AppTheme.current;
   late var data = buildTheme(shown.palette);
+  late final AppLifecycleListener life;
 
   @override
   void initState() {
     super.initState();
     store.addListener(_check);
+    // Nye helsedata når appen hentes fram igjen.
+    life = AppLifecycleListener(onResume: health.refresh);
   }
 
   @override
   void dispose() {
+    life.dispose();
     store.removeListener(_check);
     super.dispose();
   }
@@ -80,7 +87,7 @@ const _tabs = [
   (CupertinoIcons.house_fill, 'Hjem'),
   (Icons.fitness_center, 'Trening'),
   (Icons.restaurant, 'Mat'),
-  (Icons.monitor_weight_outlined, 'Vekt'),
+  (CupertinoIcons.heart_fill, 'Helse'),
 ];
 
 class Shell extends StatefulWidget {
@@ -127,7 +134,10 @@ class _ShellState extends State<Shell> {
                   ('Matvarer', FoodPage()),
                   ('Faste', FastingPage()),
                 ]),
-              _ => const BodyPage(),
+              _ => _section('Helse', const [
+                  ('Health', HealthPage()),
+                  ('Vekt', BodyPage()),
+                ]),
             },
           ),
           extendBody: palette.glass,

@@ -7,11 +7,12 @@ Styrketreningslogg for Android på norsk. Virker uten konto, og alt unntatt opps
 - Hviletimer som varsler når skjermen er låst
 - Over 300 øvelser med video eller tegning
 - Historikk, rekorder og grafer
-- Fire faner: Hjem (dagen i dag), Trening, Mat og Vekt
+- Fire faner: Hjem (dagen i dag), Trening, Mat og Helse
 - Matvarer: over 2000 matvarer med filtre for kalorier, karbohydrat og protein som kan kombineres
 - Matdagbok: før det du spiser, og se protein, karbohydrat, fett, fiber og salt i en sirkel
 - Faste fra 12 timer til en uke, med råd om drikke og salt og påminnelser underveis
 - Vekt, fettprosent, muskler, vann og bein fra Garmin-vekt (Index S2) via Garmin Connect, med din egen personlige nøkkel
+- Samsung Health via Health Connect: velg selv hvilke av 28 funksjoner som vises (skritt, søvn, puls, blodtrykk og mer), og om økter, mat, drikke og vekt skal sendes tilbake. Krever Android 9
 - Temaer under Innstillinger: Liquid Glass (mørk og lys) etter iOS 27, og det opprinnelige
 - Skann strekkode eller QR-kode på matvarer. Oppslaget trenger nett; lagrede varer virker uten
 

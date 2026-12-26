@@ -75,12 +75,7 @@ class _BodyPageState extends State<BodyPage> {
       builder: (context, _) =>
           garmin.connected || widget.preview
               ? _data(context)
-              : const Column(children: [
-                  Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16),
-                      child: PageTitle('Vekt')),
-                  Expanded(child: _Connect()),
-                ]));
+              : const _Connect());
 
   Widget _data(BuildContext context) {
     final all = garmin.list, now = DateTime.now();
@@ -105,11 +100,13 @@ class _BodyPageState extends State<BodyPage> {
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             sliver: SliverList.list(children: [
-              PageTitle('Vekt',
-                  over: last == null
-                      ? null
-                      : 'Sist målt ${whenFmt(last.time, now)}',
-                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              Row(children: [
+                Expanded(
+                    child: Text(
+                        last == null
+                            ? 'Garmin-vekt'
+                            : 'Sist målt ${whenFmt(last.time, now)}',
+                        style: mutedText)),
                     if (garmin.syncing)
                       const Padding(
                         padding: EdgeInsets.all(14),
@@ -133,7 +130,8 @@ class _BodyPageState extends State<BodyPage> {
                           () => _disconnect(context),
                           destructive: true),
                     ]),
-                  ])),
+              ]),
+              const SizedBox(height: 8),
               if (garmin.error case final e?)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),

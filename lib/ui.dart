@@ -380,3 +380,81 @@ class StoreScope extends InheritedNotifier<Store> {
   static void watch(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<StoreScope>();
 }
+
+const _tileLabel = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
+
+/// Ett tall fra en del av appen.
+class StatTile extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String label, value, detail;
+  final double? progress;
+
+  /// Pil til høyre. Uten den får lange navn bedre plass.
+  final bool arrow;
+  final VoidCallback onTap;
+  const StatTile(
+      {super.key,
+      required this.icon,
+      required this.color,
+      required this.label,
+      required this.value,
+      required this.detail,
+      this.progress,
+      this.arrow = true,
+      required this.onTap});
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        child: Card(
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child:
+                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  IconTile(icon, color),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      // Ett langt ord krympes i stedet for å deles.
+                      child: label.contains(' ')
+                          ? Text(label, style: _tileLabel)
+                          : FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(label, style: _tileLabel))),
+                  if (arrow)
+                    Icon(CupertinoIcons.chevron_forward,
+                        size: 14, color: muted),
+                ]),
+                const SizedBox(height: 14),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(value,
+                      style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -.5,
+                          fontFeatures: tabular)),
+                ),
+                const SizedBox(height: 2),
+                Text(detail,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: muted, fontSize: 13)),
+                if (progress case final p?) ...[
+                  const SizedBox(height: 10),
+                  LinearProgressIndicator(
+                      value: p.clamp(0, 1),
+                      color: color,
+                      backgroundColor: surface2,
+                      minHeight: 6,
+                      borderRadius: BorderRadius.circular(3)),
+                ],
+              ]),
+            ),
+          ),
+        ),
+      );
+}

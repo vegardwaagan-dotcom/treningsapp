@@ -28,13 +28,54 @@ class Exercise {
 class ProgramItem {
   String exId;
   int sets, reps, rest;
-  ProgramItem(this.exId, this.sets, this.reps, this.rest);
-  ProgramItem copy() => ProgramItem(exId, sets, reps, rest);
+
+  /// Øvelsen i RYP-tabellen denne følger settene til. Tom for valgfrie
+  /// øvelser med eget antall sett, og null utenfor RYP.
+  String? slot;
+  ProgramItem(this.exId, this.sets, this.reps, this.rest, [this.slot]);
+  ProgramItem copy() => ProgramItem(exId, sets, reps, rest, slot);
+
+  bool get _weighted => store.ex(exId).kind == Kind.vekt;
+  RypRow? _row(Ryp r) => r.row(exId, store.ex(exId).muscle, slot);
+  int rypSets(Ryp r, int session) => !_weighted || slot == ''
+      ? sets
+      : _row(r)?.sets[r.phase(session)] ?? 2;
+
+  /// Om øvelsen avsluttes med droppsett.
+  bool rypDrop(Ryp r, int session) =>
+      _weighted && r.phase(session) == 2 && (_row(r)?.drop ?? false);
+  bool rypWarm(Ryp r) => _weighted && (_row(r)?.warm ?? false);
+
+  /// Bytter øvelse, men beholder plassen i RYP-tabellen.
+  void swap(Exercise e, Ryp r) {
+    slot ??= _row(r)?.exId;
+    exId = e.id;
+    if (e.kind != Kind.vekt) {
+      sets = 2;
+      reps = e.kind == Kind.tid ? 30 : 15;
+    }
+  }
+
   Map<String, dynamic> toJson() =>
-      {'ex': exId, 'sets': sets, 'reps': reps, 'rest': rest};
+      {'ex': exId, 'sets': sets, 'reps': reps, 'rest': rest, 'slot': ?slot};
   factory ProgramItem.fromJson(Map<String, dynamic> j) =>
-      ProgramItem(j['ex'], j['sets'], j['reps'], j['rest']);
+      ProgramItem(j['ex'], j['sets'], j['reps'], j['rest'], j['slot']);
 }
+
+/// Øvelsene slik de står i RYP-heftet.
+List<ProgramItem> rypItems(Ryp r) => [
+      for (final x in r.rows)
+        ProgramItem(x.exId, x.sets.first, r.reps(0), r.rest, x.exId),
+      if (!r.sport) ProgramItem('situps', 2, 15, r.rest, ''),
+    ];
+
+/// En valgfri øvelse ved siden av dem i heftet.
+ProgramItem rypExtra(Exercise e, Ryp r) => ProgramItem(
+    e.id,
+    2,
+    switch (e.kind) { Kind.vekt => r.reps(0), Kind.kropp => 15, Kind.tid => 30 },
+    r.rest,
+    '');
 
 class Program {
   String id, name;
@@ -260,9 +301,9 @@ class Plan {
     if (r == null) return d;
     return Program(d.id, d.name, [
       for (final i in d.items)
-        if (store.ex(i.exId) case final e when e.kind == Kind.vekt)
+        if (store.ex(i.exId).kind == Kind.vekt)
           ProgramItem(
-              i.exId, r.sets(e.id, e.muscle, done), r.reps(done), i.rest)
+              i.exId, i.rypSets(r, done), r.reps(done), i.rest, i.slot)
         else
           i.copy()
     ]);
@@ -270,13 +311,18 @@ class Plan {
 
   /// Om øvelsen avsluttes med droppsett i neste økt.
   bool drops(Exercise e) =>
-      e.kind == Kind.vekt && (ryp?.drop(e.id, e.muscle, done) ?? false);
+      ryp != null && (_item(e.id)?.rypDrop(ryp!, done) ?? false);
+
+  ProgramItem? _item(String exId) => days
+      .expand((d) => d.items)
+      .where((i) => i.exId == exId)
+      .firstOrNull;
 
   /// Oppvarmingssett for neste økt, som (kg, reps).
   List<(double, int)> warmup(Exercise e) => [
-        if (weights[e.id] case final base?)
-          for (final (f, reps)
-              in ryp?.warmup(e.id, e.muscle, done) ?? const <(double, int)>[])
+        if ((weights[e.id], ryp) case (final base?, final r?)
+            when _item(e.id)?.rypWarm(r) ?? false)
+          for (final (f, reps) in r.warmup(done))
             (loadable(base * f), reps)
       ];
   List<Exercise> get weightExercises => {
@@ -988,20 +1034,18 @@ class Store extends ChangeNotifier {
 
   /// Setter opp RYP. Testvekter fra en tidligere runde følger med når de
   /// gjelder samme antall reps.
-  void createRyp(Ryp r) {
+  void createRyp(Ryp r, [List<ProgramItem>? items]) {
     final old = plan;
+    items ??= rypItems(r);
     final keep = old?.ryp?.testReps == r.testReps
         ? {
-            for (final x in r.rows) x.exId: ?old!.weights[x.exId],
+            for (final i in items) i.exId: ?old!.weights[i.exId],
           }
         : <String, double>{};
     plan = Plan(
         Ryp.perWeek,
         [
-          Program('ryp_${r.name}', r.title, [
-            for (final x in r.rows) ProgramItem(x.exId, x.sets.first, r.reps(0), r.rest),
-            if (!r.sport) ProgramItem('situps', 2, 15, r.rest),
-          ])
+          Program('ryp_${r.name}', r.title, [for (final i in items) i.copy()])
         ],
         {...keep},
         {...keep},

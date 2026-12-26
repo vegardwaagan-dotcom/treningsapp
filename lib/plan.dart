@@ -7,6 +7,7 @@ import 'data.dart';
 import 'exercise_info.dart';
 import 'program.dart';
 import 'ryp.dart';
+import 'ryp_view.dart';
 import 'ui.dart';
 
 void openPlanSetup(BuildContext context) => Navigator.push(
@@ -239,9 +240,16 @@ class _PlanSetupPageState extends State<PlanSetupPage> {
   int perWeek = 3;
   Ryp? ryp = store.plan == null ? Ryp.grunn : store.plan!.ryp;
 
+  /// Øvelsene i hver variant, med endringene brukeren gjør her. Velges samme
+  /// variant på nytt, beholdes øvelsene fra forrige runde.
+  final _edited = <Ryp, List<ProgramItem>>{};
+  List<ProgramItem> _items(Ryp r) => _edited[r] ??= store.plan?.ryp == r
+      ? [for (final i in store.plan!.days.first.items) i.copy()]
+      : rypItems(r);
+
   void _create() {
     if (ryp case final r?) {
-      store.createRyp(r);
+      store.createRyp(r, _items(r));
     } else {
       store.createPlan(
           store.programs.where((p) => chosen.contains(p.id)).toList(), perWeek);
@@ -302,57 +310,20 @@ class _PlanSetupPageState extends State<PlanSetupPage> {
         ),
       );
 
-  List<Widget> _rypInfo(Ryp r) {
-    Widget line(String name, List<String> cells, {bool head = false}) {
-      final style = head ? mutedText : const TextStyle(fontFeatures: tabular);
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Row(children: [
-          Expanded(flex: 5, child: Text(name, style: style)),
-          for (final (i, c) in cells.indexed)
-            Expanded(
-                flex: i == 2 ? 4 : 3, // plass til droppsett
-                child: Text(c, textAlign: TextAlign.right, style: style)),
-        ]),
-      );
-    }
-
-    // Første økt i hver fase.
-    final phases = r.sport ? [0] : [0, 3, 9];
-    return [
-      const SizedBox(height: 12),
-      Text(
-          '${r.about} Hele kroppen 3 ganger i uka i 6 uker, og så en hvileuke før neste runde.',
-          style: mutedText),
-      const SizedBox(height: 16),
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-          child: Column(children: [
-            line('Uke', r.sport ? ['1–6'] : ['1', '2–3', '4–6'], head: true),
-            for (final x in r.rows)
-              line(store.ex(x.exId).name, [
-                for (final s in phases)
-                  '${r.sets(x.exId, x.muscle, s)} × ${r.reps(s)}${r.drop(x.exId, x.muscle, s) && !r.sport ? '+D' : ''}'
-              ]),
-            if (!r.sport)
-              line(store.ex('situps').name, ['2 × 15', '2 × 15', '2 × 15']),
-          ]),
-        ),
-      ),
-      const SizedBox(height: 12),
-      Text(
-          '${r.sport ? 'Vektene regnes ut fra det du klarer 4 ganger, og øker 6 % hver uke.' : 'Vektene regnes ut fra det du klarer 10 ganger. Første økt er på ${r.percent.first} %, og den siste på ${r.percent.last} %. D er droppsett: ta av omtrent 40 % rett etter siste sett og fortsett.'} '
-          'Blir det for tungt, kan du sette ned vekten i økta.',
-          style: mutedText),
-      const SizedBox(height: 8),
-      Text(r.cardio, style: mutedText),
-      const SizedBox(height: 8),
-      Text(
-          'Etter Release YOUR Potential fra Tech Nutrition. Du kan bytte øvelser når som helst.',
-          style: mutedText),
-    ];
-  }
+  List<Widget> _rypInfo(Ryp r) => [
+        const SizedBox(height: 12),
+        Text(
+            '${r.about} Hele kroppen 3 ganger i uka i 6 uker, og så en hvileuke før neste runde.',
+            style: mutedText),
+        const SizedBox(height: 16),
+        RypView(r, _items(r), () => setState(() {})),
+        const SizedBox(height: 8),
+        Text(r.cardio, style: mutedText),
+        const SizedBox(height: 8),
+        Text(
+            'Etter Release YOUR Potential fra Tech Nutrition. Blir det for tungt, kan du sette ned vekten i økta.',
+            style: mutedText),
+      ];
 }
 
 class TestPage extends StatelessWidget {

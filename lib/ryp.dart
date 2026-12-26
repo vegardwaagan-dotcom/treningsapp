@@ -93,24 +93,19 @@ enum Ryp {
   double factor(int session) =>
       percent[session.clamp(0, percent.length - 1)] / 100;
 
-  /// Raden for øvelsen. Er den byttet ut, brukes raden til samme muskelgruppe.
-  RypRow? row(String exId, String muscle) =>
-      rows.where((r) => r.exId == exId).firstOrNull ??
-      rows.where((r) => r.muscle == muscle).firstOrNull;
-
-  int sets(String exId, String muscle, int session) =>
-      row(exId, muscle)?.sets[phase(session)] ?? 2;
-
-  bool drop(String exId, String muscle, int session) =>
-      phase(session) == 2 && (row(exId, muscle)?.drop ?? false);
+  /// Raden for øvelsen. [slot] er raden den tok over. Uten den brukes raden
+  /// til samme muskelgruppe.
+  RypRow? row(String exId, String muscle, String? slot) => slot != null
+      ? rows.where((r) => r.exId == slot).firstOrNull
+      : rows.where((r) => r.exId == exId).firstOrNull ??
+          rows.where((r) => r.muscle == muscle).firstOrNull;
 
   /// Oppvarmingssett som (andel av testvekten, reps): siste vekt fra fasen med
   /// 15 reps, og fra uke 5 også tyngre vekter fra fasen med 10 reps.
-  List<(double, int)> warmup(String exId, String muscle, int session) {
+  List<(double, int)> warmup(int session) {
     final week = session ~/ perWeek + 1;
-    if (week < 2 || !(row(exId, muscle)?.warm ?? false)) return const [];
     return [
-      (factor(2), 5),
+      if (week >= 2) (factor(2), 5),
       if (week >= 5) (factor(5), 3),
       if (week >= 6) (factor(8), 3),
     ];

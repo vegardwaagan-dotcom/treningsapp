@@ -1355,12 +1355,108 @@ void main() {
 
     test('byttet øvelse følger raden til muskelgruppa', () {
       store.createRyp(Ryp.grunn);
-      store.plan!.days.single.items[2].exId = 'benk';
+      store.plan!.days.single.items[2]
+        ..exId = 'benk'
+        ..slot = null; // satt opp i 1.21.0
       store.plan!.done = 9;
       final i = store.plan!.next.items[2];
       expect((i.sets, i.reps, store.plan!.drops(store.ex('benk'))), (3, 5, true));
       store.resetPlan();
       expect((store.plan!.ryp, store.plan!.done), (Ryp.grunn, 0));
+    });
+
+    test('valgfri øvelse beholder egne sett og følger repsene', () async {
+      final items = rypItems(Ryp.grunn);
+      // Kroppsvekt til vekt fra en annen muskelgruppe: raden følger plassen.
+      items[2].swap(store.ex('hipthrust'), Ryp.grunn);
+      items.add(rypExtra(store.ex('tahev'), Ryp.grunn)..sets = 4);
+      store.createRyp(Ryp.grunn, items);
+      store.plan!.done = 12;
+      store.save();
+      await store.load();
+      final n = store.plan!.next.items;
+      expect((n[2].exId, n[2].sets, n[2].reps), ('hipthrust', 3, 5));
+      expect((n.last.exId, n.last.sets, n.last.reps), ('tahev', 4, 5));
+      expect(store.plan!.drops(store.ex('hipthrust')), isTrue);
+      expect(store.plan!.drops(store.ex('tahev')), isFalse);
+      store.setTest('hipthrust', 100);
+      store.setTest('tahev', 100);
+      expect(store.plan!.warmup(store.ex('hipthrust')).length, 2);
+      expect(store.plan!.warmup(store.ex('tahev')), isEmpty);
+    });
+
+    testWidgets('bytt, fjern og legg til øvelser i oppsettet', (t) async {
+      t.view.physicalSize = const Size(360, 2200);
+      t.view.devicePixelRatio = 1;
+      t.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      await t.pumpWidget(const App());
+      await go(t, 'Trening');
+      await t.tap(find.text('Sett opp'));
+      await t.pumpAndSettle();
+      expect(find.text('Tilbakestill'), findsNothing);
+      Future<void> menu(String ex, String choice) async {
+        await t.tap(find.byTooltip('Valg for $ex'));
+        await t.pumpAndSettle();
+        await t.tap(find.text(choice));
+        await t.pumpAndSettle();
+      }
+
+      Future<void> pick(String name) async {
+        await t.enterText(find.byType(TextField), name);
+        await t.pumpAndSettle();
+        await t.tap(find.widgetWithText(ListTile, name));
+        await t.pumpAndSettle();
+      }
+
+      await menu('Skråbenk med manualer', 'Bytt øvelse');
+      await pick('Benkpress');
+      expect(find.textContaining('For skråbenk'), findsOneWidget);
+      await menu('Nedtrekk', 'Fjern øvelsen');
+      await scrollTo(t, find.text('Legg til valgfri øvelse'));
+      await t.tap(find.text('Legg til valgfri øvelse'));
+      await t.pumpAndSettle();
+      await pick('Tåhev');
+      expect(find.textContaining('Valgfri, '), findsOneWidget);
+      // Samme øvelse to ganger går ikke.
+      await t.tap(find.text('Legg til valgfri øvelse'));
+      await t.pumpAndSettle();
+      await pick('Tåhev');
+      expect(find.text('Tåhev er allerede i programmet.'), findsOneWidget);
+      await t.pump(const Duration(seconds: 5));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Videre til starttesten'));
+      await t.pumpAndSettle();
+      expect(store.plan!.days.single.items.map((i) => i.exId), [
+        'kneboy', 'rdl', 'benk', 'roing', 'arnold', 'bicepscurl', 'triceps', //
+        'situps', 'tahev'
+      ]);
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('bytt øvelse i et program som er i gang', (t) async {
+      t.view.physicalSize = const Size(360, 2600);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      store.createRyp(Ryp.ekstrem);
+      await t.pumpWidget(const App());
+      await go(t, 'Trening');
+      await t.tap(find.byTooltip('Valg for RYP Ekstrem Muskelvekst'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Rediger øvelsene'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Bytt').first);
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), 'Beinpress');
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(ListTile, 'Beinpress'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Lagre'));
+      await t.pumpAndSettle();
+      final i = store.plan!.days.single.items.first;
+      expect((i.exId, i.slot, i.rypSets(Ryp.ekstrem, 9)), ('beinpress', 'kneboy', 4));
+      await t.pumpWidget(const SizedBox());
     });
 
     testWidgets('sett opp, tren og ta hvileuke', (t) async {

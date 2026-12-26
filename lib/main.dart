@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoIcons, CupertinoSlidingSegmentedControl;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'backup.dart';
 import 'body.dart';
 import 'data.dart';
 import 'demo.dart';
@@ -17,6 +20,7 @@ import 'history.dart';
 import 'home.dart';
 import 'interval.dart';
 import 'interval_page.dart';
+import 'next.dart';
 import 'progress.dart';
 import 'report.dart';
 import 'ui.dart';
@@ -28,6 +32,7 @@ Future<void> main() async {
   await garmin.load();
   await health.load();
   await intervals.load();
+  await backup.load();
   await loadGlass();
   if (const bool.fromEnvironment('DEMO')) seedDemo();
   runApp(const App());
@@ -54,14 +59,31 @@ class _AppState extends State<App> {
     // Nye helsedata når appen hentes fram igjen.
     life = AppLifecycleListener(onResume: () {
       health.refresh();
+      backup.runIfDue();
+      _widget();
       _open();
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) => _open());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _open();
+      _widget();
+      backup.runIfDue();
+    });
+    store.addListener(_widget);
+  }
+
+  String? _shownOnWidget;
+
+  /// Holder widgeten på hjemskjermen oppdatert.
+  void _widget() {
+    final text = jsonEncode(widgetText(DateTime.now()));
+    if (text == _shownOnWidget) return;
+    _shownOnWidget = text;
+    native('widget', text);
   }
 
   /// Går til siden varselet som ble trykket på, gjelder.
   Future<void> _open() async {
-    final page = await opened();
+    final page = await ask<String>('opened');
     final nav = navigator.currentState;
     if (page == null || nav == null) return;
     // Er siden alt framme, åpnes den ikke en gang til.
@@ -72,6 +94,8 @@ class _AppState extends State<App> {
     });
     if (there || !nav.mounted) return;
     switch (page) {
+      case 'okt':
+        openNext(nav.context);
       case 'rapport':
         openReport(nav.context);
       case 'intervall' when intervals.running || intervals.saved != null:
@@ -83,6 +107,7 @@ class _AppState extends State<App> {
   void dispose() {
     life.dispose();
     store.removeListener(_check);
+    store.removeListener(_widget);
     super.dispose();
   }
 

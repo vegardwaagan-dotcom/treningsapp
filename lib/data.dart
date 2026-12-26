@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fasting.dart';
 import 'food.dart';
+import 'next.dart';
 import 'plates.dart';
 import 'report.dart';
 import 'round.dart';
@@ -806,10 +807,10 @@ List<Program> defaultPrograms() => [
     ];
 
 const _native = MethodChannel('treningsapp/native');
-/// Siden et varsel ber om å få åpnet, eller null.
-Future<String?> opened() async {
+/// Som [native], men gir svaret og lar feil gå videre.
+Future<T?> ask<T>(String method, [Object? arg]) async {
   try {
-    return await _native.invokeMethod<String>('opened');
+    return await _native.invokeMethod<T>(method, arg);
   } on MissingPluginException {
     return null; // Finnes ikke i tester.
   }
@@ -863,8 +864,16 @@ class Store extends ChangeNotifier {
   /// Varsel om ukesrapporten på søndager.
   bool reportReminder = true;
 
+  /// Ukedagene man vil minnes på å trene, fra 1 for mandag, og minutter etter
+  /// midnatt.
+  Set<int> trainDays = {};
+  int trainAt = 17 * 60;
+
   /// De lagrede dataene kunne ikke leses, så appen startet uten dem.
   bool unreadable = false;
+
+  /// Påminnelsene som sist ble satt.
+  String? _reminded;
   List<Food> foods = []; // skannede matvarer, etter navn
 
   List<Eaten> eaten = []; // matdagboka, i den rekkefølgen den ble ført
@@ -900,6 +909,8 @@ class Store extends ChangeNotifier {
     plates = {...allPlates}..remove(0.5);
     rounds = [];
     reportReminder = true;
+    trainDays = {};
+    trainAt = 17 * 60;
     unreadable = false;
     final raw = _prefs.getString('data');
     if (raw != null) {
@@ -948,6 +959,8 @@ class Store extends ChangeNotifier {
     bars = b;
     if (pt.isNotEmpty) plates = pt;
     rounds = ro;
+    trainDays = {for (final d in j['trainDays'] ?? const []) d as int};
+    trainAt = j['trainAt'] ?? 17 * 60;
     reportReminder = j['reportReminder'] != false;
     programs = p;
     foods = f;
@@ -982,6 +995,8 @@ class Store extends ChangeNotifier {
         'plates': plates.toList(),
         'rounds': rounds,
         'reportReminder': reportReminder,
+        'trainDays': trainDays.toList(),
+        'trainAt': trainAt,
       });
 
   bool import(String raw) {
@@ -991,12 +1006,12 @@ class Store extends ChangeNotifier {
       return false;
     }
     save();
-    _remind();
     return true;
   }
 
   void save() {
     _prefs.setString('data', export());
+    _remind();
     notifyListeners();
   }
 
@@ -1016,23 +1031,30 @@ class Store extends ChangeNotifier {
   void changeFasting(void Function(Fasting f) change) {
     change(fasting);
     save();
-    _remind();
   }
 
+  /// Setter påminnelsene på nytt når noe de bygger på, er endret.
   void _remind() {
     final now = DateTime.now();
-    native(
-        'setReminders',
-        jsonEncode([
-          ...remindersFor(fasting, now),
-          if (reportReminder) ...reportReminders(now),
-        ]));
+    final list = jsonEncode([
+      ...remindersFor(fasting, now),
+      if (reportReminder) ...reportReminders(now),
+      ...trainReminders(now),
+    ]);
+    if (list == _reminded) return;
+    _reminded = list;
+    native('setReminders', list);
   }
 
   void setReportReminder(bool on) {
     reportReminder = on;
     save();
-    _remind();
+  }
+
+  void setTraining({Set<int>? days, int? at}) {
+    trainDays = days ?? trainDays;
+    trainAt = at ?? trainAt;
+    save();
   }
 
   /// Legger til en økt som er ført utenom treningssiden.

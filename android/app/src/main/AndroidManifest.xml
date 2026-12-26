@@ -93,6 +93,17 @@
             </intent-filter>
         </activity-alias>
         <receiver android:name=".RestReceiver" android:exported="false"/>
+        <receiver
+            android:name=".NextWidget"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/next_widget"/>
+        </receiver>
         <receiver android:name=".IntervalReceiver" android:exported="false"/>
         <receiver android:name=".InstallReceiver" android:exported="false"/>
         <receiver android:name=".ReminderReceiver" android:exported="false"/>

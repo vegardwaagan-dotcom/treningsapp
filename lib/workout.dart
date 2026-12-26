@@ -13,7 +13,10 @@ import 'program.dart';
 import 'ui.dart';
 
 void openWorkout(BuildContext context) => Navigator.push(
-    context, MaterialPageRoute(builder: (_) => const WorkoutPage()));
+    context,
+    MaterialPageRoute(
+        settings: const RouteSettings(name: 'okt'),
+        builder: (_) => const WorkoutPage()));
 
 class WorkoutPage extends StatefulWidget {
   const WorkoutPage({super.key});

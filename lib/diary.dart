@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data.dart';
 import 'food.dart';
+import 'food_pic.dart';
 import 'menu_page.dart';
 import 'needs_page.dart';
 import 'scan.dart';
@@ -203,17 +204,12 @@ class _DiaryPageState extends State<DiaryPage> {
         else
           Group(children: [
             for (final e in eaten)
-              ListTile(
-                title: Text(e.food.name),
-                subtitle: Text(formatNum(e.grams, 'g'), style: mutedText),
-                trailing: Text(
-                    formatKcal(e.food.kcal == null
-                        ? null
-                        : e.food.kcal! * e.grams / 100),
-                    style:
-                        const TextStyle(fontSize: 16, fontFeatures: tabular)),
-                onTap: () => showFood(context, e.food, entry: e),
-              ),
+              FoodRow(e.food,
+                  kcal: e.food.kcal == null
+                      ? null
+                      : e.food.kcal! * e.grams / 100,
+                  detail: formatNum(e.grams, 'g'),
+                  onTap: () => showFood(context, e.food, entry: e)),
           ]),
         const SizedBox(height: 12),
         Card(
@@ -367,14 +363,12 @@ class _AddFoodPageState extends State<AddFoodPage> {
                 );
               }
               final f = hits[i];
-              return ListTile(
-                shape: rowLine,
-                title: Text(f.name),
-                subtitle: Text(f.group, style: mutedText),
-                trailing: Text(formatKcal(f.kcal),
-                    style:
-                        const TextStyle(fontSize: 16, fontFeatures: tabular)),
-                onTap: () => _then(showFood(context, f, day: widget.day)),
+              return DecoratedBox(
+                decoration: ShapeDecoration(shape: rowLine),
+                child: FoodRow(f,
+                    kcal: f.kcal,
+                    detail: f.group,
+                    onTap: () => _then(showFood(context, f, day: widget.day))),
               );
             },
           );

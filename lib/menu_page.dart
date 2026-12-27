@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'data.dart';
 import 'diet.dart';
 import 'food.dart';
+import 'food_pic.dart';
 import 'menu.dart';
 import 'needs.dart';
 import 'needs_page.dart';
@@ -193,38 +194,42 @@ class _MenuPageState extends State<MenuPage> {
         Padding(
           padding: const EdgeInsets.only(bottom: 14),
           child: Card(
+            clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () => _open(context, MealPage(day, m.dish.slot, foods)),
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Row(children: [
-                  Expanded(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                              '${m.dish.slot.label} · ${m.dish.slot.time}${m.dish.slot == now ? ' · nå' : ''}',
-                              style: m.dish.slot == now
-                                  ? TextStyle(
-                                      color: accent,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600)
-                                  : mutedText),
-                          const SizedBox(height: 6),
-                          Text(m.dish.name,
-                              style: const TextStyle(
-                                  fontSize: 20, fontWeight: FontWeight.w700)),
-                          const SizedBox(height: 6),
-                          Text(
-                              '${thousands(m.kcal.roundToDouble())} kcal, ${m.protein.round()} g protein${store.diet == DietPlan.lowCarb ? '\n${num1((m.carbs * 10).round() / 10)} g karbohydrat' : ''}',
-                              style: const TextStyle(
-                                  fontSize: 16, fontFeatures: tabular)),
-                        ]),
-                  ),
-                  const SizedBox(width: 10),
-                  Icon(CupertinoIcons.chevron_forward, size: 18, color: muted),
-                ]),
-              ),
+              child: Column(children: [
+                DishPic(m.dish),
+                Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Row(children: [
+                    Expanded(
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                                '${m.dish.slot.label} · ${m.dish.slot.time}${m.dish.slot == now ? ' · nå' : ''}',
+                                style: m.dish.slot == now
+                                    ? TextStyle(
+                                        color: accent,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600)
+                                    : mutedText),
+                            const SizedBox(height: 6),
+                            Text(m.dish.name,
+                                style: const TextStyle(
+                                    fontSize: 20, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 6),
+                            Text(
+                                '${thousands(m.kcal.roundToDouble())} kcal, ${m.protein.round()} g protein${store.diet == DietPlan.lowCarb ? '\n${num1((m.carbs * 10).round() / 10)} g karbohydrat' : ''}',
+                                style: const TextStyle(
+                                    fontSize: 16, fontFeatures: tabular)),
+                          ]),
+                    ),
+                    const SizedBox(width: 10),
+                    Icon(CupertinoIcons.chevron_forward, size: 18, color: muted),
+                  ]),
+                ),
+              ]),
             ),
           ),
         ),
@@ -248,15 +253,24 @@ class MealPage extends StatelessWidget {
     StoreScope.watch(context);
     final m = menuFor(day, foods, store.needs)
         .firstWhere((m) => m.dish.slot == slot);
-    Widget row(String text) => Container(
-        alignment: Alignment.centerLeft,
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-        child: Text(text, style: const TextStyle(fontSize: 18)));
+    Widget row(Serving s) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(children: [
+            FoodPic(s.food),
+            const SizedBox(width: 14),
+            Expanded(
+                child: Text(s.text, style: const TextStyle(fontSize: 18))),
+          ]),
+        );
     return Scaffold(
       appBar: AppBar(title: Text(slot.label)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
+          ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: DishPic(m.dish, height: 230)),
+          const SizedBox(height: 14),
           Text(m.dish.name,
               style:
                   const TextStyle(fontSize: 27, fontWeight: FontWeight.w800)),
@@ -269,7 +283,9 @@ class MealPage extends StatelessWidget {
               '${m.protein.round()} g protein, ${m.carbs.round()} g karbohydrat og ${m.fat.round()} g fett',
               style: const TextStyle(fontSize: 17)),
           const Heading('Dette trenger du'),
-          Group(children: [for (final s in m.servings) row(s.text)]),
+          Group(
+              indent: 88,
+              children: [for (final s in m.servings) row(s)]),
           const SizedBox(height: 8),
           Text('Kjøtt, fisk, ris, pasta og poteter er veid ferdig tilberedt.',
               style: mutedText),
@@ -295,6 +311,11 @@ class MealPage extends StatelessWidget {
               onPressed: () => _open(context, SwapPage(day, dishFor(day, slot))),
               icon: const Icon(CupertinoIcons.arrow_2_squarepath),
               label: const Text('Bytt rett')),
+          const SizedBox(height: 20),
+          switch (dishPicOf(m.dish)) {
+            final own? => PicCredit([own], similar: true),
+            null => PicCredit(dishParts(m.dish)),
+          },
         ],
       ),
     );
@@ -318,21 +339,25 @@ class SwapPage extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Card(
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 18, vertical: 10),
-                      title: Text(d.name,
-                          style: const TextStyle(
-                              fontSize: 19, fontWeight: FontWeight.w600)),
-                      trailing: d == now
-                          ? Icon(CupertinoIcons.checkmark, color: accent)
-                          : null,
-                      selected: d == now,
-                      onTap: () {
-                        swapDish(day, d);
-                        Navigator.pop(context);
-                      },
-                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(children: [
+                      DishPic(d, height: 140),
+                      ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 18, vertical: 10),
+                        title: Text(d.name,
+                            style: const TextStyle(
+                                fontSize: 19, fontWeight: FontWeight.w600)),
+                        trailing: d == now
+                            ? Icon(CupertinoIcons.checkmark, color: accent)
+                            : null,
+                        selected: d == now,
+                        onTap: () {
+                          swapDish(day, d);
+                          Navigator.pop(context);
+                        },
+                      ),
+                    ]),
                   ),
                 ),
           ],

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'food_pic.dart';
 import 'glass.dart';
 import 'data.dart';
 import 'scan.dart';
@@ -23,6 +24,9 @@ class Food {
 
   /// Strekkode og kilde finnes bare på skannede varer.
   final String? code, source;
+
+  /// Adressen til bildet av en skannet vare hos Open Food Facts.
+  final String? image;
   const Food(this.name, this.group,
       {this.kcal,
       this.protein,
@@ -33,12 +37,14 @@ class Food {
       this.portions = const [],
       this.keywords = '',
       this.code,
-      this.source});
+      this.source,
+      this.image});
 
   factory Food.fromJson(Map<String, dynamic> j) =>
       Food(j['name'] as String, myFoods,
           code: j['code'] as String?,
           source: j['source'] as String?,
+          image: j['image'] as String?,
           kcal: j['kcal'] as num?,
           protein: j['protein'] as num?,
           carbs: j['carbs'] as num?,
@@ -53,6 +59,7 @@ class Food {
         'name': name,
         'code': ?code,
         'source': ?source,
+        'image': ?image,
         'kcal': ?kcal,
         'protein': ?protein,
         'carbs': ?carbs,
@@ -96,7 +103,8 @@ class Eaten {
             carbs: f.carbs,
             fat: f.fat,
             fiber: f.fiber,
-            salt: f.salt);
+            salt: f.salt,
+            image: f.image);
 
   factory Eaten.fromJson(Map<String, dynamic> j) => Eaten(
       DateTime.parse(j['day'] as String),
@@ -319,19 +327,13 @@ class _FoodPageState extends State<FoodPage> {
           itemCount: hits.length,
           itemBuilder: (context, i) {
             final f = hits[i];
-            final tile = ListTile(
-              shape: rowLine,
-              title: Text(f.name,
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text(
-                  'Protein ${formatNum(f.protein, 'g')}, karbo ${formatNum(f.carbs, 'g')}',
-                  style: mutedText),
-              trailing: Text(formatKcal(f.kcal),
-                  style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: tabular)),
-              onTap: () => showFood(context, f),
+            final tile = DecoratedBox(
+              decoration: ShapeDecoration(shape: rowLine),
+              child: FoodRow(f,
+                  kcal: f.kcal,
+                  detail:
+                      'Protein ${formatNum(f.protein, 'g')}\nKarbo ${formatNum(f.carbs, 'g')}',
+                  onTap: () => showFood(context, f)),
             );
             if (i > 0 && hits[i - 1].group == f.group) return tile;
             return Column(
@@ -434,6 +436,10 @@ class _FoodSheetState extends State<_FoodSheet> {
       padding: EdgeInsets.fromLTRB(
           16, 0, 16, 32 + MediaQuery.viewInsetsOf(context).bottom),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (picOf(f.name) != null || f.image != null) ...[
+          Center(child: FoodPic(f, size: 190)),
+          const SizedBox(height: 14),
+        ],
         Text(f.name,
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
         if (entry == null) Text(f.group, style: mutedText),
@@ -494,10 +500,14 @@ class _FoodSheetState extends State<_FoodSheet> {
               },
               child: Text('Fjern fra dagboka',
                   style: TextStyle(color: danger))),
+        if (picOf(f.name) case final pic?) ...[
+          const SizedBox(height: 12),
+          PicCredit([pic]),
+        ],
         if (f.code != null) ...[
           const SizedBox(height: 12),
           Text(
-              '${f.source == null ? 'Tallene har du lagt inn selv.' : 'Kilde: ${f.source} (ODbL). Tallene er lagt inn av brukere, så sjekk dem mot pakken. For drikke gjelder de 100 ml.'}'
+              '${f.source == null ? 'Tallene har du lagt inn selv.' : 'Kilde: ${f.source} (ODbL). Tallene er lagt inn av brukere, så sjekk dem mot pakken. For drikke gjelder de 100 ml.${f.image == null ? '' : ' Bildet er også derfra (CC BY-SA).'}'}'
               '${own ? '' : ' Strekkode ${f.code}.'}',
               style: TextStyle(color: muted, fontSize: 14)),
           const SizedBox(height: 8),

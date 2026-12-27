@@ -23,6 +23,8 @@ import 'package:treningsapp/data.dart';
 import 'package:treningsapp/diary.dart';
 import 'package:treningsapp/fasting.dart';
 import 'package:treningsapp/food.dart';
+import 'package:treningsapp/food_pic.dart';
+import 'package:treningsapp/food_pics.dart';
 import 'package:treningsapp/garmin.dart';
 import 'package:treningsapp/health.dart';
 import 'package:treningsapp/health_page.dart';
@@ -2011,7 +2013,7 @@ void main() {
     });
 
     testWidgets('bla, bytt rett og legg i dagboka', (t) async {
-      t.view.physicalSize = const Size(360, 3000);
+      t.view.physicalSize = const Size(360, 6000);
       t.view.devicePixelRatio = 1;
       t.platformDispatcher.textScaleFactorTestValue = 1.3;
       addTearDown(t.view.reset);
@@ -2717,6 +2719,59 @@ void main() {
               reason: k.name);
         }
       }
+    });
+  });
+
+  group('Bilder av mat', () {
+    test('hver matvare og rett peker på et bilde med kreditering', () {
+      final files = {
+        for (final f in Directory('assets/food').listSync())
+          f.path.split('/').last.replaceAll('.webp', '')
+      };
+      final names = {
+        for (final f
+            in FoodTable.parse(File('assets/mat.json').readAsStringSync())
+                .foods)
+          f.name
+      };
+      final used = <String>{...foodPics.keys, ...dishPics.values};
+      expect(used, files);
+      expect(picCredits.keys.toSet(), files);
+      final sources = File('assets/KILDER.md').readAsStringSync();
+      for (final f in files) {
+        expect(sources, contains('`$f.webp`'));
+      }
+      final listed = [for (final v in foodPics.values) ...v.split('|')];
+      expect(listed.toSet().length, listed.length);
+      expect(listed.where((n) => !names.contains(n)), isEmpty);
+      expect(listed.length, greaterThan(1700));
+    });
+
+    test('alle retter i alle dietter får bilde', () {
+      final all = {
+        for (final p in DietPlan.values)
+          for (final d in dishesFor(p)) d.name: d
+      };
+      for (final name in dishPics.keys) {
+        expect(all.keys.any((n) => n == name || n.startsWith('$name og ')),
+            isTrue,
+            reason: name);
+      }
+      for (final d in all.values) {
+        expect(dishPicOf(d) != null || dishParts(d).isNotEmpty, isTrue,
+            reason: d.name);
+      }
+    });
+
+    test('skannet vare får bare bilde fra Open Food Facts', () {
+      Food at(Object? url) => parseProduct('1',
+          {'product': {'product_name': 'A', 'image_front_small_url': url}})!;
+      const ok = 'https://images.openfoodfacts.org/images/a.200.jpg';
+      expect(at(ok).image, ok);
+      expect(Food.fromJson(jsonDecode(jsonEncode(at(ok)))).image, ok);
+      expect(at('http://images.openfoodfacts.org/a.jpg').image, isNull);
+      expect(at('https://example.com/a.jpg').image, isNull);
+      expect(at(3).image, isNull);
     });
   });
 }

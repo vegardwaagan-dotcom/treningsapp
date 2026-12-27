@@ -413,3 +413,324 @@ Lisens ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/
 
 Inter, © The Inter Project Authors, https://github.com/rsms/inter
 Lisens SIL Open Font License 1.1: assets/font/OFL.txt
+
+## Bilder av mat (assets/food/)
+
+Fra Wikimedia Commons. Bildene er beskåret og skalert ned. Bilder under CC BY-SA deles videre under samme lisens. Lisenstekstene ligger på creativecommons.org/licenses.
+
+- `agurk.webp`: ARS cucumber.jpg, Stephen Ausmus, USDA ARS (falt i det fri), <https://commons.wikimedia.org/wiki/File:ARS_cucumber.jpg>
+- `agurksalat.webp`: Cucumber Salad (30974695127).jpg, Jose Nicdao from San Jose, United States (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Cucumber_Salad_(30974695127).jpg>
+- `akkar.webp`: Babbo- Squid Ink pasta with green chilis, rock shrimp and guanciale.jpg, Jeffrey_Allen (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Babbo-_Squid_Ink_pasta_with_green_chilis,_rock_shrimp_and_guanciale.jpg>
+- `ananas.webp`: Sliced Pineapple.jpg, Don miraj (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Sliced_Pineapple.jpg>
+- `and.webp`: And (24559569447).jpg, cyclonebill from Copenhagen, Denmark (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:And_(24559569447).jpg>
+- `appelsin.webp`: Oranges - whole-halved-segment.jpg, Ivar Leidus (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Oranges_-_whole-halved-segment.jpg>
+- `aprikos.webp`: Marelica Kečkemetska ruža - zreli plodovi na grani.jpg, Silverije (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Marelica_Ke%C4%8Dkemetska_ru%C5%BEa_-_zreli_plodovi_na_grani.jpg>
+- `artisjokk.webp`: Artichoke J1.jpg, Jamain (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Artichoke_J1.jpg>
+- `aubergine.webp`: Solanum melongena 24 08 2012 (1).JPG, Joydeep (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Solanum_melongena_24_08_2012_(1).JPG>
+- `avokado.webp`: Avocado Hass - single and halved.jpg, Ivar Leidus (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Avocado_Hass_-_single_and_halved.jpg>
+- `bacon.webp`: Made20bacon.png, Made20rder555 (falt i det fri), <https://commons.wikimedia.org/wiki/File:Made20bacon.png>
+- `baguette.webp`: Sandwich jambon-beurre.jpg, Boulanger: Nat / Photographer: Nat (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Sandwich_jambon-beurre.jpg>
+- `baktpotet.webp`: BakedPotatoWithButter.jpg, Renee Comet (photographer) (falt i det fri), <https://commons.wikimedia.org/wiki/File:BakedPotatoWithButter.jpg>
+- `banan.webp`: Banana-Single.jpg, Evan-Amos (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Banana-Single.jpg>
+- `basilikum.webp`: Ocimum basilicum 8zz.jpg, Photo by David J. Stang (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Ocimum_basilicum_8zz.jpg>
+- `biff.webp`: Steak with shitaki mushrooms.jpg, Jon Sullivan (falt i det fri), <https://commons.wikimedia.org/wiki/File:Steak_with_shitaki_mushrooms.jpg>
+- `bjornebar.webp`: Ripe, ripening, and green blackberries.jpg, Ragesoss (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Ripe,_ripening,_and_green_blackberries.jpg>
+- `blabar.webp`: Blueberries.jpg, The original Uploader was Oven Fresh at English Wikipedia (falt i det fri), <https://commons.wikimedia.org/wiki/File:Blueberries.jpg>
+- `blaost.webp`: GorgonzolaDSC4233.jpg, CostaPPPR (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:GorgonzolaDSC4233.jpg>
+- `blaskjell.webp`: CornishMussels.JPG, Wilson44691 at English Wikipedia (falt i det fri), <https://commons.wikimedia.org/wiki/File:CornishMussels.JPG>
+- `blomkal.webp`: Chou-fleur 02.jpg, Coyau (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Chou-fleur_02.jpg>
+- `blomkalsuppe.webp`: Potage lies pumpkin01n3200.jpg, 663highland (CC BY 2.5), <https://commons.wikimedia.org/wiki/File:Potage_lies_pumpkin01n3200.jpg>
+- `bolle.webp`: Cinnamon roll in Stockholm.jpg, Kritzolina (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Cinnamon_roll_in_Stockholm.jpg>
+- `bolognese.webp`: Tagliatelle al ragù (image modified).jpg, Ivan Vighetto (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Tagliatelle_al_rag%C3%B9_(image_modified).jpg>
+- `bringebar.webp`: Raspberries (Rubus idaeus).jpg, Ivar Leidus (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Raspberries_(Rubus_idaeus).jpg>
+- `brod.webp`: Vegan no-knead whole wheat bread loaf, September 2010.jpg, Veganbaking.net (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:Vegan_no-knead_whole_wheat_bread_loaf,_September_2010.jpg>
+- `brokkoli.webp`: -2018-12-10 Broccoli, Trimingham (1).JPG, Kolforn (Kolforn) I'd appreciate if you could mail me (Ko… (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:-2018-12-10_Broccoli,_Trimingham_(1).JPG>
+- `brunost.webp`: Brunost.jpg, Ranveig (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Brunost.jpg>
+- `brus.webp`: Tumbler of cola with ice.jpg, Simon Cousins from High Wycombe, England (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Tumbler_of_cola_with_ice.jpg>
+- `bulgur.webp`: Bulgur.jpg, Myself (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Bulgur.jpg>
+- `burger.webp`: RedDot Burger.jpg, Hongreddotbrewhouse (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:RedDot_Burger.jpg>
+- `cappuccino.webp`: Cappuccino in original.jpg, Vee Satayamas (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Cappuccino_in_original.jpg>
+- `carbonara.webp`: Espaguetis carbonara.jpg, Javier Somoza (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Espaguetis_carbonara.jpg>
+- `cashew.webp`: CashewSnack.jpg, User Femto on en.wikipedia (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:CashewSnack.jpg>
+- `chiafro.webp`: Seed of chia (Salvia hispanica)Salvia hispanica group.jpg, Keegan Fields (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Seed_of_chia_(Salvia_hispanica)Salvia_hispanica_group.jpg>
+- `chili.webp`: Madame Jeanette and other chillies.jpg, Takeaway (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Madame_Jeanette_and_other_chillies.jpg>
+- `chips.webp`: Potato-Chips.jpg, Evan-Amos for those who dont know, this guy wrote this (falt i det fri), <https://commons.wikimedia.org/wiki/File:Potato-Chips.jpg>
+- `coleslaw.webp`: 2015-12-20 Spitzkohlsalat mit Möhren anagoria.JPG, Anagoria (CC BY 3.0), <https://commons.wikimedia.org/wiki/File:2015-12-20_Spitzkohlsalat_mit_M%C3%B6hren_anagoria.JPG>
+- `cornflakes.webp`: Kellogg's Corn Flakes, with milk.jpg, Th78blue (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Kellogg%27s_Corn_Flakes,_with_milk.jpg>
+- `cottage.webp`: Cottagecheese200px.jpg, FASTILY (TALK) (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Cottagecheese200px.jpg>
+- `couscous.webp`: Moroccan cuscus, from Casablanca, September 2018.jpg, Lmmima (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Moroccan_cuscus,_from_Casablanca,_September_2018.jpg>
+- `croissant.webp`: Croissant-Petr Kratochvil.jpg, Petr Kratochvil (CC0), <https://commons.wikimedia.org/wiki/File:Croissant-Petr_Kratochvil.jpg>
+- `daddel.webp`: Świeży daktyle odmiany MEDJOOL.jpg, ORGANIChouse (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:%C5%9Awie%C5%BCy_daktyle_odmiany_MEDJOOL.jpg>
+- `donut.webp`: Glazed-Donut.jpg, Evan-Amos (falt i det fri), <https://commons.wikimedia.org/wiki/File:Glazed-Donut.jpg>
+- `dressing.webp`: Evergreen salad in the world.jpg, Heath Cajandig (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Evergreen_salad_in_the_world.jpg>
+- `druer.webp`: Grapes, Rostov-on-Don, Russia.jpg, Vyacheslav Argenberg (CC BY 4.0), <https://commons.wikimedia.org/wiki/File:Grapes,_Rostov-on-Don,_Russia.jpg>
+- `edamame.webp`: Edamame by Zesmerelda in Chicago.jpg, Tammy Green (aka Zesmerelda) from Chicago Upscale Dining … (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:Edamame_by_Zesmerelda_in_Chicago.jpg>
+- `eddik.webp`: Balsamico-1.jpg, No machine-readable author provided. Rainer Zenz assumed … (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Balsamico-1.jpg>
+- `egg.webp`: Soft-boiled-egg.jpg, Amin (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Soft-boiled-egg.jpg>
+- `eggerore.webp`: Scrambed eggs.jpg, Takeaway (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Scrambed_eggs.jpg>
+- `eggesalat.webp`: Egg salad 01.jpg, Mushki Brichta (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Egg_salad_01.jpg>
+- `eple.webp`: Honeycrisp-Apple.jpg, Evan-Amos (CC0), <https://commons.wikimedia.org/wiki/File:Honeycrisp-Apple.jpg>
+- `eplejuice.webp`: Apfelsaft im Glas.jpg, Verband der deutschen Fruchtsaftindustrie e.V. (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Apfelsaft_im_Glas.jpg>
+- `eplekake.webp`: Apple pie 14.jpg, Shisma (CC BY 4.0), <https://commons.wikimedia.org/wiki/File:Apple_pie_14.jpg>
+- `eplemos.webp`: Applesauce.jpg, David Benbennick (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Applesauce.jpg>
+- `erter.webp`: Frozen peas.JPG, Photo by and (c) 2007 Jina Lee (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Frozen_peas.JPG>
+- `falafel.webp`: Falafels 2.jpg, Popo le Chien (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Falafels_2.jpg>
+- `farikal.webp`: Får i kål.jpg, Jarvin (CC BY 3.0), <https://commons.wikimedia.org/wiki/File:F%C3%A5r_i_k%C3%A5l.jpg>
+- `fennikel.webp`: Fenouil.jpg, Arnaud 25 (falt i det fri), <https://commons.wikimedia.org/wiki/File:Fenouil.jpg>
+- `fersken.webp`: Autumn Red peaches.jpg, Jack Dykinga, USDA (falt i det fri), <https://commons.wikimedia.org/wiki/File:Autumn_Red_peaches.jpg>
+- `feta.webp`: Feta Cheese.jpg, JJ Harrison (https://www.jjharrison.com.au/) (CC BY-SA 2.5), <https://commons.wikimedia.org/wiki/File:Feta_Cheese.jpg>
+- `fiken.webp`: Fig cut open.jpg, FrogsLegs71 (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Fig_cut_open.jpg>
+- `fiskeboller.webp`: Processed seafood clipped.jpg, Wee Keat Chin (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Processed_seafood_clipped.jpg>
+- `fiskekaker.webp`: Fish cakes food dinner.jpg, Jon Sullivan (falt i det fri), <https://commons.wikimedia.org/wiki/File:Fish_cakes_food_dinner.jpg>
+- `fiskesuppe.webp`: Quail 07 bg 041506.jpg, Jon SullivanThe original uploader was Y6y6y6 at English W… (falt i det fri), <https://commons.wikimedia.org/wiki/File:Quail_07_bg_041506.jpg>
+- `flote.webp`: 01 Mmm... Apple Crisp with Whipped Cream.jpg, jeffreyw (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:01_Mmm..._Apple_Crisp_with_Whipped_Cream.jpg>
+- `godteri.webp`: Candy in Damascus.jpg, Elisa Azzali (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Candy_in_Damascus.jpg>
+- `granateple.webp`: Pomegranate Juice (2019).jpg, Augustus Binu : flickr (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Pomegranate_Juice_(2019).jpg>
+- `grapefrukt.webp`: Grapefruits - whole-halved-segments.jpg, Ivar Leidus (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Grapefruits_-_whole-halved-segments.jpg>
+- `gratin.webp`: Gratin-Dauphinois.jpg, Benoit5656 (falt i det fri), <https://commons.wikimedia.org/wiki/File:Gratin-Dauphinois.jpg>
+- `gresskar.webp`: FrenchMarketPumpkinsB.jpg, Infrogmation of New Orleans (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:FrenchMarketPumpkinsB.jpg>
+- `gresskarkjerner.webp`: Pumpkin Seeds.jpg, Mk2010 (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Pumpkin_Seeds.jpg>
+- `gronnebonner.webp`: CDC greenbean.jpg, CDC (falt i det fri), <https://commons.wikimedia.org/wiki/File:CDC_greenbean.jpg>
+- `gronnkal.webp`: Boerenkool.jpg, Rasbak (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Boerenkool.jpg>
+- `gronnsaker.webp`: -365photo 2017 edition Food (33014565693).jpg, terri_bateman (CC0), <https://commons.wikimedia.org/wiki/File:-365photo_2017_edition_Food_(33014565693).jpg>
+- `gulost.webp`: Jarlsberg cheese.jpg, Holly Cheng (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Jarlsberg_cheese.jpg>
+- `gulrot.webp`: Carrots at Ljubljana Central Market.JPG, domdomegg (CC BY 4.0), <https://commons.wikimedia.org/wiki/File:Carrots_at_Ljubljana_Central_Market.JPG>
+- `gulrotkake.webp`: Carrot cake at America Graffiti (cropped).jpg, Elitre (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Carrot_cake_at_America_Graffiti_(cropped).jpg>
+- `halloumi.webp`: Halloumislice zoom.jpg, Halloumislicefresh.jpg: J.P.Lon derivative work: Zlerman … (falt i det fri), <https://commons.wikimedia.org/wiki/File:Halloumislice_zoom.jpg>
+- `hasselnott.webp`: Hazelnuts (Corylus avellana) - whole with kernels (cropped2).jpg, Ivar Leidus (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Hazelnuts_(Corylus_avellana)_-_whole_with_kernels_(cropped2).jpg>
+- `havregrot.webp`: Oatmeal (1).jpg, Renee Comet (Photographer) (falt i det fri), <https://commons.wikimedia.org/wiki/File:Oatmeal_(1).jpg>
+- `havregryn.webp`: Rolled oats.jpg, en:user:Hankwang (falt i det fri), <https://commons.wikimedia.org/wiki/File:Rolled_oats.jpg>
+- `hermetomat.webp`: Pomidor turshusu e-citizen.jpg, Moonsun1981 (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Pomidor_turshusu_e-citizen.jpg>
+- `honning.webp`: Runny hunny.jpg, Scott Bauer, USDA ARS (falt i det fri), <https://commons.wikimedia.org/wiki/File:Runny_hunny.jpg>
+- `honningmelon.webp`: Honeydew.jpg, Yotoen (falt i det fri), <https://commons.wikimedia.org/wiki/File:Honeydew.jpg>
+- `hummer.webp`: Lobster claw, knuckle, and tail meat.jpg, Joy (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Lobster_claw,_knuckle,_and_tail_meat.jpg>
+- `hummus.webp`: Lebanese style hummus.jpg, Beyrouthhh at English Wikipedia (CC BY 3.0), <https://commons.wikimedia.org/wiki/File:Lebanese_style_hummus.jpg>
+- `hvitebonner.webp`: Phaseolus vulgaris white beans, witte boon.jpg, Rasbak (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Phaseolus_vulgaris_white_beans,_witte_boon.jpg>
+- `hvitlok.webp`: Opened garlic bulb with garlic clove.jpg, Dubravko Sorić SoraZG on Flickr (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Opened_garlic_bulb_with_garlic_clove.jpg>
+- `hvitost.webp`: Brie 01.jpg, Coyau (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Brie_01.jpg>
+- `hvitvin.webp`: White Wine Glas.jpg, André Karwath aka Aka (CC BY-SA 2.5), <https://commons.wikimedia.org/wiki/File:White_Wine_Glas.jpg>
+- `ingefar.webp`: Ginger cross section.jpg, Sanjay Acharya (Sanjay ach at en.wikipedia) (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Ginger_cross_section.jpg>
+- `iskrem.webp`: Vanilla Ice Cream Cone at Camp Manitoulin.jpg, Steven Depolo (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Vanilla_Ice_Cream_Cone_at_Camp_Manitoulin.jpg>
+- `jordbar.webp`: Garden strawberry (Fragaria × ananassa) single2.jpg, Ivar Leidus (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Garden_strawberry_(Fragaria_%C3%97_ananassa)_single2.jpg>
+- `juice.webp`: Orangejuice.jpg, rawpixel.com (CC0), <https://commons.wikimedia.org/wiki/File:Orangejuice.jpg>
+- `kaffe.webp`: Latte and dark coffee.jpg, Bex Walton (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Latte_and_dark_coffee.jpg>
+- `kake.webp`: Pound layer cake.jpg, Scheinwerfermann (falt i det fri), <https://commons.wikimedia.org/wiki/File:Pound_layer_cake.jpg>
+- `kal.webp`: Cabbage.jpg, Bill Tarpenning (falt i det fri), <https://commons.wikimedia.org/wiki/File:Cabbage.jpg>
+- `kalkun.webp`: Thanksgiving Turkey.jpg, Patrick Fitzgerald from Atlanta, GA, USA (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Thanksgiving_Turkey.jpg>
+- `kalkunpalegg.webp`: 13-08-31-wien-redaktionstreffen-EuT-by-Bi-frie-168.jpg, Bi-frie (talk) (CC BY 3.0), <https://commons.wikimedia.org/wiki/File:13-08-31-wien-redaktionstreffen-EuT-by-Bi-frie-168.jpg>
+- `kalrot.webp`: Rutabaga, variety nadmorska.JPG, Picasa user Seedambassadors (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Rutabaga,_variety_nadmorska.JPG>
+- `kanel.webp`: Cinnamomum verum spices.jpg, Simon A. Eugster (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Cinnamomum_verum_spices.jpg>
+- `kantarell.webp`: 2007-07-14 Cantharellus cibarius Detail.jpg, Andreas Kunze (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:2007-07-14_Cantharellus_cibarius_Detail.jpg>
+- `karri.webp`: Curry powder in the spice-bazaar in Istanbul.jpg, Thomas Steiner (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Curry_powder_in_the_spice-bazaar_in_Istanbul.jpg>
+- `kaviar.webp`: Kallesmedkeso.JPG, Toyah (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Kallesmedkeso.JPG>
+- `kebab.webp`: Döner kebab slicing.jpg, Rainer Zenz (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:D%C3%B6ner_kebab_slicing.jpg>
+- `ketchup.webp`: Ketchup 20160918 181342 (cropped).jpg, Kim Holger Kelting (CC BY 4.0), <https://commons.wikimedia.org/wiki/File:Ketchup_20160918_181342_(cropped).jpg>
+- `kidney.webp`: Kidney beans.jpg, Sanjay Acharya (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Kidney_beans.jpg>
+- `kikerter.webp`: 380Cicer arietinum (seeds).jpg, Judgefloro (CC0), <https://commons.wikimedia.org/wiki/File:380Cicer_arietinum_(seeds).jpg>
+- `kirsebar.webp`: Cherry season (48216568227).jpg, spurekar (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Cherry_season_(48216568227).jpg>
+- `kiwi.webp`: Kiwifruit cross section.jpg, Ivar Leidus (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Kiwifruit_cross_section.jpg>
+- `kjeks.webp`: Chocolate chip cookies.jpg, Rdsmith4 (CC BY-SA 2.5), <https://commons.wikimedia.org/wiki/File:Chocolate_chip_cookies.jpg>
+- `kjottdeig.webp`: Hackfleisch-1.jpg, No machine-readable author provided. Rainer Zenz assumed … (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Hackfleisch-1.jpg>
+- `kjottkaker.webp`: Frikadeller.jpg, This image was taken by Kenneth Jorgensen (gallery).Pleas… (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Frikadeller.jpg>
+- `knekkebrod.webp`: Knäckebrot-1.jpg, No machine-readable author provided. Rainer Zenz assumed … (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Kn%C3%A4ckebrot-1.jpg>
+- `kokos.webp`: Coconuts - single and cracked open.jpg, Ivar Leidus (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Coconuts_-_single_and_cracked_open.jpg>
+- `kokosmelk.webp`: Cononut milk.JPG, S Sepp (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Cononut_milk.JPG>
+- `koktpotet.webp`: Asparagus with potatoes.jpg, Kritzolina (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Asparagus_with_potatoes.jpg>
+- `kotelett.webp`: Pork chops 167541218.jpg, penny from Oakland, California, USA (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Pork_chops_167541218.jpg>
+- `krabbe.webp`: Ristet brød med krabbekløer (4898535215).jpg, cyclonebill from Copenhagen, Denmark (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:Ristet_br%C3%B8d_med_krabbekl%C3%B8er_(4898535215).jpg>
+- `kremost.webp`: Philly cream cheese.jpg, Renee Comet (photographer) (falt i det fri), <https://commons.wikimedia.org/wiki/File:Philly_cream_cheese.jpg>
+- `kylling.webp`: Grilled Chicken Breasts (28905381261).jpg, Sharon Chen from Austin, United States (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Grilled_Chicken_Breasts_(28905381261).jpg>
+- `kyllinglar.webp`: Max's Roasted Chicken - Evan Swigart.jpg, Evan Swigart from Chicago, USA (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Max%27s_Roasted_Chicken_-_Evan_Swigart.jpg>
+- `kyllingsalat.webp`: Caesar salad (2).jpg, Geoff Peters from Vancouver, BC, Canada (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Caesar_salad_(2).jpg>
+- `laks.webp`: 2022-01-29 20 53 20 Blackened Cajun Salmon (6 oz. blackened and grilled salmon fillet with garlic mashed potatoes and steamed broccoli) at the Applebee's in Fair Lakes, Fairfax County, Virginia.jpg, Famartin (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:2022-01-29_20_53_20_Blackened_Cajun_Salmon_(6_oz._blackened_and_grilled_salmon_fillet_with_garlic_mashed_potatoes_and_steamed_broccoli)_at_the_Applebee%27s_in_Fair_Lakes,_Fairfax_County,_Virginia.jpg>
+- `lam.webp`: Lamb chops with mixed greens dishes and pasta.jpg, Peachyeung316 (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Lamb_chops_with_mixed_greens_dishes_and_pasta.jpg>
+- `lasagne.webp`: Lasagne - stonesoup.jpg, jules / stonesoup (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Lasagne_-_stonesoup.jpg>
+- `lefse.webp`: Lefse on a griddle.jpg, Lance Fisher (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:Lefse_on_a_griddle.jpg>
+- `lever.webp`: Pig's liver with sauteed onion.jpg, FotoosVanRobin from Netherlands (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:Pig%27s_liver_with_sauteed_onion.jpg>
+- `leverpostei.webp`: Leverpostej 01.jpg, RhinoMind (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Leverpostej_01.jpg>
+- `linfro.webp`: Brown Flax Seeds.jpg, Sanjay Acharya (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Brown_Flax_Seeds.jpg>
+- `linser.webp`: 3 types of lentil.jpg, User:Justinc (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:3_types_of_lentil.jpg>
+- `linsesuppe.webp`: EgFoodLentilSoup.jpg, Roland Unger (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:EgFoodLentilSoup.jpg>
+- `loff.webp`: Weißbrot-1.jpg, Rainer Zenz (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Wei%C3%9Fbrot-1.jpg>
+- `lok.webp`: Mixed onions.jpg, Colin (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Mixed_onions.jpg>
+- `lompe.webp`: Stacks of corn tortillas and flour tortillas, with the top one rolled, side view (2).jpg, Vigilantcosmicpenguin (CC BY 4.0), <https://commons.wikimedia.org/wiki/File:Stacks_of_corn_tortillas_and_flour_tortillas,_with_the_top_one_rolled,_side_view_(2).jpg>
+- `lutefisk.webp`: ForkLutefisk.jpg, Jonathunder (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:ForkLutefisk.jpg>
+- `mais.webp`: VegCorn.jpg, The original Uploader was wstoakLL at English Wikipedia (falt i det fri), <https://commons.wikimedia.org/wiki/File:VegCorn.jpg>
+- `majones.webp`: Mayonnaise (1).jpg, jules (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Mayonnaise_(1).jpg>
+- `makrell.webp`: Homemade fish smoking - Freshly smoked mackerel in the smoker.jpg, Natalka Ukraine (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Homemade_fish_smoking_-_Freshly_smoked_mackerel_in_the_smoker.jpg>
+- `makrelltomat.webp`: Mackerel steaks in tomato onion sauce (2254411745).jpg, rovingI (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Mackerel_steaks_in_tomato_onion_sauce_(2254411745).jpg>
+- `mandler.webp`: Almonds - in shell, shell cracked open, shelled, blanched.jpg, Ivar Leidus (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Almonds_-_in_shell,_shell_cracked_open,_shelled,_blanched.jpg>
+- `mango.webp`: Mangos - single and halved.jpg, Ivar Leidus (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Mangos_-_single_and_halved.jpg>
+- `margarin.webp`: Margarine.jpg, Quadell (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:Margarine.jpg>
+- `mel.webp`: Soy powder.jpg, Tiia Monto (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Soy_powder.jpg>
+- `melk.webp`: Glass of Milk (33657535532).jpg, NIAID (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Glass_of_Milk_(33657535532).jpg>
+- `melon.webp`: 2021-07-18 14 38 17 A watermelon cut in two pieces in the Franklin Farm section of Oak Hill, Fairfax County, Virginia.jpg, Famartin (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:2021-07-18_14_38_17_A_watermelon_cut_in_two_pieces_in_the_Franklin_Farm_section_of_Oak_Hill,_Fairfax_County,_Virginia.jpg>
+- `mozzarella.webp`: Mozzarella di bufala3.jpg, Popo le Chien (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Mozzarella_di_bufala3.jpg>
+- `muffins.webp`: NCI Visuals Food Muffins.jpg, Unknown photographer/artist (falt i det fri), <https://commons.wikimedia.org/wiki/File:NCI_Visuals_Food_Muffins.jpg>
+- `multer.webp`: Cloudberries.jpg, Littleisland lighthouse, Bjørn Tennøe (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:Cloudberries.jpg>
+- `musli.webp`: Dorset Cereals muesli.jpg, Mx. Granger (CC0), <https://commons.wikimedia.org/wiki/File:Dorset_Cereals_muesli.jpg>
+- `nachos.webp`: 4003 - Zermatt - Restaurant Weisshorn.JPG, Andrew Bossi (CC BY-SA 2.5), <https://commons.wikimedia.org/wiki/File:4003_-_Zermatt_-_Restaurant_Weisshorn.JPG>
+- `naturris.webp`: Reis - Sorte C voll.jpg, Steschke (CC BY-SA 2.0 de), <https://commons.wikimedia.org/wiki/File:Reis_-_Sorte_C_voll.jpg>
+- `notteblanding.webp`: Mixed nuts small white1.jpg, User:Melchoir (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Mixed_nuts_small_white1.jpg>
+- `nudler.webp`: A bawl of rice noodles.jpg, Afifa Afrin (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:A_bawl_of_rice_noodles.jpg>
+- `nugatti.webp`: Schockelasbotterschmir.jpg, Cornischong at Luxembourgish Wikipedia (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Schockelasbotterschmir.jpg>
+- `nuggets.webp`: Chicken Nuggets.jpg, James Palinsad (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:Chicken_Nuggets.jpg>
+- `ol.webp`: Jeju beer 09 (cropped).jpg, KOREA.NET - Official page of the Republic of Korea (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Jeju_beer_09_(cropped).jpg>
+- `oliven.webp`: Olives in cup.jpg, Amin (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Olives_in_cup.jpg>
+- `olivenolje.webp`: Oliven V1.jpg, Poyraz 72 (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Oliven_V1.jpg>
+- `omelett.webp`: FoodOmelete.jpg, Renee Comet (photographer) (falt i det fri), <https://commons.wikimedia.org/wiki/File:FoodOmelete.jpg>
+- `orret.webp`: Baked trout.jpg, Petar Milošević (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Baked_trout.jpg>
+- `paere.webp`: Pears.jpg, Keith Weller (falt i det fri), <https://commons.wikimedia.org/wiki/File:Pears.jpg>
+- `panertfisk.webp`: Fish, chips and mushy peas.jpg, Charles Haynes from Bangalore, India (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:Fish,_chips_and_mushy_peas.jpg>
+- `pannekaker.webp`: Foodiesfeed.com pouring-honey-on-pancakes-with-walnuts.jpg, Mae Mu (CC0), <https://commons.wikimedia.org/wiki/File:Foodiesfeed.com_pouring-honey-on-pancakes-with-walnuts.jpg>
+- `papaya.webp`: Papaya - longitudinal section.jpg, Ivar Leidus (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Papaya_-_longitudinal_section.jpg>
+- `paprika.webp`: Green-Yellow-Red-Pepper-2009.jpg, Kham Tran - www.khamtran.com (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Green-Yellow-Red-Pepper-2009.jpg>
+- `parmesan.webp`: Parmigiano Reggiano, Italien, Europäische Union.jpg, Naturpuur (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Parmigiano_Reggiano,_Italien,_Europ%C3%A4ische_Union.jpg>
+- `pasta.webp`: (Pasta) by David Adam Kess (pic.2).jpg, David Adam Kess (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:(Pasta)_by_David_Adam_Kess_(pic.2).jpg>
+- `pastinakk.webp`: CDC parsnip.jpg, CDC (falt i det fri), <https://commons.wikimedia.org/wiki/File:CDC_parsnip.jpg>
+- `peanott.webp`: Roasted Peanuts with shell.jpg, Sanjay Acharya (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Roasted_Peanuts_with_shell.jpg>
+- `peanottsmor.webp`: 2020-03-24 20 57 22 An open jar of Skippy Creamy Peanut Butter in the Dulles section of Sterling, Loudoun County, Virginia.jpg, Famartin (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:2020-03-24_20_57_22_An_open_jar_of_Skippy_Creamy_Peanut_Butter_in_the_Dulles_section_of_Sterling,_Loudoun_County,_Virginia.jpg>
+- `pepper.webp`: Dried Peppercorns.jpg, en:User:Bunchofgrapes (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Dried_Peppercorns.jpg>
+- `persille.webp`: Parsley100.jpg, Tharish (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Parsley100.jpg>
+- `pesto.webp`: BasilPesto.JPG, Ɱ (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:BasilPesto.JPG>
+- `pistasj.webp`: Pistachio vera.jpg, THOR (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Pistachio_vera.jpg>
+- `pizza.webp`: Pizza-3007395.jpg, igorovsyannykov (CC0), <https://commons.wikimedia.org/wiki/File:Pizza-3007395.jpg>
+- `plantemelk.webp`: 004-soymilk.jpg, Kjokkenutstyr (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:004-soymilk.jpg>
+- `plomme.webp`: Plums African Rose - whole, halved and slice.jpg, Ivar Leidus (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Plums_African_Rose_-_whole,_halved_and_slice.jpg>
+- `polse.webp`: Hot dog with mustard.png, Czar, original photographed by Renee Comet (falt i det fri), <https://commons.wikimedia.org/wiki/File:Hot_dog_with_mustard.png>
+- `pommes.webp`: French Fries.JPG, StockSnap (CC0), <https://commons.wikimedia.org/wiki/File:French_Fries.JPG>
+- `popcorn.webp`: Popcorn up close salted and air popped.jpg, HeatherLion at English Wikipedia (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Popcorn_up_close_salted_and_air_popped.jpg>
+- `potet.webp`: Patates.jpg, Scott Bauer, USDA ARS (falt i det fri), <https://commons.wikimedia.org/wiki/File:Patates.jpg>
+- `potetmos.webp`: Sous vide mashed potatoes.jpg, sousvideguy (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Sous_vide_mashed_potatoes.jpg>
+- `potetsalat.webp`: Potato salad (1).jpg, SajjadF (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Potato_salad_(1).jpg>
+- `pudding.webp`: Blanc-manger on glass platter, full view.jpg, SKopp (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Blanc-manger_on_glass_platter,_full_view.jpg>
+- `purre.webp`: Leek.jpg, Björn König (CC0), <https://commons.wikimedia.org/wiki/File:Leek.jpg>
+- `quinoa.webp`: Quinoa cuit.JPG, Vi..Cult... (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Quinoa_cuit.JPG>
+- `r_biff.webp`: Grilled steak with baked potato and gravy.jpg, hiwarz (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Grilled_steak_with_baked_potato_and_gravy.jpg>
+- `r_bonnesalat.webp`: Bean salad.jpg, PPD (CC0), <https://commons.wikimedia.org/wiki/File:Bean_salad.jpg>
+- `r_chili.webp`: Bowl of chili.jpg, Carstor (CC BY-SA 2.5), <https://commons.wikimedia.org/wiki/File:Bowl_of_chili.jpg>
+- `r_deviled.webp`: Assortment of Homemade Contemporary Deviled Eggs.jpg, Rbreidbrown (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Assortment_of_Homemade_Contemporary_Deviled_Eggs.jpg>
+- `r_eggavokado.webp`: Skinny-Fried-Egg-and-Avocado-Toast (35944260285).jpg, Meg H (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Skinny-Fried-Egg-and-Avocado-Toast_(35944260285).jpg>
+- `r_eggbacon.webp`: Bacon and egg sandwich - open face.JPG, Geoff (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Bacon_and_egg_sandwich_-_open_face.JPG>
+- `r_eggerorebrod.webp`: Liat Portal for Foodie Disorder - Scrambled Eggs on Whole Grain Toast with Yellow Tomatoes.jpg, HaJunkiyada (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Liat_Portal_for_Foodie_Disorder_-_Scrambled_Eggs_on_Whole_Grain_Toast_with_Yellow_Tomatoes.jpg>
+- `r_falafel.webp`: Falafel salad as a convenience meal.jpg, JIP (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Falafel_salad_as_a_convenience_meal.jpg>
+- `r_falafelwrap.webp`: Falafel (3085478064).jpg, Josefine Stenudd from Gothenburg, Sweden (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Falafel_(3085478064).jpg>
+- `r_fiskekaker.webp`: Fish cakes food dinner.jpg, Jon Sullivan (falt i det fri), <https://commons.wikimedia.org/wiki/File:Fish_cakes_food_dinner.jpg>
+- `r_flotekylling.webp`: Chicken Picatta Piccata with Mushrooms (8104580634).jpg, Michele Frazier from USA (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Chicken_Picatta_Piccata_with_Mushrooms_(8104580634).jpg>
+- `r_gulrothummus.webp`: Lebanese style hummus.jpg, Beyrouthhh at English Wikipedia (CC BY 3.0), <https://commons.wikimedia.org/wiki/File:Lebanese_style_hummus.jpg>
+- `r_havregrot.webp`: Fruit and Honey French Oatmeal 2.jpg, Bajinra (CC0), <https://commons.wikimedia.org/wiki/File:Fruit_and_Honey_French_Oatmeal_2.jpg>
+- `r_kikertcurry.webp`: Chana masala.jpg, Simon Law (sfllaw) from Montréal, QC, Canada (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:Chana_masala.jpg>
+- `r_knekkeegg.webp`: -2019-05-17 Cheese, tomato and egg on rye crispbread (1).JPG, Kolforn (Kolforn) I'd appreciate if you could mail me (Ko… (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:-2019-05-17_Cheese,_tomato_and_egg_on_rye_crispbread_(1).JPG>
+- `r_kyllingcouscous.webp`: Chicken in wine sauce over couscous.jpg, jeffreyw (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Chicken_in_wine_sauce_over_couscous.jpg>
+- `r_kyllinggryte.webp`: Parthian Chicken & Chickpeas accompanied with Date Paste and Roman red wine (9762005304).jpg, Carole Raddato from FRANKFURT, Germany (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:Parthian_Chicken_%26_Chickpeas_accompanied_with_Date_Paste_and_Roman_red_wine_(9762005304).jpg>
+- `r_kyllingris.webp`: Chicken and almonds stir fry.jpg, SpaceMonkey (fri bruk), <https://commons.wikimedia.org/wiki/File:Chicken_and_almonds_stir_fry.jpg>
+- `r_laksbrokkoli.webp`: 2022-01-29 20 53 20 Blackened Cajun Salmon (6 oz. blackened and grilled salmon fillet with garlic mashed potatoes and steamed broccoli) at the Applebee's in Fair Lakes, Fairfax County, Virginia.jpg, Famartin (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:2022-01-29_20_53_20_Blackened_Cajun_Salmon_(6_oz._blackened_and_grilled_salmon_fillet_with_garlic_mashed_potatoes_and_steamed_broccoli)_at_the_Applebee%27s_in_Fair_Lakes,_Fairfax_County,_Virginia.jpg>
+- `r_lakserundstykke.webp`: Smoked salmon sandwiches (3352568157).jpg, pelican from Tokyo, Japan (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:Smoked_salmon_sandwiches_(3352568157).jpg>
+- `r_laksesalat.webp`: Salmon Salad.jpg, MaxMahem (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:Salmon_Salad.jpg>
+- `r_linsegryte.webp`: Dal Fry Tadka, Cumin Rice, Roasted Papad on the side.jpg, Monali.mishra (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Dal_Fry_Tadka,_Cumin_Rice,_Roasted_Papad_on_the_side.jpg>
+- `r_linsekokos.webp`: Dal tadka and naan.jpg, Wind Hashira (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Dal_tadka_and_naan.jpg>
+- `r_linsesuppe.webp`: Lentil Soup - Schnitzel & Co. 2026-05-16.jpg, Andy Li (CC0), <https://commons.wikimedia.org/wiki/File:Lentil_Soup_-_Schnitzel_%26_Co._2026-05-16.jpg>
+- `r_nicoise.webp`: Salade nicoise.jpg, Canterel (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Salade_nicoise.jpg>
+- `r_nudelsuppe.webp`: Chicken Noodle Soup US.jpg, Nichijyou123 (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Chicken_Noodle_Soup_US.jpg>
+- `r_omelettost.webp`: Classic argentine omelette (with cheese).jpg, Horacio Cambeiro (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Classic_argentine_omelette_(with_cheese).jpg>
+- `r_ovnskylling.webp`: Liat Portal for Foodie Disorder - Home Cooked Chicken and Roasted Vegetables.jpg, HaJunkiyada (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Liat_Portal_for_Foodie_Disorder_-_Home_Cooked_Chicken_and_Roasted_Vegetables.jpg>
+- `r_pastasalat.webp`: Pasta salad with cherry tomatoes.jpg, jeffreyw (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Pasta_salad_with_cherry_tomatoes.jpg>
+- `r_rekepasta.webp`: Food pasta shrimp.jpg, Jon Sullivan (falt i det fri), <https://commons.wikimedia.org/wiki/File:Food_pasta_shrimp.jpg>
+- `r_reker.webp`: Open Faced Shrimp Sandwich.jpg, Mike Rosenberg (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Open_Faced_Shrimp_Sandwich.jpg>
+- `r_roykelaks.webp`: Salmon roll sushi with lemon garnish, September 2008.jpg, www.bluewaikiki.com (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Salmon_roll_sushi_with_lemon_garnish,_September_2008.jpg>
+- `r_skyrblabar.webp`: Yogurt parfait with granola and blueberries in shot glasses with silverware spoons (17098581522).jpg, Personal Creations (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Yogurt_parfait_with_granola_and_blueberries_in_shot_glasses_with_silverware_spoons_(17098581522).jpg>
+- `r_soyaburger.webp`: Amy's Drive-Thru Vegan Fast Food Burger (28409157713).jpg, Tony Webster from Minneapolis, Minnesota (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:Amy%27s_Drive-Thru_Vegan_Fast_Food_Burger_(28409157713).jpg>
+- `r_spagetti.webp`: Spaghetti bolognese (hozinja) (cropped).jpg, hozinja (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Spaghetti_bolognese_(hozinja)_(cropped).jpg>
+- `r_svinefilet.webp`: Seared and roasted Pork Tenderloin in Cast Iron Skillet.jpg, Taylorderek (CC BY 4.0), <https://commons.wikimedia.org/wiki/File:Seared_and_roasted_Pork_Tenderloin_in_Cast_Iron_Skillet.jpg>
+- `r_taco.webp`: 001 Tacos de carnitas, carne asada y al pastor.jpg, Larry Miller (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:001_Tacos_de_carnitas,_carne_asada_y_al_pastor.jpg>
+- `r_tacosuppe.webp`: Chicken Tortilla Soup.jpg, TheCulinaryGeek (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Chicken_Tortilla_Soup.jpg>
+- `r_tofurore.webp`: Tofu Scramble in New Orleans.jpg, Bart Everson (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Tofu_Scramble_in_New_Orleans.jpg>
+- `r_tofuwok.webp`: Stir-fry spinach with tofu - Golden white jade and Green Parrot (菠菜炒豆腐 - 金鑲白玉板，紅嘴綠鸚哥)(2).jpg, NeoBatfreak (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Stir-fry_spinach_with_tofu_-_Golden_white_jade_and_Green_Parrot_(%E8%8F%A0%E8%8F%9C%E7%82%92%E8%B1%86%E8%85%90_-_%E9%87%91%E9%91%B2%E7%99%BD%E7%8E%89%E6%9D%BF%EF%BC%8C%E7%B4%85%E5%98%B4%E7%B6%A0%E9%B8%9A%E5%93%A5)(2).jpg>
+- `r_torskbonner.webp`: Cod in tomato sauce (Oslo).jpg, MOs810 (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Cod_in_tomato_sauce_(Oslo).jpg>
+- `r_torskpotet.webp`: Ling Cod with Baked Potato (15988408872).jpg, Prayitno / Thank you for (12 millions +) view from Los An… (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Ling_Cod_with_Baked_Potato_(15988408872).jpg>
+- `r_tortilla.webp`: Tortilla patatas.jpg, Hohum (CC BY-SA 2.5), <https://commons.wikimedia.org/wiki/File:Tortilla_patatas.jpg>
+- `r_tunfiskbrod.webp`: Tuna fish sandwiches for the National School Lunch Program (1).jpg, U.S. Department of Agriculture (falt i det fri), <https://commons.wikimedia.org/wiki/File:Tuna_fish_sandwiches_for_the_National_School_Lunch_Program_(1).jpg>
+- `r_tunfiskpasta.webp`: Pasta with tuna, squash, tomatoes and philadelphia (5896331175).jpg, Luca Nebuloni from Milan, Italy (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Pasta_with_tuna,_squash,_tomatoes_and_philadelphia_(5896331175).jpg>
+- `r_wrap.webp`: Smoked chicken and avocado wrap.jpg, Takeaway (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Smoked_chicken_and_avocado_wrap.jpg>
+- `r_yoghurtbar.webp`: Granola, yogurt, fruit. (16696981528).jpg, Arnold Gatilao from Oakland, CA, USA (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Granola,_yogurt,_fruit._(16696981528).jpg>
+- `raaegg.webp`: 2 Huevos de distintas especies de gallinas.jpg, MONUMENTA (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:2_Huevos_de_distintas_especies_de_gallinas.jpg>
+- `raalaks.webp`: Atlantic Salmon.png, Robpedia at English Wikipedia (falt i det fri), <https://commons.wikimedia.org/wiki/File:Atlantic_Salmon.png>
+- `rabarbra.webp`: Rheum rhabarbarum.2006-04-27.uellue.jpg, Dieter Weber (User:Uellue) (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Rheum_rhabarbarum.2006-04-27.uellue.jpg>
+- `rapsolje.webp`: Olive oil from Oneglia.jpg, Lemone (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Olive_oil_from_Oneglia.jpg>
+- `reddik.webp`: Radish 3371103037 4ab07db0bf o.jpg, Self, en:User:Jengod (falt i det fri), <https://commons.wikimedia.org/wiki/File:Radish_3371103037_4ab07db0bf_o.jpg>
+- `reker.webp`: Spicy fried King Prawns.jpg, rovingI (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Spicy_fried_King_Prawns.jpg>
+- `ribbe.webp`: Schweinebauch-2.jpg, Rainer Zenz (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Schweinebauch-2.jpg>
+- `rips.webp`: Redcurrant (Ribes rubrum) fruits.jpg, Ivar Leidus (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Redcurrant_(Ribes_rubrum)_fruits.jpg>
+- `ris.webp`: Meshi 001.jpg, Ocdp (CC0), <https://commons.wikimedia.org/wiki/File:Meshi_001.jpg>
+- `risgrot.webp`: Kheer with condensed milk..JPG, Shivangisj (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Kheer_with_condensed_milk..JPG>
+- `riskaker.webp`: Puffed Rice Cakes.jpg, BD2412 (falt i det fri), <https://commons.wikimedia.org/wiki/File:Puffed_Rice_Cakes.jpg>
+- `roastbiff.webp`: Rostas (ready and served).JPG, Oxiq (CC0), <https://commons.wikimedia.org/wiki/File:Rostas_(ready_and_served).JPG>
+- `rodbete.webp`: Detroitdarkredbeets.png, BriannaWalther (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Detroitdarkredbeets.png>
+- `rodelinser.webp`: Split Red Lentil.jpg, Sanjay Acharya (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Split_Red_Lentil.jpg>
+- `rodkal.webp`: Brassica oleracea var capitata Rubyball.jpg, KENPEI (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Brassica_oleracea_var_capitata_Rubyball.jpg>
+- `rodvin.webp`: Red Wine Glass.jpg, André Karwath aka Aka (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Red_Wine_Glass.jpg>
+- `rommegrot.webp`: Römmegröt.jpg, Tomas Eklund (falt i det fri), <https://commons.wikimedia.org/wiki/File:R%C3%B6mmegr%C3%B6t.jpg>
+- `rosenkal.webp`: Brussels sprouts (4103982312) (2).jpg, Nick Saltmarsh from London, UK (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Brussels_sprouts_(4103982312)_(2).jpg>
+- `rosiner.webp`: Raisins 01.jpg, Paweł Kuźniar (Jojo_1, Jojo) (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Raisins_01.jpg>
+- `roykelaks.webp`: 2014 smoked salmon and egg salad toasted baguette.JPG, Takeaway (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:2014_smoked_salmon_and_egg_salad_toasted_baguette.JPG>
+- `rucola.webp`: Rocket Salad.jpg, FrogsLegs71 (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Rocket_Salad.jpg>
+- `rundstykke.webp`: Korb mit Brötchen.JPG, 3268zauber (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Korb_mit_Br%C3%B6tchen.JPG>
+- `saft.webp`: Garcinia indica yellow and red syrups and drinks.jpg, Subray Hegde (CC BY 1.0), <https://commons.wikimedia.org/wiki/File:Garcinia_indica_yellow_and_red_syrups_and_drinks.jpg>
+- `salami.webp`: Salame di Sauris.jpg, Petar43 (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Salame_di_Sauris.jpg>
+- `salat.webp`: Greece Food Horiatiki.JPG, User:Jpatokal (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Greece_Food_Horiatiki.JPG>
+- `salathode.webp`: Iceberg lettuce in SB.jpg, en:User:Geographer (CC BY 1.0), <https://commons.wikimedia.org/wiki/File:Iceberg_lettuce_in_SB.jpg>
+- `salsa.webp`: Various salsas.jpg, Popo le Chien (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Various_salsas.jpg>
+- `salt.webp`: Rock salt (halitite) (Billianwala Salt Member, Salt Range Formation, Ediacaran to Lower Cambrian; Khewra Salt Mine, Salt Range, Pakistan) 14.jpg, James St. John (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Rock_salt_(halitite)_(Billianwala_Salt_Member,_Salt_Range_Formation,_Ediacaran_to_Lower_Cambrian;_Khewra_Salt_Mine,_Salt_Range,_Pakistan)_14.jpg>
+- `sardin.webp`: Chicharros en escabeche.jpg, Tamorlan (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Chicharros_en_escabeche.jpg>
+- `saus.webp`: Wine sauces on the sauceboat.jpg, Peachyeung316 (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Wine_sauces_on_the_sauceboat.jpg>
+- `seitan.webp`: Seitan Platter (4139727246).jpg, Amy Stephenson from New York, USA (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:Seitan_Platter_(4139727246).jpg>
+- `selleri.webp`: Celery 1.jpg, Lombroso (falt i det fri), <https://commons.wikimedia.org/wiki/File:Celery_1.jpg>
+- `sellerirot.webp`: Tselina.png, Emil at Bulgarian Wikipedia (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Tselina.png>
+- `sennep.webp`: Mustard.JPG, fuji01 (CC0), <https://commons.wikimedia.org/wiki/File:Mustard.JPG>
+- `sesamfro.webp`: Sa white sesame seeds.jpg, Sanjay ach (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Sa_white_sesame_seeds.jpg>
+- `sild.webp`: Aringa-marinato.jpg, Kagor (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Aringa-marinato.jpg>
+- `sitron.webp`: 3674Baliuag, Bulacan during Pandemic 16.jpg, Judgefloro (CC0), <https://commons.wikimedia.org/wiki/File:3674Baliuag,_Bulacan_during_Pandemic_16.jpg>
+- `sjokokake.webp`: Chocolate fudge cake.jpg, Tracy Hunter from Kabul,, Afghanistan (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Chocolate_fudge_cake.jpg>
+- `sjokolade.webp`: Three Bars (1).jpg, Lynnereal (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Three_Bars_(1).jpg>
+- `sjokomelk.webp`: Chocolate milk.JPG, stevepb (CC0), <https://commons.wikimedia.org/wiki/File:Chocolate_milk.JPG>
+- `skinke.webp`: Ham (4).jpg, Renee Comet (Photographer) (falt i det fri), <https://commons.wikimedia.org/wiki/File:Ham_(4).jpg>
+- `skyr.webp`: Skyr.is með vanillu.jpg, Schnee (talk) (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Skyr.is_me%C3%B0_vanillu.jpg>
+- `smoothie.webp`: Kiwi Smoothie.jpg, rawpixel.com (CC0), <https://commons.wikimedia.org/wiki/File:Kiwi_Smoothie.jpg>
+- `smor.webp`: Švédský koláč naruby 904 (cropped).JPG, Matěj Baťha (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:%C5%A0v%C3%A9dsk%C3%BD_kol%C3%A1%C4%8D_naruby_904_(cropped).JPG>
+- `solbar.webp`: Ribes nigrum a1.JPG, Jerzy Opioła (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Ribes_nigrum_a1.JPG>
+- `solsikkefro.webp`: Sunflower Seeds Kaldari.jpg, Kaldari (falt i det fri), <https://commons.wikimedia.org/wiki/File:Sunflower_Seeds_Kaldari.jpg>
+- `sopp.webp`: ChampignonMushroom.jpg, chris_73 (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:ChampignonMushroom.jpg>
+- `sotpotet.webp`: Ipomoea batatas 006.JPG, Llez (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Ipomoea_batatas_006.JPG>
+- `soyasaus.webp`: Soy sauce 2.jpg, 국립국어원 (CC BY-SA 2.0 kr), <https://commons.wikimedia.org/wiki/File:Soy_sauce_2.jpg>
+- `speilegg.webp`: Fried Egg 2.jpg, Matthew Murdoch (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Fried_Egg_2.jpg>
+- `spekeskinke.webp`: Prosciutto di Parma, ham producing.jpg, Udo Schröter (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:Prosciutto_di_Parma,_ham_producing.jpg>
+- `spinat.webp`: Ashley Kim 3-2019 Providence 1.jpg, Aprildekim (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Ashley_Kim_3-2019_Providence_1.jpg>
+- `squash.webp`: Zucchini-Whole.jpg, Evan-Amos (falt i det fri), <https://commons.wikimedia.org/wiki/File:Zucchini-Whole.jpg>
+- `sukker.webp`: Sucre blanc cassonade complet rapadura.jpg, Romain Behar (falt i det fri), <https://commons.wikimedia.org/wiki/File:Sucre_blanc_cassonade_complet_rapadura.jpg>
+- `suppe.webp`: Vegetable udon noodle soup.jpg, Jennifer (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Vegetable_udon_noodle_soup.jpg>
+- `sushi.webp`: Sushi platter.jpg, chidorian from Japan (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:Sushi_platter.jpg>
+- `svartebonner.webp`: Black beans (1126927794).jpg, Father.Jack from Coventry, UK (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Black_beans_(1126927794).jpg>
+- `sylteagurk.webp`: Spreewaldgurke2.jpg, Kungfuman (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Spreewaldgurke2.jpg>
+- `syltetoy.webp`: Fruits jam variants.jpg, 毒島みるく (CC0), <https://commons.wikimedia.org/wiki/File:Fruits_jam_variants.jpg>
+- `taco.webp`: 001 Tacos de carnitas, carne asada y al pastor.jpg, Larry Miller (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:001_Tacos_de_carnitas,_carne_asada_y_al_pastor.jpg>
+- `tacoskjell.webp`: NCI Visuals Food Taco.jpg, Renee Comet (photographer) (falt i det fri), <https://commons.wikimedia.org/wiki/File:NCI_Visuals_Food_Taco.jpg>
+- `tahini.webp`: Tahina.JPG, Gilabrand (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Tahina.JPG>
+- `te.webp`: Turkish tea2.jpg, henribergius (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:Turkish_tea2.jpg>
+- `tempeh.webp`: Tempeh (8681605421).jpg, Veganbaking.net from USA (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:Tempeh_(8681605421).jpg>
+- `tofu.webp`: Japanese SilkyTofu (Kinugoshi Tofu).JPG, DryPot (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Japanese_SilkyTofu_(Kinugoshi_Tofu).JPG>
+- `tomat.webp`: Tomato je.jpg, Softeis (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Tomato_je.jpg>
+- `tomatbonner.webp`: Baked beans in tomato sauce.jpg, Mk2010 (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Baked_beans_in_tomato_sauce.jpg>
+- `tomatjuice.webp`: Tomato juice 316744.jpg, PublicDomainPictures-14 (CC0), <https://commons.wikimedia.org/wiki/File:Tomato_juice_316744.jpg>
+- `tomatsuppe.webp`: Tomato soup, plant-based (44040252791).jpg, Ella Olsson from Stockholm, Sweden (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Tomato_soup,_plant-based_(44040252791).jpg>
+- `torketomat.webp`: Sun-dried tomatoes.jpg, Andrew Deacon (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Sun-dried_tomatoes.jpg>
+- `torsk.webp`: Baked cod fillet.jpg, Tiia Monto (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Baked_cod_fillet.jpg>
+- `tran.webp`: Cod Liver Oil Capsules.jpg, Orange-kun (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Cod_Liver_Oil_Capsules.jpg>
+- `tunfisk.webp`: 0492jfCuisine of Bulacan foods ricefvf.jpg, Judgefloro (falt i det fri), <https://commons.wikimedia.org/wiki/File:0492jfCuisine_of_Bulacan_foods_ricefvf.jpg>
+- `tyttebar.webp`: Vaccinium vitis-idaea 20060824 003.jpg, Jonas Bergsten (falt i det fri), <https://commons.wikimedia.org/wiki/File:Vaccinium_vitis-idaea_20060824_003.jpg>
+- `vaarlok.webp`: CSA-Red-Spring-Onions.jpg, Evan-Amos (falt i det fri), <https://commons.wikimedia.org/wiki/File:CSA-Red-Spring-Onions.jpg>
+- `vafler.webp`: Waffles with Strawberries.jpg, Parkerman & Christie from San Diego, USA (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Waffles_with_Strawberries.jpg>
+- `valnott.webp`: Walnuts - whole and open with halved kernel.jpg, Ivar Leidus (CC BY-SA 4.0), <https://commons.wikimedia.org/wiki/File:Walnuts_-_whole_and_open_with_halved_kernel.jpg>
+- `vann.webp`: Clean water for a village in West Lombok (10686572086).jpg, Josh Estey/AusAID (CC BY 2.0), <https://commons.wikimedia.org/wiki/File:Clean_water_for_a_village_in_West_Lombok_(10686572086).jpg>
+- `varrull.webp`: Spring Rolls (3357696061).jpg, Donna Benjamin (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:Spring_Rolls_(3357696061).jpg>
+- `wok.webp`: Healthy Chicken and Vegetables Stir Fry - 49859055253.jpg, FitTasteTic (CC BY-SA 2.0), <https://commons.wikimedia.org/wiki/File:Healthy_Chicken_and_Vegetables_Stir_Fry_-_49859055253.jpg>
+- `yoghurt.webp`: Joghurt.jpg, No machine-readable author provided. Rainer Zenz assumed … (CC BY-SA 3.0), <https://commons.wikimedia.org/wiki/File:Joghurt.jpg>

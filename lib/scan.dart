@@ -73,7 +73,16 @@ Food? parseProduct(String code, Map<String, dynamic> j) {
       salt: value(nutrients['salt_100g'], 100) ??
           (sodium == null ? null : sodium * 2.5),
       portions: [if (serving != null && serving > 0) ('porsjon', serving)],
-      source: 'Open Food Facts');
+      source: 'Open Food Facts',
+      image: _image(p['image_front_small_url']));
+}
+
+/// Bildet av varen. Bare fra Open Food Facts selv, og bare kryptert.
+String? _image(Object? url) {
+  final u = url is String ? Uri.tryParse(url) : null;
+  return u != null && u.isScheme('https') && u.host == 'images.openfoodfacts.org'
+      ? '$u'
+      : null;
 }
 
 /// Slår opp varen på nett. Null når den ikke finnes; kaster uten nett.
@@ -89,7 +98,7 @@ Future<Food?> _lookUp(String code) async {
       final req = await client.getUrl(
           Uri.https('world.openfoodfacts.org', '/api/v2/product/$code', {
         'fields': 'product_name,product_name_nb,product_name_no,brands,'
-            'serving_quantity,nutriments',
+            'serving_quantity,nutriments,image_front_small_url',
       }));
       final res = await req.close();
       if (res.statusCode == 404) {
@@ -389,6 +398,7 @@ class _FoodFormState extends State<FoodForm> {
             fiber: _value(4),
             salt: _value(5),
             portions: widget.f.portions,
+            image: widget.f.image,
             source: widget.f.source == null ? null : 'Open Food Facts, endret av deg'));
   }
 

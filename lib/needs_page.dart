@@ -140,7 +140,7 @@ class _NeedsPageState extends State<NeedsPage> {
         '${(grams * per / n.kcal * 100).round()} % av kaloriene';
     return [
       const Heading('Dette trenger du hver dag'),
-      Card(
+      Tile(
         child: Padding(
           padding: const EdgeInsets.all(18),
           child:
@@ -231,7 +231,7 @@ class NeedsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final n = store.needs;
     if (n == null) {
-      return Card(
+      return Tile(
         child: ListTile(
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -280,7 +280,7 @@ class NeedsCard extends StatelessWidget {
       );
     }
 
-    return Card(
+    return Tile(
       child: InkWell(
         onTap: () => openNeeds(context),
         child: Padding(
@@ -341,7 +341,7 @@ class DietFields extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Card(
+        Tile(
           child: ListTile(
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
@@ -390,7 +390,7 @@ class DietPage extends StatelessWidget {
             for (final d in DietPlan.values)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Card(
+                child: Tile(
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(
                         horizontal: 18, vertical: 10),

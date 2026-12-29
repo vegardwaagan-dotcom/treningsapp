@@ -291,7 +291,7 @@ class _ExCard extends StatelessWidget {
         ? null
         : platesFor(load, bar, store.plates);
     final head = TextStyle(color: muted, fontSize: 15);
-    return Card(
+    return Tile(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

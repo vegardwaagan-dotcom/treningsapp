@@ -178,7 +178,7 @@ class _ReportPageState extends State<ReportPage> {
                 const SizedBox(height: 16),
                 ..._cards(w, p),
                 const SizedBox(height: 10),
-                Card(
+                Tile(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
                     child: MergeSemantics(
@@ -303,7 +303,7 @@ class _Fact extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: Card(
+        child: Tile(
           child: Padding(
             padding: const EdgeInsets.all(18),
             child: MergeSemantics(

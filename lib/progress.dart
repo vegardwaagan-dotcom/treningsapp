@@ -87,7 +87,7 @@ class _ProgressPageState extends State<ProgressPage> {
             value: id,
             onChanged: (v) => setState(() => sel = v)),
         const SizedBox(height: 12),
-        Card(
+        Tile(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -124,7 +124,7 @@ class _ProgressPageState extends State<ProgressPage> {
         ),
         if (vols.any((v) => v.$2 > 0)) ...[
           const Heading('Kilo løftet per uke'),
-          Card(
+          Tile(
             child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Chart(points: vols, unit: 'kg', bars: true)),

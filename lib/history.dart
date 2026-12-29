@@ -62,7 +62,7 @@ class HistoryPage extends StatelessWidget {
             i == 0 || monthFmt(all[i - 1].start) != monthFmt(w.start);
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (first) Heading(cap(monthFmt(w.start))),
-          Card(
+          Tile(
             child: ListTile(
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 18, vertical: 8),

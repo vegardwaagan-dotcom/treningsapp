@@ -32,37 +32,37 @@ class Palette {
 
 /// Temaene i den rekkefølgen de vises. Navnet på verdien lagres.
 enum AppTheme {
-  // Systemfargene til Apple.
+  // Mørk blågrå i stedet for svart, så skyggene under flisene synes.
   glass(
       'Liquid Glass',
       Palette(
           glass: true,
-          bg: Color(0xFF000000),
-          surface: Color(0xFF1C1C1E),
-          surface2: Color(0xFF2C2C2E),
-          accent: Color(0xFF2A9DFF),
+          bg: Color(0xFF1D212A),
+          surface: Color(0xFF303643),
+          surface2: Color(0xFF444B5A),
+          accent: Color(0xFF6ABEFF),
           onAccent: Color(0xFF00101F),
           ink: Color(0xFFFFFFFF),
-          muted: Color(0xFFBCBCC4),
-          good: Color(0xFF30D158),
-          danger: Color(0xFFFF4245),
-          selected: Color(0xFF0A3A66),
-          outline: Color(0xFF545458),
-          line: Color(0xFF4A4A4E),
+          muted: Color(0xFFD6DAE3),
+          good: Color(0xFF46DC6C),
+          danger: Color(0xFFFF9896),
+          selected: Color(0xFF124A7D),
+          outline: Color(0xFF727989),
+          line: Color(0xFF596071),
           bar: Color(0xFF0B5C9E))),
   glassLight(
       'Liquid Glass, lys',
       Palette(
           glass: true,
           brightness: Brightness.light,
-          bg: Color(0xFFF2F2F7),
+          bg: Color(0xFFE8ECF4),
           surface: Color(0xFFFFFFFF),
-          surface2: Color(0xFFE5E5EA),
-          accent: Color(0xFF006FE0),
+          surface2: Color(0xFFDFE4ED),
+          accent: Color(0xFF0062C8),
           onAccent: Color(0xFFFFFFFF),
           ink: Color(0xFF000000),
           muted: Color(0xFF4A4A4F),
-          good: Color(0xFF248A3D),
+          good: Color(0xFF1C7A33),
           danger: Color(0xFFD70015),
           selected: Color(0xFFCCE7FF),
           outline: Color(0xFFC6C6C8),
@@ -71,18 +71,18 @@ enum AppTheme {
   original(
       'Varm mørk',
       Palette(
-          bg: Color(0xFF121211),
-          surface: Color(0xFF1E1D1B),
-          surface2: Color(0xFF2C2A27),
-          accent: Color(0xFFFF7A45),
+          bg: Color(0xFF211E1A),
+          surface: Color(0xFF36322C),
+          surface2: Color(0xFF4A453D),
+          accent: Color(0xFFFF9161),
           onAccent: Color(0xFF1A0D06),
           ink: Color(0xFFF4F1EC),
-          muted: Color(0xFFC8C3B9),
+          muted: Color(0xFFD5D0C6),
           good: Color(0xFF63CB90),
           danger: Color(0xFFFF8A80),
           selected: Color(0xFF4A2A1B),
-          outline: Color(0xFF57534C),
-          line: Color(0xFF38352F),
+          outline: Color(0xFF6B665D),
+          line: Color(0xFF504B43),
           bar: Color(0xFFA65434)));
 
   final String label;
@@ -135,7 +135,6 @@ SystemUiOverlayStyle get systemBars =>
             systemNavigationBarColor: Colors.transparent);
 
 ThemeData buildTheme(Palette p) {
-  final radius = p.glass ? 26.0 : 16.0;
   return ThemeData(
     useMaterial3: true,
     brightness: p.brightness,
@@ -197,8 +196,8 @@ ThemeData buildTheme(Palette p) {
       elevation: 0,
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      shape:
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(p.glass ? 26 : 20)),
     ),
     dialogTheme: p.glass
         ? DialogThemeData(
@@ -226,8 +225,16 @@ ThemeData buildTheme(Palette p) {
             minimumSize: Size(64, p.glass ? 50 : 48),
             textStyle: TextStyle(
                 fontFamily: p.glass ? 'Inter' : null,
-                fontSize: p.glass ? 17 : 16,
-                fontWeight: FontWeight.w600))),
+                fontSize: 17,
+                fontWeight: FontWeight.w700)).copyWith(
+            elevation: WidgetStateProperty.resolveWith((s) =>
+                s.contains(WidgetState.disabled)
+                    ? 0
+                    : s.contains(WidgetState.pressed)
+                        ? 1
+                        : 6),
+            shadowColor: WidgetStatePropertyAll(
+                Color.lerp(p.accent, Colors.black, .55)))),
     snackBarTheme: SnackBarThemeData(
         backgroundColor: p.surface2,
         contentTextStyle:
@@ -282,6 +289,139 @@ class Heading extends StatelessWidget {
       );
 }
 
+/// En flis: en flate som løfter seg fra bakgrunnen med en myk skygge under og
+/// lys i overkanten. Alt innhold i appen ligger på slike.
+class Tile extends StatelessWidget {
+  final Widget child;
+
+  /// Egen farge gir også skyggen et skjær av den.
+  final Color? color;
+  final bool selected;
+  const Tile({super.key, required this.child, this.color, this.selected = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = palette.brightness == Brightness.dark;
+    final radius = BorderRadius.circular(palette.glass ? 26 : 20);
+    final back = color ?? surface;
+    final glow = selected || back == accent;
+    return Semantics(
+      container: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(borderRadius: radius, boxShadow: [
+          // En myk skygge langt ned og en tett rett under kanten.
+          BoxShadow(
+              color: glow
+                  ? accent.withValues(alpha: dark ? .32 : .28)
+                  : dark
+                      ? Colors.black.withValues(alpha: .70)
+                      : const Color(0xFF2B3F63).withValues(alpha: .30),
+              blurRadius: 20,
+              spreadRadius: -3,
+              offset: const Offset(0, 11)),
+          BoxShadow(
+              color: dark
+                  ? Colors.black.withValues(alpha: .45)
+                  : const Color(0xFF2B3F63).withValues(alpha: .14),
+              blurRadius: 4,
+              offset: const Offset(0, 2)),
+        ]),
+        child: Material(
+          color: back,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+              borderRadius: radius,
+              side: selected
+                  ? BorderSide(color: accent, width: 2.5)
+                  : BorderSide(
+                      color: Colors.white.withValues(alpha: dark ? .10 : .9))),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+                gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                  Colors.white.withValues(alpha: dark ? .055 : 0),
+                  Colors.white.withValues(alpha: 0),
+                ])),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Ring som fylles, med plass til et tall i midten.
+class Ring extends StatelessWidget {
+  final double value, size, width;
+  final Color color;
+  final Widget child;
+  const Ring(
+      {super.key,
+      required this.value,
+      required this.color,
+      required this.child,
+      this.size = 76,
+      this.width = 9});
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+        dimension: size,
+        child: Stack(fit: StackFit.expand, children: [
+          Grow(
+              value,
+              (v) => CircularProgressIndicator(
+                  value: v,
+                  strokeWidth: width,
+                  strokeAlign: BorderSide.strokeAlignInside,
+                  strokeCap: StrokeCap.round,
+                  color: color,
+                  backgroundColor: surface2)),
+          Padding(
+              padding: EdgeInsets.all(width + 4),
+              child: Center(
+                  child: FittedBox(fit: BoxFit.scaleDown, child: child))),
+        ]),
+      );
+}
+
+/// Lar en verdi mellom 0 og 1 vokse fram. Følger valget om mindre bevegelse.
+class Grow extends StatelessWidget {
+  final double value;
+  final Widget Function(double) builder;
+  const Grow(this.value, this.builder, {super.key});
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder(
+      tween: Tween<double>(
+          begin: 0, end: value.isFinite ? value.clamp(0, 1).toDouble() : 0),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 700),
+      curve: Curves.easeOutCubic,
+      builder: (_, v, _) => builder(v));
+}
+
+/// Et skjær av [color] øverst på siden, som går over i bakgrunnen.
+class Glow extends StatelessWidget {
+  final Color color;
+  final Widget child;
+  const Glow({super.key, required this.color, required this.child});
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+      duration: const Duration(milliseconds: 350),
+      decoration: BoxDecoration(
+          gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: const [0, .42],
+              colors: [
+            Color.lerp(bg, color,
+                palette.brightness == Brightness.dark ? .30 : .22)!,
+            bg,
+          ])),
+      child: child);
+}
+
 /// Stor tittel øverst i en fane.
 class PageTitle extends StatelessWidget {
   final String text;
@@ -300,7 +440,7 @@ class PageTitle extends StatelessWidget {
                 if (over case final o?) Text(o, style: mutedText),
                 Text(text,
                     style: const TextStyle(
-                        fontSize: 32,
+                        fontSize: 36,
                         height: 1.15,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -.8)),
@@ -329,11 +469,24 @@ class IconTile extends StatelessWidget {
   const IconTile(this.icon, this.color, {super.key});
   @override
   Widget build(BuildContext context) => Container(
-        width: 30,
-        height: 30,
-        decoration:
-            BoxDecoration(color: color, borderRadius: BorderRadius.circular(8)),
-        child: Icon(icon, size: 18, color: Colors.white),
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+            gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color.lerp(color, Colors.white, .12)!,
+                  Color.lerp(color, Colors.black, .18)!,
+                ]),
+            boxShadow: [
+              BoxShadow(
+                  color: color.withValues(alpha: .40),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4))
+            ],
+            borderRadius: BorderRadius.circular(12)),
+        child: Icon(icon, size: 23, color: Colors.white),
       );
 }
 
@@ -343,7 +496,7 @@ class Group extends StatelessWidget {
   final double indent;
   const Group({super.key, required this.children, this.indent = 16});
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) => Tile(
         child: Column(children: [
           for (final (i, c) in children.indexed) ...[
             if (i > 0) Divider(height: 1, indent: indent),
@@ -417,7 +570,7 @@ class StoreScope extends InheritedNotifier<Store> {
 const _tileLabel = TextStyle(fontSize: 17, fontWeight: FontWeight.w600);
 
 /// Ett tall fra en del av appen.
-class StatTile extends StatelessWidget {
+class StatTile extends StatefulWidget {
   final IconData icon;
   final Color color;
   final String label, value, detail;
@@ -437,57 +590,75 @@ class StatTile extends StatelessWidget {
       this.arrow = true,
       required this.onTap});
   @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        child: Card(
+  State<StatTile> createState() => _StatTileState();
+}
+
+class _StatTileState extends State<StatTile> {
+  bool down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final StatTile(:icon, :color, :label, :value, :detail, :progress) = widget;
+    return Semantics(
+      button: true,
+      child: AnimatedScale(
+        scale: down ? .96 : 1,
+        duration: const Duration(milliseconds: 140),
+        curve: Curves.easeOut,
+        child: Tile(
           child: InkWell(
-            onTap: onTap,
+            onTap: widget.onTap,
+            onHighlightChanged: (v) => setState(() => down = v),
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               child:
                   Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   IconTile(icon, color),
-                  const SizedBox(width: 10),
-                  Expanded(
-                      // Ett langt ord krympes i stedet for å deles.
-                      child: label.contains(' ')
-                          ? Text(label, style: _tileLabel)
-                          : FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(label, style: _tileLabel))),
-                  if (arrow)
+                  const Spacer(),
+                  if (widget.arrow)
                     Icon(CupertinoIcons.chevron_forward,
-                        size: 14, color: muted),
+                        size: 18, color: muted),
                 ]),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
+                // Ett langt ord krympes i stedet for å deles.
+                label.contains(' ')
+                    ? Text(label, style: _tileLabel)
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(label, style: _tileLabel)),
+                const SizedBox(height: 2),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(value,
                       style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -.5,
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -.6,
                           fontFeatures: tabular)),
                 ),
                 const SizedBox(height: 2),
                 Text(detail,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: muted, fontSize: 15)),
-                if (progress case final p?) ...[
-                  const SizedBox(height: 10),
-                  LinearProgressIndicator(
-                      value: p.clamp(0, 1),
-                      color: color,
-                      backgroundColor: surface2,
-                      minHeight: 6,
-                      borderRadius: BorderRadius.circular(3)),
+                    style: TextStyle(color: muted, fontSize: 16)),
+                if (progress != null) ...[
+                  const SizedBox(height: 12),
+                  Grow(
+                      progress,
+                      (v) => LinearProgressIndicator(
+                          value: v,
+                          color: Color.lerp(color, Colors.white,
+                              palette.brightness == Brightness.dark ? .25 : 0),
+                          backgroundColor: surface2,
+                          minHeight: 9,
+                          borderRadius: BorderRadius.circular(5))),
                 ],
               ]),
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }

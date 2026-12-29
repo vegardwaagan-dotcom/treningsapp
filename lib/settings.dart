@@ -55,7 +55,7 @@ class SettingsPage extends StatelessWidget {
           const Heading('Varsler'),
           const _Reminders(),
           const Heading('Hjemskjerm'),
-          Card(
+          Tile(
             child: ListTile(
               leading: const IconTile(
                   CupertinoIcons.square_grid_2x2_fill, Area.training),
@@ -73,7 +73,7 @@ class SettingsPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                         const Heading('Samsung Health'),
-                        Card(
+                        Tile(
                           child: ListTile(
                             leading: const IconTile(
                                 CupertinoIcons.heart_fill, Area.weight),
@@ -93,7 +93,7 @@ class SettingsPage extends StatelessWidget {
           const Heading('Sikkerhetskopi'),
           const _AutoBackup(),
           const SizedBox(height: 12),
-          Card(
+          Tile(
             child: Column(children: [
               ListTile(
                   leading: const IconTile(CupertinoIcons.folder_fill, Area.food),
@@ -112,7 +112,7 @@ class SettingsPage extends StatelessWidget {
             ]),
           ),
           const Heading('App'),
-          const Card(child: UpdateRow()),
+          const Tile(child: UpdateRow()),
         ],
       ),
     );
@@ -192,7 +192,7 @@ class _Reminders extends StatelessWidget {
     final clock =
         '${'${at ~/ 60}'.padLeft(2, '0')}:${'${at % 60}'.padLeft(2, '0')}';
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Card(
+      Tile(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child:
@@ -244,7 +244,7 @@ class _Reminders extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 12),
-      Card(
+      Tile(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: MergeSemantics(
@@ -281,7 +281,7 @@ class _AutoBackup extends StatelessWidget {
         listenable: backup,
         builder: (context, _) {
           final error = backup.error, last = backup.last;
-          return Card(
+          return Tile(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(

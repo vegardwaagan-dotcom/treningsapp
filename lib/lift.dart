@@ -65,7 +65,7 @@ class _PlateSheet extends StatelessWidget {
                 ],
               ],
               const SizedBox(height: 18),
-              Card(
+              Tile(
                 color: surface2,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -235,7 +235,7 @@ class _EaseSheetState extends State<_EaseSheet> {
               in widget.all.entries)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: Card(
+              child: Tile(
                 color: surface2,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -314,7 +314,7 @@ class RoundPage extends StatelessWidget {
           Text('Fullført ${dayFmt(r.ended)} ${r.ended.year}', style: mutedText),
           if (mean != null && mean >= .5) ...[
             const SizedBox(height: 16),
-            Card(
+            Tile(
               child: Padding(
                 padding: const EdgeInsets.all(18),
                 child: Column(
@@ -348,7 +348,7 @@ class RoundPage extends StatelessWidget {
           for (final g in r.gains)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: Card(
+              child: Tile(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(

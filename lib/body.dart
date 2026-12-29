@@ -221,7 +221,7 @@ class _BodyPageState extends State<BodyPage> {
         ),
       ));
       if (!yearOpen) continue;
-      // Månedene i et år ligger i én avrundet flate.
+      // Hver måned og måling har sin egen flis.
       final block = <Widget>[];
       for (final (j, MapEntry(key: month, value: list))
           in months.entries.indexed) {
@@ -239,22 +239,10 @@ class _BodyPageState extends State<BodyPage> {
         ));
         if (open) block.addAll(list.map(_measurement));
       }
-      for (final (n, row) in block.indexed) {
-        final first = n == 0, last = n == block.length - 1;
-        final r = Radius.circular(palette.glass ? 26 : 16);
+      for (final row in block) {
         out.add(Padding(
-          padding: EdgeInsets.fromLTRB(16, 0, 16, last ? 12 : 0),
-          child: Material(
-            color: surface,
-            clipBehavior: Clip.antiAlias,
-            borderRadius: BorderRadius.vertical(
-                top: first ? r : Radius.zero, bottom: last ? r : Radius.zero),
-            child: Column(children: [
-              if (!first) const Divider(height: 1, indent: 16),
-              row,
-            ]),
-          ),
-        ));
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Tile(child: row)));
       }
     }
     return out;
@@ -262,7 +250,6 @@ class _BodyPageState extends State<BodyPage> {
 
   /// Vekt, fett og muskler i lista. Trykk viser resten.
   Widget _measurement(Body b) => ListTile(
-        shape: rowLine,
         contentPadding: const EdgeInsets.only(left: 28, right: 16),
         title: Text(cap(dayFmt(b.time)), style: const TextStyle(fontSize: 17)),
         subtitle: b.fat == null && b.muscle == null
@@ -314,7 +301,7 @@ class _BodyPageState extends State<BodyPage> {
 
   /// Den valgte målingen, stort, med graf og periode.
   Widget _hero(Metric m, List<(DateTime, double)> points, List<Body> all) =>
-      Card(
+      Tile(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
           child:
@@ -365,12 +352,8 @@ class _BodyPageState extends State<BodyPage> {
     return Semantics(
       button: true,
       selected: x == selected,
-      child: Card(
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: x == selected
-                ? BorderSide(color: accent, width: 2)
-                : BorderSide.none),
+      child: Tile(
+        selected: x == selected,
         child: InkWell(
           onTap: () => setState(() => metric = x),
           child: Padding(

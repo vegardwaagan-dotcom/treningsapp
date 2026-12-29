@@ -622,7 +622,7 @@ class WheelField<T> extends StatelessWidget {
       button: true,
       child: inCard
           ? Material(type: MaterialType.transparency, child: row)
-          : Card(child: row),
+          : Tile(child: row),
     );
   }
 }

@@ -239,7 +239,7 @@ class UpdateCard extends StatelessWidget {
           if (r == null) return const SizedBox.shrink();
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Card(
+            child: Tile(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
                 child: Row(children: [

@@ -68,7 +68,7 @@ class PlanCard extends StatelessWidget {
   Widget _rest(BuildContext context, Plan p) {
     final until = p.ended?.add(const Duration(days: 7));
     final resting = until != null && until.isAfter(DateTime.now());
-    return Card(
+    return Tile(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -119,7 +119,7 @@ class PlanCard extends StatelessWidget {
     final p = store.plan;
     if (p != null && p.finished && p.ryp != null) return _rest(context, p);
     if (p == null || p.finished) {
-      return Card(
+      return Tile(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -141,7 +141,7 @@ class PlanCard extends StatelessWidget {
     }
     final missing = p.weightExercises.where((e) => p.tests[e.id] == null).length;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Card(
+      Tile(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 10, 10, 18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -208,7 +208,7 @@ class PlanCard extends StatelessWidget {
         Padding(
             padding: const EdgeInsets.only(bottom: 10), child: _NextTile(p, i)),
       if (p.ryp case final r?)
-        Card(
+        Tile(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Row(children: [
@@ -238,7 +238,7 @@ class _NextTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = store.ex(i.exId);
     final t = store.planTarget(i.exId, inPlan: true);
-    return Card(
+    return Tile(
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Row(children: [
@@ -446,7 +446,7 @@ class _TestRowState extends State<_TestRow> {
     final r = widget.plan.ryp;
     String at(int s) =>
         '${kgFmt(loadable(t! * r!.factor(s)))} kg × ${r.reps(s)}';
-    return Card(
+    return Tile(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
         child: Column(children: [

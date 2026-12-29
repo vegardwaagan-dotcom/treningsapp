@@ -7,7 +7,9 @@ List<Dish> dishesFor(DietPlan d) => _pools[d]!;
 
 final _meat = RegExp(
     '^(Kylling|Kalkun|Laks|Torsk|Reker|Tunfisk|Karbonadedeig|Storfe|Svin|'
-    'Kokt skinke|Hyse|Sei,|Ørret|Fiskekaker|Leverpostei|Makrell)');
+    'Kokt skinke|Hyse|Sei,|Ørret|Fiske|Leverpostei|Makrell|Sild|Roastbiff|'
+    'Krabbe|Fårikål|Kjøtt|Lapskaus|Høne|Steinbit|Kveite|Pizza, skinke|'
+    'Lasagne, med kjøtt|Grillpølse|Karbonader|Elg|Lam|Blåskjell|Rødspette)');
 bool _meatless(Dish d) => !d.parts.any((p) => _meat.hasMatch(p.food));
 
 List<Dish> _pool(DietPlan diet) => switch (diet) {
@@ -244,6 +246,7 @@ const _lowCarbDishes = <Dish>[
   ], 'Skjær osten i terninger og spis med oliven.'),
   Dish(Slot.evening, 'Kalkun med avokado', [_kalkun, _avokado],
       'Legg avokado i skiver på kalkunen.'),
+  ..._moreLowCarb,
 ];
 
 // ---- Middelhavsmat ----
@@ -271,6 +274,19 @@ const _medNames = {
   (Slot.evening, 'Yoghurt med havregryn og eple'),
   (Slot.evening, 'Knekkebrød med makrell i tomat'),
   (Slot.evening, 'Skive med egg og tomat'),
+  (Slot.breakfast, 'Yoghurt med pære og valnøtter'),
+  (Slot.breakfast, 'Kvarg med kiwi og havregryn'),
+  (Slot.lunch, 'Bulgursalat med kylling'),
+  (Slot.lunch, 'Couscoussalat med kikerter og fetaost'),
+  (Slot.lunch, 'Tunfisksalat med poteter og egg'),
+  (Slot.snack, 'Pære med cottage cheese'),
+  (Slot.snack, 'Yoghurt med pistasjnøtter'),
+  (Slot.dinner, 'Blåskjell i tomat med spagetti'),
+  (Slot.dinner, 'Laks med couscous og squash'),
+  (Slot.dinner, 'Egg i tomatsaus med brød'),
+  (Slot.dinner, 'Halloumi med bulgur og paprika'),
+  (Slot.evening, 'Kvarg med bringebær'),
+  (Slot.evening, 'Yoghurt med pære'),
 };
 
 const _medDishes = <Dish>[
@@ -297,6 +313,7 @@ const _medDishes = <Dish>[
     _kylling, Part('Couscous, kokt', 'kokt couscous', 140), _squash, _paprika,
     _olivenMye
   ], 'Stek kyllingen til den er gjennomstekt, og stek grønnsakene i olivenolje.'),
+  ..._moreMed,
 ];
 
 // ---- Vegan. Brukes også i vegetarmenyen. ----
@@ -403,6 +420,7 @@ const _veganDishes = <Dish>[
   Dish(Slot.evening, 'Liten havregrøt med soyamelk',
       [Part('Havregryn', 'havregryn', 30), _soyamelk, _gresskar, _blabar],
       'Kok havregryn i soyamelk og ha bær på toppen.'),
+  ..._moreVegan,
 ];
 
 const _brodEn = Part(

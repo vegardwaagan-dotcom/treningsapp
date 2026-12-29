@@ -72,6 +72,8 @@ Food? parseProduct(String code, Map<String, dynamic> j) {
       fiber: value(nutrients['fiber_100g'], 100),
       salt: value(nutrients['salt_100g'], 100) ??
           (sodium == null ? null : sodium * 2.5),
+      sat: value(nutrients['saturated-fat_100g'], 100),
+      sugar: value(nutrients['sugars_100g'], 100),
       portions: [if (serving != null && serving > 0) ('porsjon', serving)],
       source: 'Open Food Facts',
       image: _image(p['image_front_small_url']));
@@ -134,6 +136,10 @@ Future<bool> openCode(BuildContext context, String code,
   if (saved != null) {
     return showFood(context, saved, day: day);
   }
+  // Varer som følger med appen, trenger ikke nett.
+  final known = (await loadFoods()).foods.where((f) => f.code == code);
+  if (!context.mounted) return false;
+  if (known.isNotEmpty) return showFood(context, known.first, day: day);
   final nav = Navigator.of(context, rootNavigator: true);
   unawaited(showDialog<void>(
     context: context,
@@ -397,8 +403,12 @@ class _FoodFormState extends State<FoodForm> {
             fat: _value(3),
             fiber: _value(4),
             salt: _value(5),
+            sat: widget.f.sat,
+            sugar: widget.f.sugar,
+            omega3: widget.f.omega3,
             portions: widget.f.portions,
             image: widget.f.image,
+            pic: widget.f.pic,
             source: widget.f.source == null ? null : 'Open Food Facts, endret av deg'));
   }
 

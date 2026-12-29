@@ -36,6 +36,10 @@ for f in json.loads((src / "foods.json").read_text())["foods"]:
         assert p["unit"] == "g", f["foodName"]
         portions.append([p["portionName"].strip(), num(p["quantity"])])
     row += [portions, " ".join(f.get("searchKeywords", []))]
+    for k in ("Mettet", "Mono+Di", "Omega-3"):
+        q = c.get(k, {})
+        assert q.get("unit") in ("g", None), f["foodName"]
+        row.append(num(q.get("quantity")))
     foods.append(row)
 foods.sort(key=lambda r: (r[1], r[0].lower().translate(str.maketrans({"æ": "{", "ø": "|", "å": "}"}))))
 out = pathlib.Path(__file__).parent.parent / "assets/mat.json"

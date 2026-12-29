@@ -146,7 +146,7 @@ class _HomePageState extends State<HomePage> {
               value: liters(f.waterToday),
               detail: 'av ${liters(f.goal)}',
               progress: f.waterToday / f.goal,
-              onTap: () => widget.go(2, 2)),
+              onTap: () => widget.go(2, 3)),
         ),
         const SizedBox(height: 12),
         ListenableBuilder(
@@ -167,7 +167,7 @@ class _HomePageState extends State<HomePage> {
                 progress: start == null
                     ? null
                     : now.difference(start).inMinutes / (f.hours * 60),
-                onTap: () => widget.go(2, 2)),
+                onTap: () => widget.go(2, 3)),
             _weight(now),
           ),
         ),

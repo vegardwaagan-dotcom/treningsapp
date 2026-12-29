@@ -323,44 +323,87 @@ class MealPage extends StatelessWidget {
 }
 
 /// Alle retter til samme måltid. En liste, for navnene er for lange til et hjul.
-class SwapPage extends StatelessWidget {
+class SwapPage extends StatefulWidget {
   final DateTime day;
   final Dish now;
   const SwapPage(this.day, this.now, {super.key});
+  @override
+  State<SwapPage> createState() => _SwapPageState();
+}
+
+class _SwapPageState extends State<SwapPage> {
+  String query = '';
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Bytt rett')),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-          children: [
-            for (final d in dishesFor(store.diet))
-              if (d.slot == now.slot)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(children: [
-                      DishPic(d, height: 140),
-                      ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 18, vertical: 10),
-                        title: Text(d.name,
-                            style: const TextStyle(
-                                fontSize: 19, fontWeight: FontWeight.w600)),
-                        trailing: d == now
-                            ? Icon(CupertinoIcons.checkmark, color: accent)
-                            : null,
-                        selected: d == now,
-                        onTap: () {
-                          swapDish(day, d);
-                          Navigator.pop(context);
-                        },
-                      ),
-                    ]),
-                  ),
-                ),
-          ],
+  Widget build(BuildContext context) {
+    final words = query.toLowerCase().split(RegExp(r'[\s,]+'));
+    final hits = [
+      for (final d in dishesFor(store.diet))
+        if (d.slot == widget.now.slot && words.every(_text(d).contains)) d
+    ];
+    return Scaffold(
+      appBar: AppBar(title: const Text('Bytt rett')),
+      body: ListView.builder(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        itemCount: hits.length + 1,
+        itemBuilder: (context, i) => Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: i == 0 ? _search(hits.length) : _card(hits[i - 1]),
         ),
-      );
+      ),
+    );
+  }
+
+  String _text(Dish d) =>
+      '${d.name} ${d.parts.map((p) => p.label).join(' ')}'.toLowerCase();
+
+  Widget _search(int count) =>
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        TextField(
+          onChanged: (v) => setState(() => query = v.trim()),
+          textInputAction: TextInputAction.search,
+          style: const TextStyle(fontSize: 18),
+          decoration: InputDecoration(
+            hintText: 'Søk, for eksempel kylling',
+            prefixIcon: const Icon(Icons.search),
+            filled: true,
+            fillColor: surface,
+            border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide.none),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+            count == 0
+                ? 'Ingen retter passer til søket.'
+                : count == 1
+                    ? '1 rett'
+                    : '$count retter',
+            style: mutedText),
+      ]);
+
+  Widget _card(Dish d) {
+    final on = d.name == widget.now.name;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: [
+        DishPic(d, height: 140),
+        ListTile(
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          title: Text(d.name,
+              style:
+                  const TextStyle(fontSize: 19, fontWeight: FontWeight.w600)),
+          trailing: on ? Icon(CupertinoIcons.checkmark, color: accent) : null,
+          selected: on,
+          onTap: () {
+            swapDish(widget.day, d);
+            Navigator.pop(context);
+          },
+        ),
+      ]),
+    );
+  }
 }

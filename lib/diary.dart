@@ -335,7 +335,7 @@ class _AddFoodPageState extends State<AddFoodPage> {
           final recent = <String, Food>{
             for (final e in store.eaten.reversed) e.food.name: e.food
           }.values;
-          final all = [...store.foods, ...?snap.data?.foods];
+          final all = withOwn(snap.data?.foods ?? const []);
           final hits = query.isEmpty
               // Slår opp matvaren på nytt, så porsjonene er med.
               ? [

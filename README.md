@@ -35,7 +35,9 @@ Oppdateringer må signeres med samme nøkkel som den installerte appen.
 
 [Matvaretabellen 2026](https://www.matvaretabellen.no). Mattilsynet. CC BY 4.0. Utvalget lages med `tool/foods.py`.
 
-Skannede varer slås opp i [Open Food Facts](https://world.openfoodfacts.org) (ODbL). Bare strekkoden sendes.
+Varer fra butikken (`assets/varer.json`) er et utvalg fra [Open Food Facts](https://world.openfoodfacts.org) laget med `tool/products.py`. Fila deles under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+
+Varer som ikke følger med, slås opp i [Open Food Facts](https://world.openfoodfacts.org) (ODbL). Bare strekkoden sendes.
 
 ## Bilder og video
 

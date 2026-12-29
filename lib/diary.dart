@@ -71,6 +71,7 @@ class _DiaryPageState extends State<DiaryPage> {
     final total = sums.values.fold(0.0, (a, s) => a + s.$1);
     final (salt, noSalt) = sums[Nutrient.salt]!;
     return Scaffold(
+      backgroundColor: Colors.transparent,
       bottomNavigationBar: Padding(
         padding: EdgeInsets.fromLTRB(16, 8, 16, 8 + bottomInset(context)),
         child: Row(children: [
@@ -119,7 +120,7 @@ class _DiaryPageState extends State<DiaryPage> {
               onPressed: day == now ? null : () => _move(day, 1)),
         ]),
         const SizedBox(height: 8),
-        Card(
+        Tile(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Row(children: [
@@ -194,7 +195,7 @@ class _DiaryPageState extends State<DiaryPage> {
         NeedsCard(kcal, {for (final n in Nutrient.values) n: sums[n]!.$1}),
         const Heading('Dette har du spist'),
         if (eaten.isEmpty)
-          Card(
+          Tile(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Text('Ingenting er lagt inn denne dagen.',
@@ -212,7 +213,7 @@ class _DiaryPageState extends State<DiaryPage> {
                   onTap: () => showFood(context, e.food, entry: e)),
           ]),
         const SizedBox(height: 12),
-        Card(
+        Tile(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -363,12 +364,12 @@ class _AddFoodPageState extends State<AddFoodPage> {
                 );
               }
               final f = hits[i];
-              return DecoratedBox(
-                decoration: ShapeDecoration(shape: rowLine),
-                child: FoodRow(f,
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Tile(child: FoodRow(f,
                     kcal: f.kcal,
                     detail: f.group,
-                    onTap: () => _then(showFood(context, f, day: widget.day))),
+                    onTap: () => _then(showFood(context, f, day: widget.day)))),
               );
             },
           );

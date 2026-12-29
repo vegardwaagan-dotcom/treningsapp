@@ -399,14 +399,14 @@ class _FoodPageState extends State<FoodPage> {
           itemCount: hits.length,
           itemBuilder: (context, i) {
             final f = hits[i];
-            final tile = DecoratedBox(
-              decoration: ShapeDecoration(shape: rowLine),
-              child: FoodRow(f,
+            final tile = Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Tile(child: FoodRow(f,
                   kcal: f.kcal,
                   detail:
                       'Protein ${formatNum(f.protein, 'g')}\nKarbo ${formatNum(f.carbs, 'g')}',
-                  onTap: () => showFood(context, f)),
-            );
+                  onTap: () => showFood(context, f))),
+              );
             if (i > 0 && hits[i - 1].group == f.group) return tile;
             return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

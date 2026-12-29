@@ -842,7 +842,7 @@ void main() {
     await t.pumpWidget(const App());
     Color? back() => Theme.of(t.element(find.byType(ListView).last))
         .scaffoldBackgroundColor;
-    expect(back(), const Color(0xFF000000));
+    expect(back(), AppTheme.glass.palette.bg);
     await t.tap(find.byTooltip('Innstillinger'));
     await t.pumpAndSettle();
     for (final theme in [...AppTheme.values.skip(1), AppTheme.glass]) {
@@ -2655,6 +2655,7 @@ void main() {
       await t.pageBack();
       await t.pumpAndSettle();
       await go(t, 'Hjem');
+      await scrollTo(t, find.text('Søvn'));
       expect(find.text('Søvn', skipOffstage: false), findsOneWidget);
     });
 

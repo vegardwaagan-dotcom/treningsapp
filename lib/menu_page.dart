@@ -35,7 +35,7 @@ class MenuCard extends StatelessWidget {
     final slot = slotAt(DateTime.now());
     final day = slot == null ? _plus(today(), 1) : today();
     final dish = dishFor(day, slot ?? Slot.breakfast);
-    return Card(
+    return Tile(
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: const IconTile(CupertinoIcons.calendar, Area.food),
@@ -193,8 +193,7 @@ class _MenuPageState extends State<MenuPage> {
       for (final m in meals)
         Padding(
           padding: const EdgeInsets.only(bottom: 14),
-          child: Card(
-            clipBehavior: Clip.antiAlias,
+          child: Tile(
             child: InkWell(
               onTap: () => _open(context, MealPage(day, m.dish.slot, foods)),
               child: Column(children: [
@@ -386,8 +385,7 @@ class _SwapPageState extends State<SwapPage> {
 
   Widget _card(Dish d) {
     final on = d.name == widget.now.name;
-    return Card(
-      clipBehavior: Clip.antiAlias,
+    return Tile(
       child: Column(children: [
         DishPic(d, height: 140),
         ListTile(

@@ -156,6 +156,9 @@ const _tabs = [
   (CupertinoIcons.heart_fill, 'Helse'),
 ];
 
+/// Fargen øverst i hver fane.
+const _glow = [Area.drink, Area.training, Area.food, Area.weight];
+
 class Shell extends StatefulWidget {
   const Shell({super.key});
   @override
@@ -186,7 +189,9 @@ class _ShellState extends State<Shell> {
           if (!popped) _go(0);
         },
         child: Scaffold(
-          body: SafeArea(
+          body: Glow(
+           color: _glow[tab],
+           child: SafeArea(
             bottom: false,
             child: switch (tab) {
               0 => HomePage(go: _go),
@@ -206,6 +211,7 @@ class _ShellState extends State<Shell> {
                   ('Vekt', BodyPage()),
                 ]),
             },
+           ),
           ),
           extendBody: palette.glass,
           bottomNavigationBar: palette.glass

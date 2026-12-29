@@ -160,7 +160,7 @@ class _HealthPageState extends State<HealthPage> {
     return ListView(
       padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + bottomInset(context)),
       children: [
-        Card(
+        Tile(
           child: Padding(
             padding: const EdgeInsets.all(20),
             child:
@@ -248,7 +248,7 @@ class _HealthPageState extends State<HealthPage> {
           if (health.lastRead != null && health.missing)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: Card(
+              child: Tile(
                 child: ListTile(
                   leading:
                       const IconTile(CupertinoIcons.lock_fill, Area.other),
@@ -316,7 +316,7 @@ class _HealthPageState extends State<HealthPage> {
 class _Guide extends StatelessWidget {
   const _Guide();
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) => Tile(
         child: Padding(
           padding: const EdgeInsets.all(20),
           child:
@@ -599,7 +599,7 @@ class _HealthDetailPageState extends State<HealthDetailPage> {
     double top(double Function(double, double) pick) => values.reduce(pick);
     final sum = values.reduce((a, b) => a + b);
     final bars = k.sum != Sum.point && k != HealthKind.cycle;
-    return Card(
+    return Tile(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

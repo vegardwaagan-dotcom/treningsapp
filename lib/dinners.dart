@@ -257,8 +257,7 @@ class _DinnersPageState extends State<DinnersPage> {
 
   Widget _card(Meal m) => Padding(
         padding: const EdgeInsets.only(bottom: 14),
-        child: Card(
-          clipBehavior: Clip.antiAlias,
+        child: Tile(
           child: InkWell(
             onTap: () => Navigator.push(
                 context,

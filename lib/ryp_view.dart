@@ -120,7 +120,7 @@ class RypView extends StatelessWidget {
 
   Widget _exercise(BuildContext context, ProgramItem i) {
     final e = store.ex(i.exId);
-    return Card(
+    return Tile(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 8, 14),
         child: Column(children: [

@@ -27,7 +27,7 @@ class IntervalCard extends StatelessWidget {
           if (p == null) return const SizedBox();
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Card(
+            child: Tile(
               color: accent,
               child: ListTile(
                 onTap: () => openIntervals(context),
@@ -204,7 +204,7 @@ class _Clock extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
-        Card(
+        Tile(
           color: back,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),

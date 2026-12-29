@@ -136,7 +136,7 @@ class _ProgramPageState extends State<ProgramPage> {
                 Padding(
                   key: ObjectKey(i),
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: Card(
+                  child: Tile(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 6, 4, 12),
                       child: Column(children: [

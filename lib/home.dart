@@ -55,7 +55,7 @@ class _ActiveCard extends StatelessWidget {
     if (active == null) return const SizedBox();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Card(
+      child: Tile(
         color: accent,
         child: ListTile(
           onTap: () => openWorkout(context),
@@ -123,10 +123,10 @@ class _HomePageState extends State<HomePage> {
         _Week(onPick: () => widget.go(1, 0)),
         // På søndager er rapporten det første man ser etter ukesmålet.
         if (now.weekday == DateTime.sunday) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           const _ReportCard(),
         ],
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         _pair(
           StatTile(
               icon: Icons.restaurant,
@@ -148,7 +148,7 @@ class _HomePageState extends State<HomePage> {
               progress: f.waterToday / f.goal,
               onTap: () => widget.go(2, 3)),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         ListenableBuilder(
           listenable: garmin,
           builder: (_, _) => _pair(
@@ -186,14 +186,14 @@ class _HomePageState extends State<HomePage> {
             }.take(2).toList();
             if (top.isEmpty || !health.available) return const SizedBox();
             return Padding(
-              padding: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.only(top: 16),
               child: _pair(HealthTile(top.first),
                   top.length > 1 ? HealthTile(top.last) : const SizedBox()),
             );
           },
         ),
         if (now.weekday != DateTime.sunday) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           const _ReportCard(),
         ],
       ],
@@ -226,7 +226,7 @@ class _HomePageState extends State<HomePage> {
   Widget _pair(Widget a, Widget b) => IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(child: a),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           Expanded(child: b),
         ]),
       );
@@ -235,7 +235,7 @@ class _HomePageState extends State<HomePage> {
 class _ReportCard extends StatelessWidget {
   const _ReportCard();
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) => Tile(
         child: ListTile(
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -265,7 +265,7 @@ class ProgramsPage extends StatelessWidget {
         const IntervalCard(),
         PlanCard(onStart: (_) => _start(context, store.startPlanWorkout)),
         const Heading('Kondisjon'),
-        Card(
+        Tile(
           child: ListTile(
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -288,7 +288,7 @@ class ProgramsPage extends StatelessWidget {
         for (final p in store.programs)
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
-            child: Card(
+            child: Tile(
               child: InkWell(
                 onTap: () => editProgram(context, p),
                 child: Padding(
@@ -359,11 +359,25 @@ class _Week extends StatelessWidget {
     final hidden = store.inWeek(monday).length > week.length;
     final days = {for (final w in week) w.start.weekday};
     final streak = store.streak;
-    return Card(
+    return Tile(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Ring(
+              value: week.length / store.weeklyGoal,
+              color: week.length >= store.weeklyGoal ? good : accent,
+              child: ExcludeSemantics(
+                child: week.length >= store.weeklyGoal
+                    ? Icon(Icons.check_rounded, size: 40, color: good)
+                    : Text('${week.length}',
+                        style: const TextStyle(
+                            fontSize: 32,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: tabular)),
+              ),
+            ),
+            const SizedBox(width: 16),
             Expanded(
               child:
                   Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -402,6 +416,14 @@ class _Week extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: days.contains(d) ? accent : surface2,
+                      boxShadow: days.contains(d)
+                          ? [
+                              BoxShadow(
+                                  color: accent.withValues(alpha: .4),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 3))
+                            ]
+                          : null,
                       border: d == now.weekday
                           ? Border.all(color: ink, width: 2)
                           : null,

@@ -233,7 +233,7 @@ class _FastingPageState extends State<FastingPage> {
     return ListView(
       padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + bottomInset(context)),
       children: [
-        Card(
+        Tile(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -292,7 +292,7 @@ class _FastingPageState extends State<FastingPage> {
           ],
         ),
         const Heading('Påminnelser'),
-        Card(
+        Tile(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -368,16 +368,12 @@ class _FastingPageState extends State<FastingPage> {
     final finished = !end.isAfter(now);
     return [
       Center(
-        child: SizedBox.square(
-          dimension: 200,
-          child: Stack(fit: StackFit.expand, children: [
-            CircularProgressIndicator(
-                value: (gone.inSeconds / (f.hours * 3600)).clamp(0, 1),
-                strokeWidth: 14,
-                color: finished ? good : accent,
-                backgroundColor: surface2),
-            Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: Ring(
+          size: 210,
+          width: 18,
+          value: gone.inSeconds / (f.hours * 3600),
+          color: finished ? good : accent,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text('${gone.inHours}:${_two(gone.inMinutes % 60)}',
                     style: const TextStyle(
                         fontSize: 38,
@@ -385,8 +381,6 @@ class _FastingPageState extends State<FastingPage> {
                         fontFeatures: tabular)),
                 Text('av ${lengthFmt(f.hours)}', style: mutedText),
               ]),
-            ),
-          ]),
         ),
       ),
       const SizedBox(height: 16),
@@ -426,7 +420,7 @@ class _Box extends StatelessWidget {
       required this.color,
       required this.children});
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) => Tile(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child:

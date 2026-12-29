@@ -21,6 +21,7 @@ import 'package:treningsapp/round.dart';
 import 'package:treningsapp/backup.dart';
 import 'package:treningsapp/data.dart';
 import 'package:treningsapp/diary.dart';
+import 'package:treningsapp/dinners.dart';
 import 'package:treningsapp/fasting.dart';
 import 'package:treningsapp/food.dart';
 import 'package:treningsapp/food_pic.dart';
@@ -431,15 +432,19 @@ void main() {
   });
 
   testWidgets('kosthold: kombinerer filtre, søker og viser porsjon', (t) async {
-    await t.runAsync(loadFoods);
+    final all = (await t.runAsync(loadFoods))!.foods;
+    expect(all.length, greaterThan(14000));
     await t.pumpWidget(const App());
     await go(t, 'Mat', 'Matvarer');
-    expect(find.text('2121 matvarer'), findsOneWidget);
+    expect(find.text('${all.length} matvarer'), findsOneWidget);
     await t.tap(find.text('Lav kalori'));
     await t.pumpAndSettle();
     await t.tap(find.text('Mye karbo'));
     await t.pumpAndSettle();
-    expect(find.text('121 matvarer'), findsOneWidget);
+    expect(
+        find.text(
+            '${all.where((f) => f.kcal != null && f.kcal! <= 150 && f.carbs != null && f.carbs! >= 15).length} matvarer'),
+        findsOneWidget);
     await t.enterText(find.byType(TextField).first, 'banan rå');
     await t.pumpAndSettle();
     await t.dragUntilVisible(find.text('Banan, rå'),
@@ -520,7 +525,17 @@ void main() {
     expect(find.textContaining('Kilde: Open Food Facts'), findsOneWidget);
     await t.tapAt(const Offset(20, 20));
     await t.pumpAndSettle();
-    expect(find.text('2122 matvarer'), findsOneWidget);
+    expect(find.text('${(await loadFoods()).foods.length + 1} matvarer'),
+        findsOneWidget);
+
+    // Varer som følger med appen, slås ikke opp på nett.
+    final shop = (await loadFoods()).foods.last;
+    lookUp = (_) async => throw const SocketException('uten nett');
+    await scan(shop.code!);
+    expect(find.text(shop.name), findsWidgets);
+    expect(find.text('Slett'), findsNothing);
+    await t.tapAt(const Offset(20, 20));
+    await t.pumpAndSettle();
 
     // Lagrede varer trenger ikke nett.
     lookUp = (_) async => throw const SocketException('uten nett');
@@ -863,6 +878,7 @@ void main() {
         ('Trening', 'Historikk'),
         ('Trening', 'Programmer'),
         ('Mat', 'Matvarer'),
+        ('Mat', 'Middager'),
         ('Mat', 'Faste'),
         ('Mat', 'Dagbok'),
         ('Helse', 'Vekt'),
@@ -2031,7 +2047,12 @@ void main() {
       final to = (all.indexOf(first) + 5) % all.length;
       await t.tap(find.text('Bytt rett'));
       await t.pumpAndSettle();
-      await t.tap(find.text(all[to]));
+      await t.enterText(find.byType(TextField), 'finnes ikke');
+      await t.pumpAndSettle();
+      expect(find.text('Ingen retter passer til søket.'), findsOneWidget);
+      await t.enterText(find.byType(TextField), all[to].toUpperCase());
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(ListTile, all[to]));
       await t.pumpAndSettle();
       expect(find.text(all[to]), findsOneWidget);
       await store.load();
@@ -2719,6 +2740,166 @@ void main() {
               reason: k.name);
         }
       }
+    });
+  });
+
+  group('Matretter og varer fra butikken', () {
+    late FoodTable table;
+    late Set<String> official;
+    setUpAll(() {
+      final mat = File('assets/mat.json').readAsStringSync();
+      table = fullTable(mat, File('assets/varer.json').readAsStringSync());
+      official = {for (final f in FoodTable.parse(mat).foods) f.name};
+    });
+
+    test('varene er hele, rimelige og unike', () {
+      final shop = [for (final f in table.foods) if (f.group == shopFoods) f];
+      expect(shop.length, greaterThan(300));
+      expect({for (final f in shop) f.code}.length, shop.length);
+      expect({for (final f in shop) f.name.toLowerCase()}.length, shop.length);
+      final files = {
+        for (final f in Directory('assets/food').listSync())
+          f.path.split('/').last.replaceAll('.webp', '')
+      };
+      for (final f in shop) {
+        expect(f.complete, isTrue, reason: f.name);
+        expect(gtinFrom(f.code!), f.code, reason: f.name);
+        // Menyen slår opp på navn, så ingen vare får ta et navn derfra.
+        expect(official, isNot(contains(f.name)));
+        expect(f.kcal, inInclusiveRange(0, maxKcal), reason: f.name);
+        expect(f.protein! + f.carbs! + f.fat!, lessThanOrEqualTo(101),
+            reason: f.name);
+        if (f.pic != null) expect(files, contains(f.pic), reason: f.name);
+      }
+    });
+
+    test('alle rettene kan søkes opp og føres som en porsjon', () {
+      final all = {for (final f in table.foods) if (f.group == dishGroup) f.name: f};
+      for (final p in DietPlan.values) {
+        for (final d in dishesFor(p)) {
+          expect(all.containsKey(d.name) || official.contains(d.name), isTrue,
+              reason: d.name);
+        }
+      }
+      expect(all.length, greaterThan(200));
+      for (final f in all.values) {
+        final (name, grams) = f.portions.single;
+        expect(name, 'porsjon');
+        expect(f.kcal! * grams / 100, inInclusiveRange(120, 750),
+            reason: f.name);
+        expect(picFor(f), isNotNull, reason: f.name);
+      }
+      expect(all['Fårikål med poteter']!.matches('fårikål'), isTrue);
+    });
+
+    test('egen utgave av en vare erstatter den i lista', () async {
+      final f = table.foods.last;
+      expect(f.group, shopFoods);
+      store.foods = [Food('Min utgave', myFoods, code: f.code, kcal: 1)];
+      final all = withOwn(table.foods);
+      expect(all.where((x) => x.code == f.code).single.name, 'Min utgave');
+      expect(all.length, table.foods.length);
+      store.foods = [];
+    });
+  });
+
+  group('Middager', () {
+    late Map<String, Food> foods;
+    setUpAll(() {
+      final t = FoodTable.parse(File('assets/mat.json').readAsStringSync());
+      foods = {for (final f in t.foods) f.name: f};
+    });
+
+    test('alle middager er med én gang, og hvert filter holder grensen', () {
+      final all = dinners(foods);
+      final names = {
+        for (final p in DietPlan.values)
+          for (final d in dishesFor(p))
+            if (d.slot == Slot.dinner) d.name
+      };
+      expect(all.length, names.length);
+      expect({for (final m in all) m.dish.name}, names);
+      for (final n in Nutrition.values) {
+        expect(all.where(n.test).length, greaterThanOrEqualTo(8),
+            reason: n.label);
+      }
+      // Næringsinnholdet skal gå opp: 4 kcal per gram protein og karbohydrat,
+      // 9 per gram fett og 2 per gram fiber.
+      for (final m in all) {
+        expect(m.protein * 4 + m.carbs * 4 + m.fat * 9 + m.fiber * 2,
+            closeTo(m.kcal, m.kcal * .08), reason: m.dish.name);
+        expect(m.sat, lessThanOrEqualTo(m.fat), reason: m.dish.name);
+      }
+      expect(Nutrition.highCarb.toggle({Nutrition.lowCarb, Nutrition.lowFat}),
+          {Nutrition.lowFat, Nutrition.highCarb});
+    });
+
+    test('typene stemmer med rettene', () {
+      final all = dinners(foods);
+      for (final (diet, kind) in [
+        (DietPlan.vegan, DinnerKind.vegan),
+        (DietPlan.vegetarian, DinnerKind.vegetarian),
+      ]) {
+        final names = {for (final d in dishesFor(diet)) d.name};
+        for (final m in all) {
+          expect(kind.test(m), names.contains(m.dish.name),
+              reason: '${kind.label}: ${m.dish.name}');
+        }
+      }
+      for (final m in all) {
+        expect(DinnerKind.values.skip(1).where((k) => k.test(m)), isNotEmpty,
+            reason: m.dish.name);
+      }
+      bool kind(String name, DinnerKind k) =>
+          k.test(all.firstWhere((m) => m.dish.name == name));
+      expect(kind('Kyllingboller med spagetti', DinnerKind.poultry), isTrue);
+      expect(kind('Fårikål med poteter', DinnerKind.meat), isTrue);
+      expect(kind('Kveite med asparges', DinnerKind.fish), isTrue);
+    });
+
+    testWidgets('filtrer, åpne, doble og legg i dagboka', (t) async {
+      t.view.physicalSize = const Size(360, 5000);
+      t.view.devicePixelRatio = 1;
+      t.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      await t.runAsync(loadFoods);
+      await t.pumpWidget(const App());
+      await go(t, 'Mat', 'Middager');
+      final all = dinners(foods);
+      expect(find.text('${all.length} middager'), findsOneWidget);
+      await t.tap(find.text('Lavkarbo'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Kalorifattig'));
+      await t.pumpAndSettle();
+      final hits = [
+        for (final m in all)
+          if (m.carbs <= 20 && m.kcal <= 450) m
+      ];
+      expect(find.text('${hits.length} middager'), findsOneWidget);
+      await t.enterText(find.byType(TextField), 'finnes ikke');
+      await t.pumpAndSettle();
+      expect(find.text('0 middager'), findsOneWidget);
+      await t.tap(find.text('Nullstill filtrene'));
+      await t.pumpAndSettle();
+      expect(find.text('${all.length} middager'), findsOneWidget);
+      await t.enterText(find.byType(TextField), 'fårikål');
+      await t.pumpAndSettle();
+      await t.tap(find.text('Fårikål med poteter'));
+      await t.pumpAndSettle();
+      expect(find.text('Av dette mettet fett'), findsOneWidget);
+      expect(find.text('380 g fårikål'), findsOneWidget);
+      await spin(t, 'Mengde', 3); // halv, 1, 1,5, 2
+      expect(find.text('760 g fårikål'), findsOneWidget);
+      await t.tap(find.text('Bruk i ukemenyen i dag'));
+      await t.pumpAndSettle();
+      expect(dishFor(today(), Slot.dinner).name, 'Fårikål med poteter');
+      await t.pump(const Duration(seconds: 5));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Legg i dagboka'));
+      await t.pumpAndSettle();
+      expect([for (final e in store.eaten) e.grams], [760, 400]);
+      expect(find.byType(DinnerPage), findsNothing);
     });
   });
 

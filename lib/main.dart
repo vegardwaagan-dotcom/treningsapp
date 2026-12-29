@@ -10,6 +10,7 @@ import 'body.dart';
 import 'data.dart';
 import 'demo.dart';
 import 'diary.dart';
+import 'dinners.dart';
 import 'fasting.dart';
 import 'food.dart';
 import 'garmin.dart';
@@ -197,6 +198,7 @@ class _ShellState extends State<Shell> {
               2 => _section('Mat', const [
                   ('Dagbok', DiaryPage()),
                   ('Matvarer', FoodPage()),
+                  ('Middager', DinnersPage()),
                   ('Faste', FastingPage()),
                 ]),
               _ => _section('Helse', const [
@@ -251,7 +253,7 @@ class _Section extends StatelessWidget {
                 for (final (i, (text, _)) in pages.indexed)
                   i: Padding(
                       padding: const EdgeInsets.symmetric(
-                          vertical: 8, horizontal: 4),
+                          vertical: 8, horizontal: 2),
                       child: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(text,

@@ -3,9 +3,11 @@ import 'dart:math';
 import 'data.dart';
 import 'diet.dart';
 import 'food.dart';
+import 'food_pic.dart' show dishParts, dishPicOf;
 import 'needs.dart';
 
 part 'menu_diets.dart';
+part 'menu_more.dart';
 
 /// Måltidene i løpet av dagen, og hvor stor del av maten de får.
 enum Slot {
@@ -65,12 +67,17 @@ class Meal {
   final Dish dish;
   final List<Serving> servings;
   const Meal(this.dish, this.servings);
-  double _sum(num? Function(Food) of) =>
+  double sum(num? Function(Food) of) =>
       servings.fold(0, (a, s) => a + (of(s.food) ?? 0) * s.grams / 100);
-  double get kcal => _sum((f) => f.kcal);
-  double get protein => _sum((f) => f.protein);
-  double get carbs => _sum((f) => f.carbs);
-  double get fat => _sum((f) => f.fat);
+  double get kcal => sum((f) => f.kcal);
+  double get protein => sum((f) => f.protein);
+  double get carbs => sum((f) => f.carbs);
+  double get fat => sum((f) => f.fat);
+  double get fiber => sum((f) => f.fiber);
+  double get salt => sum((f) => f.salt);
+  double get sat => sum((f) => f.sat);
+  double get sugar => sum((f) => f.sugar);
+  double get omega3 => sum((f) => f.omega3);
 }
 
 double _round(Part p, double grams) {
@@ -156,6 +163,48 @@ void swapDish(DateTime day, Dish d) {
     _key(day, d.slot): d.name,
   };
   store.save();
+}
+
+/// Retten i en vanlig porsjon, uten å tilpasse den til et mål.
+Meal plain(Dish d, Map<String, Food> foods, [double portions = 1]) => Meal(d, [
+      for (final p in d.parts)
+        Serving(p, foods[p.food]!, _round(p, p.grams * portions))
+    ]);
+
+/// Alle rettene i alle diettene, uten gjentakelser.
+final allDishes = <Dish>[
+  ...{
+    for (final p in DietPlan.values.reversed)
+      for (final d in dishesFor(p)) d.name: d
+  }.values
+]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+/// Rettene som matvarer, så man kan søke dem opp og føre en hel porsjon.
+List<Food> dishFoods(List<Food> table) {
+  final foods = {for (final f in table) f.name: f};
+  return [
+    for (final d in allDishes)
+      if (!foods.containsKey(d.name)) _asFood(plain(d, foods))
+  ];
+}
+
+Food _asFood(Meal m) {
+  final grams = m.servings.fold(0.0, (a, s) => a + s.grams);
+  double per(num? Function(Food) of) =>
+      (m.sum(of) / grams * 1000).round() / 10;
+  return Food(m.dish.name, dishGroup,
+      kcal: per((f) => f.kcal),
+      protein: per((f) => f.protein),
+      carbs: per((f) => f.carbs),
+      fat: per((f) => f.fat),
+      fiber: per((f) => f.fiber),
+      salt: per((f) => f.salt),
+      sat: per((f) => f.sat),
+      sugar: per((f) => f.sugar),
+      omega3: per((f) => f.omega3),
+      portions: [('porsjon', grams)],
+      keywords: m.servings.map((s) => s.part.label).join(' '),
+      pic: dishPicOf(m.dish) ?? dishParts(m.dish).firstOrNull);
 }
 
 /// Kalorier og protein menyen lages for når kalkulatoren ikke er brukt.
@@ -577,4 +626,5 @@ const dishes = <Dish>[
     Part('Norvegia, gulost, lett', 'lett gulost', 25, main: true),
     _paprika, _melk
   ], 'Legg ost og paprika på brødet, og drikk et glass melk til.'),
+  ..._moreDishes,
 ];

@@ -13,6 +13,9 @@ final _byName = {
 /// Bildet av matvaren. Null når appen ikke har noe som passer.
 String? picOf(String food) => _byName[food];
 
+/// Bildet av matvaren, retten eller varetypen.
+String? picFor(Food f) => picOf(f.name) ?? f.pic;
+
 /// Et eget bilde av retten når det finnes.
 String? dishPicOf(Dish d) {
   if (dishPics[d.name] case final own?) return own;
@@ -46,7 +49,7 @@ class FoodPic extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final key = picOf(food.name), url = food.image;
+    final key = picFor(food), url = food.image;
     return ClipRRect(
       borderRadius: BorderRadius.circular(size > 100 ? 18 : 12),
       child: SizedBox.square(
@@ -157,7 +160,7 @@ class PicCredit extends StatelessWidget {
   Widget build(BuildContext context) => keys.isEmpty
       ? const SizedBox.shrink()
       : Text(
-          '${similar ? 'Bildet viser en lignende rett. ' : ''}'
+          '${similar ? 'Bildet viser noe som ligner. ' : ''}'
           'Foto: ${[for (final k in keys) picCredits[k]].join('; ')}. Wikimedia Commons, beskåret.',
           style: mutedText.copyWith(fontSize: 14),
         );

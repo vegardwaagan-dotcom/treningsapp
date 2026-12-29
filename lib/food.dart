@@ -6,11 +6,16 @@ import 'package:material_ui/material_ui.dart';
 import 'food_pic.dart';
 import 'glass.dart';
 import 'data.dart';
+import 'menu.dart' show dishFoods;
 import 'scan.dart';
 import 'ui.dart';
 
 /// Gruppa for varer brukeren har skannet.
 const myFoods = 'Mine varer';
+
+/// Gruppene for varer med merkenavn og for rettene i ukemenyen.
+const shopFoods = 'Varer fra butikken';
+const dishGroup = 'Matretter';
 
 /// Rent fett har omtrent 900 kcal per 100 g.
 const maxKcal = 950;
@@ -20,6 +25,9 @@ const maxKcal = 950;
 class Food {
   final String name, group, keywords;
   final num? kcal, protein, carbs, fat, fiber, salt;
+
+  /// Mettet fett, sukkerarter og omega-3.
+  final num? sat, sugar, omega3;
   final List<(String, num)> portions;
 
   /// Strekkode og kilde finnes bare på skannede varer.
@@ -27,6 +35,9 @@ class Food {
 
   /// Adressen til bildet av en skannet vare hos Open Food Facts.
   final String? image;
+
+  /// Bilde i assets/food/ når navnet ikke gir et.
+  final String? pic;
   const Food(this.name, this.group,
       {this.kcal,
       this.protein,
@@ -34,23 +45,31 @@ class Food {
       this.fat,
       this.fiber,
       this.salt,
+      this.sat,
+      this.sugar,
+      this.omega3,
       this.portions = const [],
       this.keywords = '',
       this.code,
       this.source,
-      this.image});
+      this.image,
+      this.pic});
 
   factory Food.fromJson(Map<String, dynamic> j) =>
       Food(j['name'] as String, myFoods,
           code: j['code'] as String?,
           source: j['source'] as String?,
           image: j['image'] as String?,
+          pic: j['pic'] as String?,
           kcal: j['kcal'] as num?,
           protein: j['protein'] as num?,
           carbs: j['carbs'] as num?,
           fat: j['fat'] as num?,
           fiber: j['fiber'] as num?,
           salt: j['salt'] as num?,
+          sat: j['sat'] as num?,
+          sugar: j['sugar'] as num?,
+          omega3: j['omega3'] as num?,
           portions: [
             for (final p in j['portions'] ?? const []) (p[0] as String, p[1] as num)
           ]);
@@ -60,12 +79,16 @@ class Food {
         'code': ?code,
         'source': ?source,
         'image': ?image,
+        'pic': ?pic,
         'kcal': ?kcal,
         'protein': ?protein,
         'carbs': ?carbs,
         'fat': ?fat,
         'fiber': ?fiber,
         'salt': ?salt,
+        'sat': ?sat,
+        'sugar': ?sugar,
+        'omega3': ?omega3,
         if (portions.isNotEmpty)
           'portions': [
             for (final (name, grams) in portions) [name, grams]
@@ -104,7 +127,11 @@ class Eaten {
             fat: f.fat,
             fiber: f.fiber,
             salt: f.salt,
-            image: f.image);
+            sat: f.sat,
+            sugar: f.sugar,
+            omega3: f.omega3,
+            image: f.image,
+            pic: f.pic);
 
   factory Eaten.fromJson(Map<String, dynamic> j) => Eaten(
       DateTime.parse(j['day'] as String),
@@ -175,7 +202,10 @@ class FoodTable {
             portions: [
               for (final p in r[8] as List) (p[0] as String, p[1] as num)
             ],
-            keywords: r[9] as String),
+            keywords: r[9] as String,
+            sat: r[10] as num?,
+            sugar: r[11] as num?,
+            omega3: r[12] as num?),
     ]);
   }
 }
@@ -184,9 +214,51 @@ FoodTable? _table;
 
 Future<FoodTable> loadFoods() async {
   if (_table case final t?) return t;
-  final b = await rootBundle.load('assets/mat.json');
-  return _table = FoodTable.parse(
-      utf8.decode(b.buffer.asUint8List(b.offsetInBytes, b.lengthInBytes)));
+  Future<String> read(String key) async {
+    final b = await rootBundle.load(key);
+    return utf8.decode(b.buffer.asUint8List(b.offsetInBytes, b.lengthInBytes));
+  }
+
+  return _table = fullTable(
+      await read('assets/mat.json'), await read('assets/varer.json'));
+}
+
+/// Matvaretabellen, rettene i ukemenyen og varene fra butikken.
+FoodTable fullTable(String foods, String shop) {
+  final t = FoodTable.parse(foods);
+  return FoodTable([...t.groups, dishGroup, shopFoods],
+      [...t.foods, ...dishFoods(t.foods), ...parseShop(shop)]);
+}
+
+/// Leser assets/varer.json, som er laget med tool/products.py.
+List<Food> parseShop(String json) => [
+      for (final r in jsonDecode(json)['foods'] as List)
+        Food(r[1] as String, shopFoods,
+            code: r[0] as String,
+            source: 'Open Food Facts',
+            kcal: r[2] as num?,
+            protein: r[3] as num?,
+            carbs: r[4] as num?,
+            fat: r[5] as num?,
+            fiber: r[6] as num?,
+            salt: r[7] as num?,
+            portions: [
+              if (r[8] case final num g) ('porsjon', g),
+              if (r[12] case final num g) ('hel pakke', g),
+            ],
+            pic: r[9] as String?,
+            sat: r[10] as num?,
+            sugar: r[11] as num?),
+    ];
+
+/// Varer brukeren har rettet eller skannet, går foran den samme varen i lista.
+List<Food> withOwn(List<Food> table) {
+  final own = {for (final f in store.foods) f.code};
+  return [
+    ...store.foods,
+    for (final f in table)
+      if (f.code == null || !own.contains(f.code)) f
+  ];
 }
 
 String formatNum(num? v, String unit, {int decimals = 1}) {
@@ -245,7 +317,7 @@ class _FoodPageState extends State<FoodPage> {
     final q = search.text.trim();
     // Gruppa forsvinner når den siste skannede varen slettes.
     if (group == myFoods && store.foods.isEmpty) group = null;
-    final hits = [...store.foods, ...table.foods]
+    final hits = withOwn(table.foods)
         .where((f) =>
             (group == null || f.group == group) &&
             diets.every((d) => d.test(f)) &&
@@ -353,7 +425,8 @@ class _FoodPageState extends State<FoodPage> {
           child: Padding(
             padding: EdgeInsets.fromLTRB(16, 16, 16, 32 + bottomInset(context)),
             child: Text(
-                'Kilde: Matvaretabellen 2026. Mattilsynet, www.matvaretabellen.no (CC BY 4.0). Utvalg av næringsstoffer.',
+                'Kilder: Matvaretabellen 2026. Mattilsynet, www.matvaretabellen.no (CC BY 4.0). Utvalg av næringsstoffer.\n'
+                'Varer fra butikken: Open Food Facts, openfoodfacts.org (ODbL).',
                 style: TextStyle(color: muted, fontSize: 14)),
           ),
         ),
@@ -432,11 +505,12 @@ class _FoodSheetState extends State<_FoodSheet> {
     final valid = grams != null && grams > 0 && grams <= 10000;
     num? scaled(num? v) => v == null ? null : v * (valid ? grams : 0) / 100;
     final own = f.code?.startsWith('egen') ?? false;
+    final pic = picFor(f);
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
           16, 0, 16, 32 + MediaQuery.viewInsetsOf(context).bottom),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (picOf(f.name) != null || f.image != null) ...[
+        if (pic != null || f.image != null) ...[
           Center(child: FoodPic(f, size: 190)),
           const SizedBox(height: 14),
         ],
@@ -467,11 +541,26 @@ class _FoodSheetState extends State<_FoodSheet> {
               errorText: valid ? null : 'Skriv en mengde opptil 10 kg'),
         ),
         const SizedBox(height: 12),
+        FilledButton(
+            onPressed: valid ? () => _add(grams) : null,
+            child: Text(entry == null ? 'Legg til i dagboka' : 'Lagre')),
+        if (entry != null)
+          TextButton(
+              onPressed: () {
+                store.changeEaten(entry);
+                Navigator.pop(context, '${f.name} er fjernet fra dagboka.');
+              },
+              child: Text('Fjern fra dagboka',
+                  style: TextStyle(color: danger))),
+        const SizedBox(height: 8),
         for (final (label, value) in [
           ('Kalorier', formatKcal(scaled(f.kcal))),
           ('Protein', formatNum(scaled(f.protein), 'g')),
           ('Karbohydrat', formatNum(scaled(f.carbs), 'g')),
+          if (f.sugar != null) ('Av dette sukker', formatNum(scaled(f.sugar), 'g')),
           ('Fett', formatNum(scaled(f.fat), 'g')),
+          if (f.sat != null) ('Av dette mettet fett', formatNum(scaled(f.sat), 'g')),
+          if (f.omega3 != null) ('Av dette omega-3', formatNum(scaled(f.omega3), 'g')),
           ('Kostfiber', formatNum(scaled(f.fiber), 'g')),
           ('Salt', formatNum(scaled(f.salt), 'g')),
         ])
@@ -489,20 +578,9 @@ class _FoodSheetState extends State<_FoodSheet> {
             ]),
           ),
         const SizedBox(height: 12),
-        FilledButton(
-            onPressed: valid ? () => _add(grams) : null,
-            child: Text(entry == null ? 'Legg til i dagboka' : 'Lagre')),
-        if (entry != null)
-          TextButton(
-              onPressed: () {
-                store.changeEaten(entry);
-                Navigator.pop(context, '${f.name} er fjernet fra dagboka.');
-              },
-              child: Text('Fjern fra dagboka',
-                  style: TextStyle(color: danger))),
-        if (picOf(f.name) case final pic?) ...[
+        if (pic != null) ...[
           const SizedBox(height: 12),
-          PicCredit([pic]),
+          PicCredit([pic], similar: f.pic != null),
         ],
         if (f.code != null) ...[
           const SizedBox(height: 12),
@@ -520,7 +598,7 @@ class _FoodSheetState extends State<_FoodSheet> {
                       day: widget.day);
                 },
                 child: const Text('Rediger')),
-            TextButton(
+            if (store.foods.contains(f)) TextButton(
                 onPressed: () async {
                   final nav = Navigator.of(context);
                   if (await confirm(context, 'Slette varen?',

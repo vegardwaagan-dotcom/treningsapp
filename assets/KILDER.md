@@ -404,9 +404,10 @@ Matvaretabellen 2026. Mattilsynet. https://www.matvaretabellen.no
 Lisens CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 Endret: et utvalg av næringsstoffene, samlet i hovedgrupper.
 
-## Skannede matvarer
+## Varer fra butikken (assets/varer.json) og skannede matvarer
 
-Slås opp i Open Food Facts, https://world.openfoodfacts.org
+Inneholder opplysninger fra Open Food Facts, https://world.openfoodfacts.org
+assets/varer.json er et utvalg fra 28. desember 2026, laget med tool/products.py, og deles videre under samme lisens.
 Lisens ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/
 
 ## Skrift

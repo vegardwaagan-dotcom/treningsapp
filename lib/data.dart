@@ -14,6 +14,7 @@ import 'plates.dart';
 import 'report.dart';
 import 'round.dart';
 import 'ryp.dart';
+import 'trip.dart';
 
 /// Hvordan en øvelse måles.
 enum Kind { vekt, kropp, tid }
@@ -145,8 +146,11 @@ class Workout {
 
   /// Antall drag og sekunder per drag, for økter med intervallklokka.
   final (int, int)? intervals;
+
+  /// Ruten, for turer ute.
+  final Trip? trip;
   Workout(this.name, this.start, this.exs,
-      {this.end, this.plan = false, this.intervals});
+      {this.end, this.plan = false, this.intervals, this.trip});
   Map<String, dynamic> toJson() => {
         'name': name,
         'start': start.toIso8601String(),
@@ -154,6 +158,7 @@ class Workout {
         'exs': exs,
         'plan': plan,
         if (intervals case (final n, final s)) 'intervals': [n, s],
+        'trip': ?trip,
       };
   factory Workout.fromJson(Map<String, dynamic> j) => Workout(
       j['name'],
@@ -164,13 +169,17 @@ class Workout {
       intervals: switch (j['intervals']) {
         [final int n, final int s] => (n, s),
         _ => null,
-      });
+      },
+      trip: j['trip'] == null ? null : Trip.fromJson(j['trip']));
 
   Iterable<SetLog> get doneSets =>
       exs.expand((e) => e.sets).where((s) => s.done);
   double get volume =>
       doneSets.fold(0, (a, s) => a + (s.kg ?? 0) * (s.reps ?? 0));
-  Duration get duration => (end ?? DateTime.now()).difference(start);
+  /// Uten pausene for turer.
+  Duration get duration => trip != null
+      ? Duration(seconds: trip!.seconds)
+      : (end ?? DateTime.now()).difference(start);
 }
 
 /// Minste vektøkning som gir mening: 1 kg for lette vekter, ellers 2,5 kg.

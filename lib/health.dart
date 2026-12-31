@@ -11,6 +11,7 @@ import 'diary.dart';
 import 'food.dart';
 import 'garmin.dart';
 import 'interval.dart';
+import 'trip.dart';
 import 'ui.dart';
 
 const _channel = MethodChannel('treningsapp/health');
@@ -221,7 +222,9 @@ Map<String, Map<String, Object?>> outgoing(
       add('exercise', 'okt-${w.start.millisecondsSinceEpoch}', w.start, end, {
         'title': w.name,
         if (w.intervals != null) 'interval': true,
+        'trip': ?w.trip?.kind.name,
         'notes': [
+          if (w.trip case final t?) kmFmt(t.meters),
           if (w.intervals case (final n, final s))
             '$n drag på ${secondsFmt(s)}',
           for (final e in w.exs)

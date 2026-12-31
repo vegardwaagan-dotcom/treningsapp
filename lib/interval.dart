@@ -85,6 +85,12 @@ class Intervals extends ChangeNotifier {
   (int, int)? _heard;
   bool _cut = false;
 
+  /// Klokka går som en del av en tur. Da lagres dragene med turen.
+  bool inTrip = false;
+
+  /// Dragene fra klokka i turen som er i gang, når den er ferdig.
+  (int, int)? tripRounds;
+
   /// Økta som nettopp ble lagret.
   Workout? saved;
 
@@ -118,12 +124,16 @@ class Intervals extends ChangeNotifier {
     _tick?.cancel();
     began = _from = _paused = saved = null;
     _skipped.clear();
+    inTrip = false;
+    tripRounds = null;
     spec = IntervalSpec.presets.values.first;
     final raw = (await SharedPreferences.getInstance()).getString('intervall');
     if (raw == null) return;
     try {
       final j = jsonDecode(raw) as Map;
       spec = IntervalSpec.fromJson(j['spec']);
+      inTrip = j['inTrip'] ?? false;
+      if (j['tripRounds'] case [final int n, final int s]) tripRounds = (n, s);
       _from = DateTime.tryParse('${j['from']}');
       _paused = DateTime.tryParse('${j['paused']}');
       _skipped.addAll([for (final i in j['skipped'] ?? const []) i as int]);
@@ -144,6 +154,8 @@ class Intervals extends ChangeNotifier {
           'from': ?_from?.toIso8601String(),
           'paused': ?_paused?.toIso8601String(),
           'skipped': _skipped.toList(),
+          'inTrip': inTrip,
+          if (tripRounds case (final n, final s)) 'tripRounds': [n, s],
         })));
     notifyListeners();
   }
@@ -154,7 +166,9 @@ class Intervals extends ChangeNotifier {
     _save();
   }
 
-  void start() {
+  void start({bool trip = false}) {
+    inTrip = trip;
+    tripRounds = null;
     began = _from = DateTime.now();
     _paused = saved = null;
     _skipped.clear();
@@ -162,6 +176,15 @@ class Intervals extends ChangeNotifier {
     native('sound', spec.legs.first.phase.sound);
     _run();
     _schedule();
+    _save();
+  }
+
+  /// Turen er lagret eller forkastet.
+  void endTrip() {
+    if (running && inTrip) stop(save: false);
+    if (!inTrip && tripRounds == null) return;
+    inTrip = false;
+    tripRounds = null;
     _save();
   }
 
@@ -211,7 +234,9 @@ class Intervals extends ChangeNotifier {
     end ??= _from!.add(Duration(seconds: spec.total));
     if (_paused case final p?) end = p;
     final rounds = roundsDone(end);
-    if (save && rounds > 0) {
+    if (inTrip) {
+      if (rounds > 0) tripRounds = (rounds, spec.work);
+    } else if (save && rounds > 0) {
       saved = Workout(spec.name, began!, [],
           end: end, intervals: (rounds, spec.work));
       store.addWorkout(saved!);
@@ -240,7 +265,9 @@ class Intervals extends ChangeNotifier {
             final p => p.label,
           },
           'text': next == null
-              ? 'Bra jobba. Økta er lagret.'
+              ? inTrip
+                  ? 'Bra jobba. Turen tas fortsatt opp.'
+                  : 'Bra jobba. Økta er lagret.'
               : '${next.phase == Phase.work ? 'Kjør på i' : 'Rolig i'} ${secondsFmt(next.seconds)}',
         });
       }

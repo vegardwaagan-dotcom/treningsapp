@@ -1,12 +1,13 @@
 # Treningsappen
 
-Styrketreningslogg for Android på norsk. Virker uten konto, og alt unntatt oppslag av nye strekkoder og oppdateringer virker uten nett.
+Styrketreningslogg for Android på norsk. Virker uten konto, og alt unntatt kart, oppslag av nye strekkoder og oppdateringer virker uten nett.
 
 - Ferdige programmer og egne programmer, blant annet helkropp tre dager i uka
 - RYP (Release YOUR Potential) med fire varianter: vekter for alle 18 øktene regnes ut fra starttesten, med oppvarming, droppsett, hvileuke og neste runde
 - 8-ukersprogram: starttest på 10 reps, og arbeidsvekt for 3 × 12 regnes ut (minus 15 %) og øker med omtrent 2,5 % i uka
 - Hviletimer som varsler når skjermen er låst
 - Over 300 øvelser med video eller tegning
+- Turer med GPS: gåtur, jogging, løpetur, fjelltur, sykkeltur og skitur. Ruten tegnes på kartet, og strekningene med høyere fart får en annen farge. Virker med skjermen av, og kan kombineres med intervallklokke
 - Historikk, rekorder og grafer
 - Fire faner: Hjem (dagen i dag), Trening, Mat og Helse
 - Matvarer: over 2000 matvarer med filtre for kalorier, karbohydrat og protein som kan kombineres
@@ -38,6 +39,10 @@ Oppdateringer må signeres med samme nøkkel som den installerte appen.
 Varer fra butikken (`assets/varer.json`) er et utvalg fra [Open Food Facts](https://world.openfoodfacts.org) laget med `tool/products.py`. Fila deles under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 
 Varer som ikke følger med, slås opp i [Open Food Facts](https://world.openfoodfacts.org) (ODbL). Bare strekkoden sendes.
+
+## Kart
+
+Topografisk norgeskart © [Kartverket](https://www.kartverket.no), CC BY 4.0. Dekker Norge. Kartet hentes over nett for området som vises, og det du har sett, lagres på telefonen. Ruten tas opp uten nett og sendes ikke til Kartverket.
 
 ## Bilder og video
 

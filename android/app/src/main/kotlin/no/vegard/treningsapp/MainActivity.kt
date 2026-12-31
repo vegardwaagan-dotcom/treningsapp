@@ -31,6 +31,7 @@ class MainActivity : FlutterActivity() {
         private const val ASK_INSTALL = 7
         private const val PICK_FOLDER = 8
         private const val PICK_FILE = 9
+        private const val ASK_LOCATION = 11
 
         var current: WeakReference<MainActivity>? = null
     }
@@ -123,6 +124,23 @@ class MainActivity : FlutterActivity() {
         requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == Health.ASK) health.asked()
+        // Varselet om turen vises ikke før det er lov.
+        if (requestCode == 1 && TripService.on) TripService.start(this)
+        if (requestCode == ASK_LOCATION) {
+            locationReply?.success(locationState())
+            locationReply = null
+        }
+    }
+
+    private var locationReply: MethodChannel.Result? = null
+
+    /** «ok», «denied», «blocked» når Android ikke vil spørre igjen, eller «off». */
+    private fun locationState() = when {
+        !Trip.allowed(this) ->
+            if (shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION))
+                "denied" else "blocked"
+        !Trip.gpsOn(this) -> "off"
+        else -> "ok"
     }
 
     private fun restIntent() = PendingIntent.getBroadcast(
@@ -190,6 +208,51 @@ class MainActivity : FlutterActivity() {
                     "opened" -> result.success(opened())
                     "widget" -> {
                         NextWidget.set(applicationContext, call.arguments as String)
+                        result.success(null)
+                    }
+                    "tripAsk" -> {
+                        if (Trip.allowed(this)) result.success(locationState())
+                        else {
+                            locationReply?.success("denied")
+                            locationReply = result
+                            requestPermissions(arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION), ASK_LOCATION)
+                        }
+                    }
+                    "tripStart" -> {
+                        Trip.begin(applicationContext, call.arguments as String)
+                        TripService.start(this)
+                        result.success(null)
+                    }
+                    // Etter at telefonen har stoppet opptaket.
+                    "tripAgain" -> {
+                        // Android tillater det bare mens appen vises.
+                        if (visible && !TripService.on && Trip.active(applicationContext) &&
+                            Trip.allowed(this)) {
+                            TripService.start(this)
+                            Trip.add(applicationContext, "g,${System.currentTimeMillis()}")
+                        }
+                        result.success(null)
+                    }
+                    "tripPause" -> {
+                        Trip.add(applicationContext,
+                            "${if (call.arguments == true) "p" else "r"},${System.currentTimeMillis()}")
+                        TripService.start(this)
+                        result.success(null)
+                    }
+                    "tripRead" -> result.success(
+                        Trip.read(applicationContext, call.arguments as Int))
+                    "tripEnd" -> {
+                        TripService.stop(this)
+                        Trip.clear(applicationContext)
+                        result.success(null)
+                    }
+                    "locationSettings" -> {
+                        startActivity(if (Trip.allowed(this))
+                            Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                        else Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:$packageName")))
                         result.success(null)
                     }
                     "pinWidget" -> result.success(NextWidget.pin(applicationContext))

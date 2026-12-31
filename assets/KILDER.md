@@ -4,6 +4,10 @@ Videoklipp og Everkinetic-tegninger er lisensiert CC BY-SA 4.0:
 https://creativecommons.org/licenses/by-sa/4.0/
 Bearbeidede versjoner i denne mappa deles med samme lisens.
 
+## Kart
+Topografisk norgeskart fra Kartverket, CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+Hentes fra https://cache.kartverket.no mens kartet vises.
+
 ## Video (assets/clip)
 Laget av Goulart, hentet fra https://wger.de. Klippet til 6–7 sekunder, forminsket og uten lyd.
 Stillbilder for øvelser som ikke har tegning, er tatt fra de samme videoene.

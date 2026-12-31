@@ -416,9 +416,17 @@ class Health(private val activity: Activity) {
             fun num(key: String) = (m[key] as Number?)?.toDouble()
             when (m["type"]) {
                 "exercise" -> ExerciseSessionRecord(a, za, b, zb, meta,
-                    if (m["interval"] == true)
-                        ExerciseSessionRecord.EXERCISE_TYPE_HIGH_INTENSITY_INTERVAL_TRAINING
-                    else ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING,
+                    // Navnene er de samme som TripKind i lib/trip.dart.
+                    when (m["trip"]) {
+                        "walk" -> ExerciseSessionRecord.EXERCISE_TYPE_WALKING
+                        "jog", "run" -> ExerciseSessionRecord.EXERCISE_TYPE_RUNNING
+                        "hike" -> ExerciseSessionRecord.EXERCISE_TYPE_HIKING
+                        "bike" -> ExerciseSessionRecord.EXERCISE_TYPE_BIKING
+                        "ski" -> ExerciseSessionRecord.EXERCISE_TYPE_SKIING
+                        else -> if (m["interval"] == true)
+                            ExerciseSessionRecord.EXERCISE_TYPE_HIGH_INTENSITY_INTERVAL_TRAINING
+                        else ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING
+                    },
                     title = m["title"] as String, notes = m["notes"] as String?)
                 "food" -> NutritionRecord(a, za, b, zb, meta, name = "Matdagbok",
                     energy = num("kcal")?.let(Energy::kilocalories),

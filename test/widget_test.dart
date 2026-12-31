@@ -33,6 +33,8 @@ import 'package:treningsapp/ui.dart';
 import 'package:treningsapp/main.dart';
 import 'package:treningsapp/media.dart';
 import 'package:treningsapp/scan.dart';
+import 'package:treningsapp/trip.dart';
+import 'package:treningsapp/trip_map.dart';
 import 'package:treningsapp/update.dart';
 
 Future<void> scrollTo(WidgetTester t, Finder f) async {
@@ -1446,6 +1448,233 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('+21 %'), findsWidgets);
     expect(find.text('30 → 36,4 kg'), findsOneWidget);
+  });
+
+  group('Turer', () {
+    /// Posisjoner hvert sekund med støy, som fra en GPS. [plan] er sekunder og
+    /// meter i sekundet.
+    List<String> gps(List<(int, double)> plan,
+        {int? start, int seed = 1, double Function(double)? height}) {
+      final r = Random(seed);
+      var t = start ?? 1700000000000, m = 0.0, ex = 0.0, ey = 0.0;
+      final out = <String>[];
+      for (final (secs, v) in plan) {
+        for (var i = 0; i < secs; i++) {
+          m += v;
+          t += 1000;
+          // Feilen driver sakte, omtrent tre meter til hver side.
+          ex = ex * .97 + (r.nextDouble() - .5) * 1.2;
+          ey = ey * .97 + (r.nextDouble() - .5) * 1.2;
+          final a = m / 200;
+          out.add('l,$t,${59.9 + (200 * sin(a) + ey) / 111195},'
+              '${10.7 + (200 * cos(a) + ex) / (111195 * cos(59.9 * pi / 180))},'
+              '6,${(height ?? (_) => 100)(m)}');
+        }
+      }
+      return out;
+    }
+
+    String head(TripKind k, int start) =>
+        jsonEncode({'kind': k.name, 'name': k.label, 'start': start});
+
+    Trips run(TripKind k, List<(int, double)> plan,
+        {double Function(double)? height, int seed = 1}) {
+      return Trips()
+        ..take([
+          head(k, 1700000000000),
+          ...gps(plan, height: height, seed: seed)
+        ]);
+    }
+
+    setUp(() async {
+      showTiles = false;
+      await store.load();
+      await intervals.load();
+      await trips.load();
+    });
+
+    test('lengden stemmer, og å stå stille gir ikke meter', () {
+      final t = run(TripKind.walk, [(600, 1.4)]);
+      expect(t.meters, closeTo(840, 40));
+      final still = run(TripKind.walk, [(600, 0)]);
+      expect(still.meters, lessThan(60));
+    });
+
+    test('jevn fart gir ingen raske deler', () {
+      for (final (k, v) in [
+        (TripKind.walk, 1.4),
+        (TripKind.jog, 2.6),
+        (TripKind.run, 3.6),
+        (TripKind.bike, 6.0)
+      ]) {
+        for (var seed = 0; seed < 8; seed++) {
+          final t = run(k, [(1500, v)], seed: seed);
+          expect(fastParts(t.points), isEmpty, reason: '$k $seed');
+        }
+      }
+    });
+
+    test('dragene blir funnet', () {
+      for (var seed = 0; seed < 8; seed++) {
+        for (final (n, work, plan) in [
+          (4, 240, [
+            (600, 2.4),
+            for (var i = 0; i < 4; i++) ...[(240, 3.9), (180, 1.8)],
+            (300, 2.2)
+          ]),
+          (10, 45, [
+            (600, 2.4),
+            for (var i = 0; i < 10; i++) ...[(45, 4.2), (15, 1.8)],
+            (300, 2.2)
+          ]),
+          (3, 60, [
+            (600, 1.4),
+            for (var i = 0; i < 3; i++) ...[(60, 2.8), (120, 1.4)],
+            (600, 1.4)
+          ]),
+        ]) {
+          final t = run(TripKind.run, plan, seed: seed);
+          final stored = unpackTrack(packTrack(thinned(t.points)));
+          for (final p in [t.points, stored]) {
+            final f = fastParts(p);
+            expect(f.length, n, reason: '$work sek, $seed');
+            for (final x in f) {
+              expect(x.seconds, closeTo(work, 14));
+            }
+          }
+        }
+      }
+    });
+
+    test('ruten overlever lagring', () {
+      final t = run(TripKind.hike, [(1200, 1.2)], height: (m) => 200 + m / 5);
+      expect(climbOf(t.points), closeTo(288, 25));
+      final p = thinned(t.points), s = packTrack(p);
+      expect(s.length, lessThan(p.length * 9));
+      final q = unpackTrack(s);
+      expect(q.length, p.length);
+      for (final (i, x) in q.indexed) {
+        expect(metersBetween(x, p[i]), lessThan(1.5));
+        expect((x.t - p[i].t).abs(), lessThan(1000));
+        expect(x.gap, p[i].gap);
+      }
+      expect(lengthOf(q), closeTo(t.meters, t.meters * .03));
+      final w = Workout('Fjelltur', DateTime(2026), [],
+          end: DateTime(2026, 1, 1, 2),
+          trip: Trip(TripKind.hike, t.meters, 1200, 288, s));
+      final v = Workout.fromJson(jsonDecode(jsonEncode(w)));
+      expect(v.trip!.points.length, p.length);
+      expect(v.duration.inMinutes, 20);
+    });
+
+    test('pause, feil fra GPS-en og kuttet linje', () {
+      final a = gps([(100, 2.5)]);
+      final t = Trips()..take([head(TripKind.jog, 1700000000000), ...a]);
+      final m = t.meters, n = t.points.length;
+      // For unøyaktig, og et hopp på en kilometer.
+      t.take(['l,1700000101000,59.95,10.7,80,', 'l,1700000102000,59.91,10.7,5,']);
+      expect((t.meters, t.points.length), (m, n));
+      t.take(['p,1700000110000']);
+      expect(t.paused, isTrue);
+      expect(t.seconds(), 110);
+      t.take([
+        'l,1700000120000,59.9,10.8,5,', // går i pausen
+        'r,1700000170000',
+        ...gps([(100, 2.5)], start: 1700000170000),
+        'l,17000'
+      ]);
+      expect(t.paused, isFalse);
+      expect(t.points.where((p) => p.gap).length, 2);
+      expect(t.meters, closeTo(2 * m, 15));
+      expect(t.seconds(DateTime.fromMillisecondsSinceEpoch(1700000270000)), 210);
+    });
+
+    test('fart og lengde skrives riktig', () {
+      expect(kmFmt(854), '850 m');
+      expect(kmFmt(5230), '5,23 km');
+      expect(speedFmt(TripKind.jog, 1000 / 330), '5:30 min/km');
+      expect(speedFmt(TripKind.walk, 1.5), '5,4 km/t');
+      expect(clockFmt(6130), '1:42:10');
+    });
+
+    /// Lar svaret fra telefonen komme fram, og tegner på nytt.
+    Future<void> reply(WidgetTester t) async {
+      await t.runAsync(() => Future.delayed(const Duration(milliseconds: 5)));
+      await t.pump(const Duration(milliseconds: 100));
+    }
+
+    testWidgets('velg, start, ta pause og lagre med stor tekst', (t) async {
+      t.view.physicalSize = const Size(360, 740);
+      t.view.devicePixelRatio = 1;
+      t.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      await t.pumpWidget(const App());
+      await go(t, 'Trening', 'Programmer');
+      await scrollTo(t, find.text('Ut på tur'));
+      await t.tap(find.text('Ut på tur'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Jogging'));
+      await t.pumpAndSettle();
+      await scrollTo(t, find.text('Klokke'));
+      await spin(t, 'Klokke', 2);
+      await t.tap(find.text('Start jogging'));
+      for (var i = 0; i < 6; i++) {
+        await reply(t);
+      }
+      expect(trips.running && intervals.inTrip, isTrue);
+      expect(find.textContaining('Leter etter GPS'), findsOneWidget);
+      expect(find.text('Oppvarming'), findsOneWidget);
+      final from = DateTime.now().millisecondsSinceEpoch;
+      trips.take(gps([
+        (300, 2.4),
+        for (var i = 0; i < 4; i++) ...[(60, 4.2), (60, 1.6)]
+      ], start: from));
+      await t.pump(const Duration(seconds: 1));
+      intervals.skip();
+      intervals.skip();
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.text(kmFmt(trips.meters)), findsOneWidget);
+      expect(find.text('0 m'), findsNothing);
+      await t.ensureVisible(find.text('Pause').last);
+      await t.tap(find.widgetWithText(FilledButton, 'Pause'));
+      await t.pump();
+      expect(trips.paused && intervals.paused, isTrue);
+      trips.take(['r,${DateTime.now().millisecondsSinceEpoch + 1}']);
+      trips.resume();
+      await t.pump();
+      await t.ensureVisible(find.text('Avslutt'));
+      await t.pump();
+      await t.tap(find.text('Avslutt'));
+      await t.pump(const Duration(milliseconds: 500));
+      await t.tap(find.text('Lagre'));
+      for (var i = 0; i < 6; i++) {
+        await reply(t);
+      }
+      await t.pumpAndSettle();
+      expect(find.text('Bra jobba!'), findsOneWidget);
+      final w = store.history.single;
+      expect(w.trip!.kind, TripKind.jog);
+      expect(w.trip!.fast.length, 4);
+      expect(trips.running || intervals.running || intervals.inTrip, isFalse);
+      expect(
+          outgoing({HealthShare.workouts: DateTime(2020)},
+              DateTime.now().add(const Duration(hours: 1))).values.single['trip'],
+          'jog');
+      await scrollTo(t, find.text('Ferdig'));
+      await t.tap(find.text('Ferdig'));
+      await t.pumpAndSettle();
+      await go(t, 'Trening', 'Historikk');
+      expect(find.textContaining(' km, '), findsOneWidget);
+      await t.tap(find.textContaining(' km, '));
+      await t.pumpAndSettle();
+      expect(find.byType(TripMap), findsOneWidget);
+      await t.tap(find.bySemanticsLabel('Åpne kartet'));
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('Zoom inn'));
+      await t.pumpAndSettle();
+      await t.pumpWidget(const SizedBox());
+    });
   });
 
   group('Intervaller', () {

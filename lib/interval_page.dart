@@ -5,13 +5,18 @@ import 'data.dart';
 import 'glass.dart';
 import 'health.dart' show minutesFmt;
 import 'interval.dart';
+import 'trip_page.dart';
 import 'ui.dart';
 
-void openIntervals(BuildContext context) => Navigator.push(
-    context,
-    MaterialPageRoute(
-        settings: const RouteSettings(name: 'intervall'),
-        builder: (_) => const IntervalPage()));
+void openIntervals(BuildContext context) {
+  // Klokka i en tur vises sammen med kartet.
+  if (intervals.running && intervals.inTrip) return openTrip(context);
+  Navigator.push(
+      context,
+      MaterialPageRoute(
+          settings: const RouteSettings(name: 'intervall'),
+          builder: (_) => const IntervalPage()));
+}
 
 String _long(int seconds) =>
     seconds < 60 ? secondsFmt(seconds) : minutesFmt(seconds / 60);
@@ -23,7 +28,9 @@ class IntervalCard extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: intervals,
         builder: (context, _) {
-          final p = intervals.running ? intervals.position() : null;
+          final p = intervals.running && !intervals.inTrip
+              ? intervals.position()
+              : null;
           if (p == null) return const SizedBox();
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'data.dart';
 import 'health.dart';
 import 'interval.dart';
+import 'trip_page.dart';
 import 'ui.dart';
 
 class HistoryPage extends StatelessWidget {
@@ -86,7 +87,7 @@ class HistoryPage extends StatelessWidget {
 }
 
 String _summary(Workout w) => [
-      '${w.duration.inMinutes} min',
+      if (w.trip case final t?) tripSummary(t) else '${w.duration.inMinutes} min',
       if (w.intervals case (final n, final s)) '$n drag på ${secondsFmt(s)}',
       if (w.exs.isNotEmpty) '${w.doneSets.length} sett',
       if (w.volume > 0) '${thousands(w.volume)} kg',
@@ -118,6 +119,7 @@ class WorkoutDetail extends StatelessWidget {
           children: [
             Text('${cap(dayFmt(w.start))} ${w.start.year}\n${_summary(w)}',
                 style: mutedText),
+            if (w.trip != null) ...[const SizedBox(height: 14), TripView(w)],
             for (final e in w.exs) ...[
               Heading(store.ex(e.exId).name),
               Group(children: [

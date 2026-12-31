@@ -16,6 +16,7 @@ import 'report.dart';
 import 'plan.dart';
 import 'program.dart';
 import 'settings.dart';
+import 'trip_page.dart';
 import 'ui.dart';
 import 'update.dart';
 import 'workout.dart';
@@ -119,8 +120,11 @@ class _HomePageState extends State<HomePage> {
                     MaterialPageRoute(builder: (_) => const SettingsPage())))),
         const UpdateCard(),
         const _ActiveCard(),
+        const TripCard(),
         const IntervalCard(),
         _Week(onPick: () => widget.go(1, 0)),
+        const SizedBox(height: 16),
+        const TripStartCard(),
         // På søndager er rapporten det første man ser etter ukesmålet.
         if (now.weekday == DateTime.sunday) ...[
           const SizedBox(height: 16),
@@ -262,9 +266,12 @@ class ProgramsPage extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + bottomInset(context)),
       children: [
         const _ActiveCard(),
+        const TripCard(),
         const IntervalCard(),
         PlanCard(onStart: (_) => _start(context, store.startPlanWorkout)),
         const Heading('Kondisjon'),
+        const TripStartCard(),
+        const SizedBox(height: 14),
         Tile(
           child: ListTile(
             contentPadding:

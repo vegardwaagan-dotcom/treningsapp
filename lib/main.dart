@@ -24,6 +24,8 @@ import 'interval_page.dart';
 import 'next.dart';
 import 'progress.dart';
 import 'report.dart';
+import 'trip.dart';
+import 'trip_page.dart';
 import 'ui.dart';
 import 'update.dart';
 
@@ -33,6 +35,7 @@ Future<void> main() async {
   await garmin.load();
   await health.load();
   await intervals.load();
+  await trips.load();
   await backup.load();
   await loadGlass();
   if (const bool.fromEnvironment('DEMO')) seedDemo();
@@ -84,9 +87,12 @@ class _AppState extends State<App> {
 
   /// Går til siden varselet som ble trykket på, gjelder.
   Future<void> _open() async {
-    final page = await ask<String>('opened');
+    var page = await ask<String>('opened');
     final nav = navigator.currentState;
     if (page == null || nav == null) return;
+    if (page == 'intervall' && intervals.running && intervals.inTrip) {
+      page = 'tur';
+    }
     // Er siden alt framme, åpnes den ikke en gang til.
     var there = false;
     nav.popUntil((r) {
@@ -97,6 +103,8 @@ class _AppState extends State<App> {
     switch (page) {
       case 'okt':
         openNext(nav.context);
+      case 'tur' when trips.running:
+        openTrip(nav.context);
       case 'rapport':
         openReport(nav.context);
       case 'intervall' when intervals.running || intervals.saved != null:
